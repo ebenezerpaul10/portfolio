@@ -175,6 +175,13 @@ export const LAB_PROJECTS = [
     year: '2026',
     pipeline: ['Linux Auth + Sysmon', 'Wazuh / Splunk', 'Correlation Rules', 'L1 Incident Notes'],
     metric: 'MITRE T1059 / T1110',
+    problem:
+      'High-volume scanner noise buries encoded PowerShell execution and real SSH brute-force pivots inside enterprise logs.',
+    approach:
+      'Ingested Linux auth.log and Windows Sysmon (IDs 1, 3) into Wazuh/Splunk, writing correlation rules linking 4625/4624 windows to child processes.',
+    result: '4+ MITRE ATT&CK L1 detection rules & containment runbooks validated in lab.',
+    githubUrl: 'https://github.com/ebenezerpaul10',
+    writeupId: 'soc-triage-playbook',
     summary:
       'Simulated enterprise detection pipeline ingesting Linux auth logs and Windows Sysmon events into Wazuh/Splunk to surface brute-force bursts, encoded PowerShell, and persistence attempts.',
     highlights: [
@@ -192,6 +199,13 @@ export const LAB_PROJECTS = [
     year: '2026',
     pipeline: ['Raw PCAP Capture', 'tshark / Wireshark', 'Entropy & Jitter', 'IOC Timeline'],
     metric: 'DNS C2 + ARP Hunt',
+    problem:
+      'Low-and-slow DNS tunneling beacons and local ARP spoofing bursts blend effortlessly into multi-host capture traffic.',
+    approach:
+      'Combined Wireshark display filters with automated tshark frequency pipelines and Python scripts to isolate 60s jitter beacons and hex subdomains.',
+    result: 'Under-30s scripted extraction of anomalous queried base domains & HTTP/SMB payloads.',
+    githubUrl: 'https://github.com/ebenezerpaul10',
+    writeupId: 'dns-beaconing-pcap',
     summary:
       'Deep packet capture investigation workflow isolating anomalous DNS query entropy, periodic C2 beaconing intervals, and unencrypted credential leaks across multi-host captures.',
     highlights: [
@@ -209,6 +223,13 @@ export const LAB_PROJECTS = [
     year: '2026',
     pipeline: ['Gobuster / FFUF', 'Burp Repeater', 'Auth / IDOR / SQLi', 'Patch Verification'],
     metric: 'OWASP Top-10 Audits',
+    problem:
+      'Broken object-level authorization (IDOR), weak JWT validation, and SQL injection vectors expose sensitive API routes.',
+    approach:
+      'Enumerated endpoints with Gobuster/FFUF before replaying mutated auth headers and payloads via Burp Repeater and verifying parameterized fixes.',
+    result: 'Reproducible PoC verification checklists mapped directly to server-side patches.',
+    githubUrl: 'https://github.com/ebenezerpaul10',
+    writeupId: 'nmap-firewall-logs',
     summary:
       'Hands-on web security assessment environment focused on request tampering, broken access control (IDOR), SQL injection verification, and directory enumeration.',
     highlights: [
@@ -226,6 +247,13 @@ export const LAB_PROJECTS = [
     year: '2026',
     pipeline: ['Kali Wayland (Hyprland)', 'Windows 11 Dual-Boot', 'UFW / SSH Hygiene', 'Dotfiles'],
     metric: 'Dual-OS Isolation',
+    problem:
+      'Overlapping floating tools and mixed host environments slow live triage and risk contaminating target artifacts.',
+    approach:
+      'Engineered a Wayland Hyprland tiling environment cleanly partitioned alongside Windows 11 with UFW egress rules and automated Bash dotfiles.',
+    result: 'Zero-overlap 3-workspace triage layout separating PCAP, shell, and Windows Sysmon analysis.',
+    githubUrl: 'https://github.com/ebenezerpaul10',
+    writeupId: 'kali-hyprland-dualboot',
     summary:
       'Daily-driver dual-boot security workstation running Kali Linux under the Hyprland Wayland compositor alongside Windows, tuned for fast keyboard-driven analysis and clean OS isolation.',
     highlights: [
@@ -351,3 +379,67 @@ export const CORE_DUMP_ENTRIES = [
     ],
   },
 ];
+
+export const EDUCATION_TIMELINE = [
+  {
+    period: 'PRESENT // COIMBATORE',
+    title: 'B.Tech in Cybersecurity',
+    org: 'Karunya Institute of Technology and Sciences',
+    detail:
+      'Studying network defense engineering, incident response methodologies, host hardening, and security operations.',
+  },
+  {
+    period: 'ONGOING // LAB TRACK',
+    title: 'SOC Detection, DFIR & Packet Hunting Bench',
+    org: 'Self-Hosted Wazuh · Splunk · Suricata · Volatility Lab',
+    detail:
+      'Building correlation rules for Sysmon Event IDs 1/3, triaging raw PCAP captures with tshark, and extracting volatile RAM indicators.',
+  },
+  {
+    period: 'DAILY STATION // DUAL-OS',
+    title: 'Kali Linux (Hyprland Wayland) + Windows 11',
+    org: 'Tiled Analyst Workstation & Enterprise Telemetry Target',
+    detail:
+      'Running isolated Wayland workspaces alongside native Windows Event Viewer and Sysmon telemetry validation.',
+  },
+];
+
+export const TRAINING_PLATFORMS = [
+  {
+    code: 'TRACK 01 // SOC LEVEL 1',
+    platform: 'TryHackMe',
+    focus: 'Pre-Security, SOC Level 1 & Digital Forensics',
+    status: 'ACTIVE LAB TRACK',
+    skills: ['SIEM Triage', 'Phishing Analysis', 'Windows Event Logs', 'MITRE ATT&CK'],
+    url: 'https://tryhackme.com/',
+    badgeLabel: 'EXPLORE PATHS ↗',
+  },
+  {
+    code: 'TRACK 02 // ENUMERATION & DEFENSE',
+    platform: 'Hack The Box',
+    focus: 'Starting Point, Footprinting & Linux/Windows Analysis',
+    status: 'HANDS-ON LABS',
+    skills: ['Nmap', 'Service Discovery', 'Traffic Captures', 'Privilege Auditing'],
+    url: 'https://www.hackthebox.com/',
+    badgeLabel: 'PLATFORM TRACK ↗',
+  },
+  {
+    code: 'TRACK 03 // WEB APPSEC',
+    platform: 'PortSwigger Academy',
+    focus: 'OWASP Top-10, Burp Repeater & Authentication Testing',
+    status: 'PRACTICAL LABS',
+    skills: ['SQLi', 'IDOR / Access Control', 'Session / JWT', 'Request Smuggling'],
+    url: 'https://portswigger.net/web-security',
+    badgeLabel: 'LAB ACADEMY ↗',
+  },
+  {
+    code: 'TRACK 04 // HOME SOC LABS',
+    platform: 'Self-Hosted Pipelines',
+    focus: 'Wazuh + Splunk SIEM + Suricata Packet Capture Bench',
+    status: 'VERIFIED REPOS',
+    skills: ['Correlation Rules', 'tshark Filters', 'UFW Hygiene', 'IOC Timelines'],
+    url: 'https://github.com/ebenezerpaul10',
+    badgeLabel: 'GITHUB REPOS ↗',
+  },
+];
+

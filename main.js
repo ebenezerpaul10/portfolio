@@ -8,6 +8,7 @@ import {
   PROFILE,
   SKILL_GROUPS,
   SOC_EVENTS,
+  TRAINING_PLATFORMS,
 } from './portfolioData.js';
 import { initPortraitMorph } from './portraitMorph.js';
 import { initArsenalSphereStage, initBackdropStage, initDomainGyroStage } from './stage3d.js';
@@ -931,12 +932,19 @@ document.addEventListener('DOMContentLoaded', () => {
         </div>
         <div class="lab-card__cat"></div>
         <h3 class="lab-card__title"></h3>
-        <p class="lab-card__sum"></p>
-        <div class="lab-card__pipeline"></div>
+        <div class="lab-card__structured">
+          <div class="lab-kv"><span class="lab-kv__k">PROBLEM</span><p class="lab-kv__v lab-prob"></p></div>
+          <div class="lab-kv"><span class="lab-kv__k">APPROACH</span><p class="lab-kv__v lab-app"></p></div>
+        </div>
+        <div class="lab-card__result">
+          <span class="lab-kv__k">KEY RESULT</span>
+          <span class="lab-result-val"></span>
+        </div>
+        <div class="lab-card__stack"></div>
         <div class="lab-card__foot">
-          <div class="lab-card__stack"></div>
+          <a class="chrome-btn lab-github-link hoverable" target="_blank" rel="noopener noreferrer">GITHUB ↗</a>
           <button type="button" class="arch-btn lab-open-btn hoverable">
-            <span class="arch-btn__body"><span class="scramble-wrap">OPEN DOSSIER</span></span>
+            <span class="arch-btn__body"><span class="scramble-wrap">ARCHITECTURE &amp; WRITE-UP</span></span>
             <span class="btn-arrow btn-arrow--up-right" aria-hidden="true">
               <svg viewBox="0 0 16 16"><path d="M3.5 12.5L12.5 3.5M6 3.5H12.5V10"/></svg>
               <svg viewBox="0 0 16 16"><path d="M3.5 12.5L12.5 3.5M6 3.5H12.5V10"/></svg>
@@ -948,24 +956,19 @@ document.addEventListener('DOMContentLoaded', () => {
       card.querySelector('.lab-card__badge').textContent = lab.metric;
       card.querySelector('.lab-card__cat').textContent = `${lab.category.toUpperCase()} · ${lab.year}`;
       card.querySelector('.lab-card__title').textContent = lab.title;
-      card.querySelector('.lab-card__sum').textContent = lab.summary;
+      card.querySelector('.lab-prob').textContent = lab.problem;
+      card.querySelector('.lab-app').textContent = lab.approach;
+      card.querySelector('.lab-result-val').textContent = lab.result;
 
-      const pipeEl = card.querySelector('.lab-card__pipeline');
-      lab.pipeline.forEach((step, sIdx) => {
-        const node = document.createElement('span');
-        node.className = 'pipe-step';
-        node.textContent = step;
-        pipeEl.appendChild(node);
-        if (sIdx < lab.pipeline.length - 1) {
-          const arr = document.createElement('span');
-          arr.className = 'pipe-arrow';
-          arr.textContent = '→';
-          pipeEl.appendChild(arr);
-        }
+      const ghLink = card.querySelector('.lab-github-link');
+      ghLink.href = lab.githubUrl;
+      ghLink.addEventListener('click', (e) => {
+        e.stopPropagation();
+        soundEngine.playClick();
       });
 
       const stackEl = card.querySelector('.lab-card__stack');
-      lab.stack.slice(0, 4).forEach((s) => {
+      lab.stack.forEach((s) => {
         const tag = document.createElement('span');
         tag.className = 'tool-cell';
         tag.textContent = s;
@@ -1049,30 +1052,109 @@ document.addEventListener('DOMContentLoaded', () => {
     lenis?.start();
   }
 
+  function buildLabArchitectureSVG(lab) {
+    const stages = lab.pipeline.slice(0, 4);
+    const svgNS = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(svgNS, 'svg');
+    svg.setAttribute('viewBox', '0 0 600 132');
+    svg.setAttribute('class', 'arch-diagram-svg');
+    svg.setAttribute('role', 'img');
+    svg.setAttribute('aria-label', `${lab.title} telemetry pipeline diagram`);
+
+    const defs = document.createElementNS(svgNS, 'defs');
+    defs.innerHTML = `<marker id="arrowTip" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#34d399"/></marker>`;
+    svg.appendChild(defs);
+
+    stages.forEach((label, idx) => {
+      const x = 14 + idx * 148;
+      const y = 32;
+      const w = 128;
+      const h = 68;
+
+      const rect = document.createElementNS(svgNS, 'rect');
+      rect.setAttribute('x', String(x));
+      rect.setAttribute('y', String(y));
+      rect.setAttribute('width', String(w));
+      rect.setAttribute('height', String(h));
+      rect.setAttribute('rx', '4');
+      rect.setAttribute('fill', idx === stages.length - 1 ? 'rgba(212, 168, 83, 0.14)' : 'rgba(52, 211, 153, 0.08)');
+      rect.setAttribute('stroke', idx === stages.length - 1 ? '#d4a853' : '#34d399');
+      rect.setAttribute('stroke-width', '1.2');
+      svg.appendChild(rect);
+
+      const stepTag = document.createElementNS(svgNS, 'text');
+      stepTag.setAttribute('x', String(x + 10));
+      stepTag.setAttribute('y', String(y + 20));
+      stepTag.setAttribute('fill', '#9aa3b2');
+      stepTag.setAttribute('font-size', '9');
+      stepTag.setAttribute('font-family', 'IBM Plex Mono, monospace');
+      stepTag.textContent = `STAGE 0${idx + 1}`;
+      svg.appendChild(stepTag);
+
+      const titleTxt = document.createElementNS(svgNS, 'text');
+      titleTxt.setAttribute('x', String(x + 10));
+      titleTxt.setAttribute('y', String(y + 44));
+      titleTxt.setAttribute('fill', '#eae6dd');
+      titleTxt.setAttribute('font-size', '10.5');
+      titleTxt.setAttribute('font-weight', '600');
+      titleTxt.setAttribute('font-family', 'IBM Plex Mono, monospace');
+      titleTxt.textContent = label.length > 18 ? label.slice(0, 17) + '…' : label;
+      svg.appendChild(titleTxt);
+
+      if (idx < stages.length - 1) {
+        const line = document.createElementNS(svgNS, 'line');
+        line.setAttribute('x1', String(x + w + 2));
+        line.setAttribute('y1', String(y + h / 2));
+        line.setAttribute('x2', String(x + 145));
+        line.setAttribute('y2', String(y + h / 2));
+        line.setAttribute('stroke', '#34d399');
+        line.setAttribute('stroke-width', '1.4');
+        line.setAttribute('marker-end', 'url(#arrowTip)');
+        svg.appendChild(line);
+      }
+    });
+
+    return svg;
+  }
+
   function openLabDossier(id) {
     const lab = LAB_PROJECTS.find((p) => p.id === id);
     if (!lab || !dossierBackdrop || !modalKicker || !modalTitle || !modalBody) return;
     soundEngine.playClick();
     lenis?.stop();
-    modalKicker.textContent = `${lab.category.toUpperCase()} // ${lab.year}`;
+    modalKicker.textContent = `${lab.category.toUpperCase()} // ${lab.year} · ${lab.metric}`;
     modalTitle.textContent = lab.title;
     modalBody.innerHTML = '';
 
-    const p = document.createElement('p');
-    p.textContent = lab.summary;
-    modalBody.appendChild(p);
+    const diagramWrap = document.createElement('div');
+    diagramWrap.className = 'modal-diagram-frame';
+    diagramWrap.appendChild(buildLabArchitectureSVG(lab));
+    modalBody.appendChild(diagramWrap);
 
-    const hPipe = document.createElement('h4');
-    hPipe.textContent = 'ARCHITECTURE PIPELINE';
-    modalBody.appendChild(hPipe);
+    const hProb = document.createElement('h4');
+    hProb.textContent = 'PROBLEM & THREAT SCENARIO';
+    modalBody.appendChild(hProb);
+    const pProb = document.createElement('p');
+    pProb.textContent = lab.problem;
+    modalBody.appendChild(pProb);
 
-    const pipeBox = document.createElement('div');
-    pipeBox.className = 'modal-code-box';
-    pipeBox.textContent = lab.pipeline.join('  →  ');
-    modalBody.appendChild(pipeBox);
+    const hApp = document.createElement('h4');
+    hApp.textContent = 'ENGINEERING APPROACH';
+    modalBody.appendChild(hApp);
+    const pApp = document.createElement('p');
+    pApp.textContent = `${lab.approach} ${lab.summary}`;
+    modalBody.appendChild(pApp);
+
+    const hRes = document.createElement('h4');
+    hRes.textContent = 'KEY RESULT / METRIC';
+    modalBody.appendChild(hRes);
+    const resBox = document.createElement('div');
+    resBox.className = 'modal-code-box';
+    resBox.textContent = `${lab.metric} — ${lab.result}`;
+    modalBody.appendChild(resBox);
 
     const hKey = document.createElement('h4');
-    hKey.textContent = 'KEY TAKEAWAYS';
+    hKey.textContent = 'IMPLEMENTATION HIGHLIGHTS';
     modalBody.appendChild(hKey);
 
     const ul = document.createElement('ul');
@@ -1084,7 +1166,7 @@ document.addEventListener('DOMContentLoaded', () => {
     modalBody.appendChild(ul);
 
     const hStack = document.createElement('h4');
-    hStack.textContent = 'TOOLING & STACK';
+    hStack.textContent = 'TOOLS USED';
     modalBody.appendChild(hStack);
 
     const row = document.createElement('div');
@@ -1096,6 +1178,26 @@ document.addEventListener('DOMContentLoaded', () => {
       row.appendChild(s);
     });
     modalBody.appendChild(row);
+
+    const linksRow = document.createElement('div');
+    linksRow.className = 'modal-links-row';
+    const ghA = document.createElement('a');
+    ghA.href = lab.githubUrl;
+    ghA.target = '_blank';
+    ghA.rel = 'noopener noreferrer';
+    ghA.className = 'chrome-btn hoverable';
+    ghA.textContent = 'GITHUB PROFILE ↗';
+    linksRow.appendChild(ghA);
+
+    if (lab.writeupId) {
+      const wuBtn = document.createElement('button');
+      wuBtn.type = 'button';
+      wuBtn.className = 'chrome-btn is-active hoverable';
+      wuBtn.textContent = 'OPEN TECHNICAL WRITE-UP →';
+      wuBtn.addEventListener('click', () => openDumpDossier(lab.writeupId));
+      linksRow.appendChild(wuBtn);
+    }
+    modalBody.appendChild(linksRow);
 
     dossierBackdrop.removeAttribute('hidden');
   }
@@ -1230,6 +1332,44 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   });
   arsenalSearchInput?.addEventListener('input', renderArsenal);
+
+  const trainingGrid = document.getElementById('trainingGrid');
+  if (trainingGrid && Array.isArray(TRAINING_PLATFORMS)) {
+    TRAINING_PLATFORMS.forEach((track) => {
+      const card = document.createElement('article');
+      card.className = 'training-card reveal-card tilt-card hoverable';
+      card.innerHTML = `
+        <div class="training-card__top">
+          <span class="lab-card__code"></span>
+          <span class="training-card__status"></span>
+        </div>
+        <h4 class="training-card__title"></h4>
+        <p class="training-card__focus"></p>
+        <div class="domain-tools-row"></div>
+        <div class="training-card__foot">
+          <a class="chrome-btn hoverable" target="_blank" rel="noopener noreferrer"></a>
+        </div>
+      `;
+      card.querySelector('.lab-card__code').textContent = track.code;
+      card.querySelector('.training-card__status').textContent = track.status;
+      card.querySelector('.training-card__title').textContent = track.platform;
+      card.querySelector('.training-card__focus').textContent = track.focus;
+      const chipRow = card.querySelector('.domain-tools-row');
+      (track.skills || []).forEach((s) => {
+        const span = document.createElement('span');
+        span.className = 'tool-cell';
+        span.textContent = s;
+        chipRow.appendChild(span);
+      });
+      const link = card.querySelector('a.chrome-btn');
+      link.href = track.url;
+      link.textContent = track.badgeLabel;
+      link.addEventListener('click', () => soundEngine.playClick());
+      card.addEventListener('mouseenter', () => soundEngine.playHover());
+      attachTilt(card, 3.5);
+      trainingGrid.appendChild(card);
+    });
+  }
 
   const coreDumpList = document.getElementById('coreDumpList');
   if (coreDumpList) {
@@ -1543,10 +1683,12 @@ document.addEventListener('DOMContentLoaded', () => {
   const cmdResults = document.getElementById('cmdResults');
   const CMD_ITEMS = [
     { label: '01 · Overview & 3D Morph', tag: 'ACT', action: () => jumpToTarget('#hero') },
+    { label: '02 · About, Karunya Timeline & Target Roles', tag: 'ACT', action: () => jumpToTarget('#about') },
     { label: '02 · Daily Ops & SOC Stream', tag: 'ACT', action: () => jumpToTarget('#ops') },
     { label: '03 · Five Security Domains', tag: 'ACT', action: () => jumpToTarget('#domains') },
     { label: '04 · Case Studies Horizontal Gallery', tag: 'ACT', action: () => jumpToTarget('#labs') },
     { label: '05 · 27-Tool Arsenal & Field Notes', tag: 'ACT', action: () => jumpToTarget('#arsenal') },
+    { label: '05 · Certifications & Training Platforms', tag: 'ACT', action: () => jumpToTarget('#training') },
     { label: '06 · Direct Uplink & Contact', tag: 'ACT', action: () => jumpToTarget('#contact') },
     ...LAB_PROJECTS.map((l) => ({ label: `Open Dossier: ${l.title}`, tag: 'LAB', action: () => openLabDossier(l.id) })),
     ...CORE_DUMP_ENTRIES.map((d) => ({ label: `Read Field Note: ${d.title}`, tag: 'NOTE', action: () => openDumpDossier(d.id) })),

@@ -279,10 +279,58 @@
     </section>
 
     <!-- =================================================================
-         02 // DAILY OPS: COUNTERS + INTERACTIVE SHELL + SOC TRIAGE FEED
+         02 // ABOUT, EDUCATION, TELEMETRY COUNTERS & DAILY OPS
          ================================================================= -->
     <section id="ops" class="act">
       <div class="act-container">
+        <!-- About + Karunya Education Timeline + What I'm Looking For Strip -->
+        <div id="about" class="about-mission-band reveal-card">
+          <div class="about-mission-grid">
+            <div class="about-bio-panel">
+              <span class="act-kicker">ABOUT &amp; EDUCATION TIMELINE</span>
+              <h2 class="about-heading">Bridging <em class="serif-em">Blue Team Detection</em> with Offensive Realism.</h2>
+              <p class="about-copy">
+                I’m <strong>Ebenezer Paul G</strong> (<code>@octopaul</code>), a Cybersecurity student at <strong>Karunya Institute of Technology and Sciences</strong> in Coimbatore. I spend my lab hours correlating Windows Sysmon &amp; Linux auth logs, hunting anomalies inside raw PCAP captures, and testing OWASP Top-10 web flaws so every defense rule I write accounts for how real attacks behave on the wire.
+              </p>
+
+              <div class="looking-for-strip">
+                <div class="looking-for-strip__info">
+                  <span class="looking-for-kicker">WHAT I'M LOOKING FOR // 2026 AVAILABILITY</span>
+                  <p class="looking-for-text">
+                    <strong>SOC L1 Security Analyst Roles &amp; Cybersecurity Internships</strong> — Blue Team monitoring, SIEM alert triage, DFIR packet hunting &amp; AppSec testing (Coimbatore / Hybrid / Remote · IST).
+                  </p>
+                </div>
+                <a
+                  href="./assets/Ebenezer_Paul_G_Resume.pdf"
+                  download="Ebenezer_Paul_G_Resume.pdf"
+                  class="chrome-btn is-active hoverable"
+                >DOWNLOAD RESUME PDF ↓</a>
+              </div>
+            </div>
+
+            <ol class="education-timeline" id="educationTimeline">
+              <li class="edu-node">
+                <span class="edu-node__period">PRESENT // COIMBATORE</span>
+                <h3>B.Tech in Cybersecurity</h3>
+                <span class="edu-node__org">Karunya Institute of Technology and Sciences</span>
+                <p>Studying network defense engineering, incident response methodologies, host hardening, and security operations.</p>
+              </li>
+              <li class="edu-node">
+                <span class="edu-node__period">ONGOING // LAB TRACK</span>
+                <h3>SOC Detection, DFIR &amp; Packet Hunting Bench</h3>
+                <span class="edu-node__org">Self-Hosted Wazuh · Splunk · Suricata · Volatility Lab</span>
+                <p>Building correlation rules for Sysmon Event IDs 1/3, triaging raw PCAP captures with tshark, and extracting volatile RAM indicators.</p>
+              </li>
+              <li class="edu-node">
+                <span class="edu-node__period">DAILY STATION // DUAL-OS</span>
+                <h3>Kali Linux (Hyprland Wayland) + Windows 11</h3>
+                <span class="edu-node__org">Tiled Analyst Workstation &amp; Enterprise Telemetry Target</span>
+                <p>Running isolated Wayland workspaces alongside native Windows Event Viewer and Sysmon telemetry validation.</p>
+              </li>
+            </ol>
+          </div>
+        </div>
+
         <div class="act-header clip-wipe">
           <span class="act-kicker">02 // COMMAND DESK &amp; TELEMETRY</span>
           <h2 class="act-title">Daily Ops <em class="serif-em">&amp; Packet Triage</em></h2>
@@ -359,7 +407,20 @@
               </button>
             </div>
 
-            <div class="soc-feed-list" id="socFeedList" aria-live="polite"></div>
+            <div class="soc-feed-list" id="socFeedList" aria-live="polite">
+              <button type="button" class="soc-event soc-event--high hoverable">
+                <span class="soc-sev soc-sev--high">HIGH</span>
+                <span class="soc-mitre-tag">T1059.001</span>
+                <span class="soc-msg">SYSMON-01: powershell.exe -EncodedCommand JABz...</span>
+                <span class="soc-time">00:14s</span>
+              </button>
+              <button type="button" class="soc-event soc-event--med hoverable">
+                <span class="soc-sev soc-sev--med">MED</span>
+                <span class="soc-mitre-tag">T1110.001</span>
+                <span class="soc-msg">AUTH.LOG: 48 failed sshd attempts from 185.220.101.x</span>
+                <span class="soc-time">00:29s</span>
+              </button>
+            </div>
 
             <div class="soc-verdict-box" id="socVerdictBox">
               <div class="soc-verdict-box__head">
@@ -472,19 +533,34 @@
               </div>
 
               <h3 class="domain-blueprint__title" id="domainTitle">SOC &amp; Threat Monitoring</h3>
-              <p class="domain-blueprint__desc" id="domainSummary"></p>
+              <p class="domain-blueprint__desc" id="domainSummary">
+                Ingesting Linux auth logs and Windows Sysmon telemetry into Wazuh and Splunk to separate noisy scanner traffic from genuine credential compromise and persistence.
+              </p>
 
               <div class="domain-trace-box">
-                <span class="domain-trace-box__label" id="domainTraceLabel">WHAT THE ANALYST DETECTS</span>
-                <pre class="domain-trace-box__code" id="domainTraceCode"></pre>
+                <span class="domain-trace-box__label" id="domainTraceLabel">WHAT THE ANALYST DETECTS (SIEM / SYSMON)</span>
+                <pre class="domain-trace-box__code" id="domainTraceCode">index=security (EventCode=4625 OR EventCode=4624)
+| stats count(eval(EventCode=4625)) as fails, count(eval(EventCode=4624)) as ok by src_ip
+| where fails &gt; 20 AND ok &gt; 0
+// Pivot -&gt; Sysmon Event ID 1 (ProcessCreate) + ID 3 (NetworkConnect)</pre>
               </div>
 
               <div class="domain-signals-wrap">
                 <span class="domain-trace-box__label">ARTIFACTS &amp; RUNBOOK SIGNALS</span>
-                <ul class="domain-signals" id="domainSignals"></ul>
+                <ul class="domain-signals" id="domainSignals">
+                  <li>Windows Event IDs 4624 / 4625 / 4688 &amp; Sysmon 1 / 3 correlation</li>
+                  <li>MITRE ATT&amp;CK technique tagging &amp; L1 containment runbooks</li>
+                  <li>SSH auth.log burst vs. successful ASN login pivots</li>
+                </ul>
               </div>
 
-              <div class="domain-tools-row" id="domainTools"></div>
+              <div class="domain-tools-row" id="domainTools">
+                <span class="tool-cell">Wazuh</span>
+                <span class="tool-cell">Splunk</span>
+                <span class="tool-cell">Sysmon</span>
+                <span class="tool-cell">Suricata</span>
+                <span class="tool-cell">Linux Logs</span>
+              </div>
             </div>
           </div>
         </div>
@@ -579,6 +655,15 @@
 
             <div class="arsenal-grid" id="arsenalToolsGrid"></div>
           </div>
+        </div>
+
+        <!-- Certifications & Training (TryHackMe / Hack The Box / Labs) -->
+        <div id="training" class="training-block reveal-card">
+          <div class="coredump-block__head clip-wipe">
+            <span class="act-kicker">CERTIFICATIONS, TRACKS &amp; LAB PLATFORMS [04]</span>
+            <span class="coredump-block__sub">Continuous hands-on blue-team, recon &amp; AppSec lab practice</span>
+          </div>
+          <div class="training-grid" id="trainingGrid"></div>
         </div>
 
         <div class="coredump-block">
@@ -750,7 +835,7 @@
         <span class="act-kicker" id="modalKicker">DOSSIER // 2026</span>
         <button type="button" class="chrome-btn hoverable" id="modalCloseBtn" aria-label="Close dossier">CLOSE [ESC]</button>
       </div>
-      <h3 class="dossier-panel__title" id="modalTitle">Title</h3>
+      <h3 class="dossier-panel__title" id="modalTitle">Case Study Architecture Dossier</h3>
       <div class="dossier-panel__body" id="modalBody"></div>
     </aside>
   </div>

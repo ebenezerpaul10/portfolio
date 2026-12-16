@@ -10,13 +10,13 @@ import {
   SOC_EVENTS,
 } from './portfolioData.js';
 import { initPortraitMorph } from './portraitMorph.js';
-import { initBackdropStage, initDomainGyroStage } from './stage3d.js';
+import { initArsenalSphereStage, initBackdropStage, initDomainGyroStage } from './stage3d.js';
 
 gsap.registerPlugin(ScrollTrigger);
 
 document.addEventListener('DOMContentLoaded', () => {
   const prefersReducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
-  const isFinePointer = window.matchMedia?.('(pointer: fine)').matches ?? false;
+  const isFinePointer = !(window.matchMedia?.('(pointer: coarse)').matches ?? false);
 
   // =========================================================================
   // 1. Web Audio Synthesizer (SFX + Optional Ambient Synth)
@@ -475,24 +475,62 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
-  // Subtle interactive 3D pointer tilt for cards & tiles
+  // Interactive 3D Vanilla-Tilt style pointer tilt + specular glare for cards & tool tiles
   function attachTilt(el, maxDeg = 4.5) {
     if (!isFinePointer || prefersReducedMotion) return;
+    let glare = el.querySelector('.tilt-glare-layer');
+    if (!glare) {
+      glare = document.createElement('div');
+      glare.className = 'tilt-glare-layer';
+      el.appendChild(glare);
+    }
+
     el.addEventListener('pointermove', (e) => {
       const r = el.getBoundingClientRect();
-      const nx = ((e.clientX - r.left) / r.width) * 2 - 1;
-      const ny = -(((e.clientY - r.top) / r.height) * 2 - 1);
-      el.style.transform = `perspective(820px) rotateX(${(ny * maxDeg).toFixed(2)}deg) rotateY(${(nx * maxDeg).toFixed(2)}deg) translateY(-3px)`;
+      const px = ((e.clientX - r.left) / r.width) * 100;
+      const py = ((e.clientY - r.top) / r.height) * 100;
+      const nx = (px / 100) * 2 - 1;
+      const ny = -((py / 100) * 2 - 1);
+      el.style.transform = `perspective(840px) rotateX(${(ny * maxDeg).toFixed(2)}deg) rotateY(${(nx * maxDeg).toFixed(2)}deg) scale3d(1.015, 1.015, 1.015) translateY(-2px)`;
+      glare.style.background = `radial-gradient(circle at ${px.toFixed(1)}% ${py.toFixed(1)}%, rgba(255, 255, 255, 0.16), rgba(var(--accent-rgb), 0.1) 36%, transparent 72%)`;
+      glare.style.opacity = '1';
     });
+
     el.addEventListener('pointerleave', () => {
       el.style.transform = '';
+      glare.style.opacity = '0';
     });
   }
 
   document.querySelectorAll('.tilt-card').forEach((card) => attachTilt(card, 3.8));
 
+  // Magnetic pull on interactive buttons & pills
+  const MAGNET_SELECTOR = '.arch-btn, .chrome-btn, .tertiary-shell-btn, .mode-switch, .filter-tab, .brand-mark';
+  let activeMagnetEl = null;
+
+  if (isFinePointer && !prefersReducedMotion) {
+    document.addEventListener(
+      'pointermove',
+      (e) => {
+        const el = e.target instanceof HTMLElement ? e.target.closest(MAGNET_SELECTOR) : null;
+        if (activeMagnetEl && activeMagnetEl !== el) {
+          activeMagnetEl.style.transform = '';
+          activeMagnetEl = null;
+        }
+        if (el) {
+          activeMagnetEl = el;
+          const r = el.getBoundingClientRect();
+          const dx = e.clientX - (r.left + r.width * 0.5);
+          const dy = e.clientY - (r.top + r.height * 0.5);
+          el.style.transform = `translate3d(${(dx * 0.24).toFixed(1)}px, ${(dy * 0.24).toFixed(1)}px, 0)`;
+        }
+      },
+      { passive: true }
+    );
+  }
+
   // =========================================================================
-  // 6. Navigation Active Section Tracking & Reticle Cursor
+  // 6. Navigation Active Section Tracking & Magnetic Reticle Cursor
   // =========================================================================
   const chapterIds = ['hero', 'ops', 'domains', 'labs', 'arsenal', 'contact'];
 
@@ -547,7 +585,7 @@ document.addEventListener('DOMContentLoaded', () => {
     a.addEventListener('click', () => navLinks.classList.remove('open'));
   });
 
-  // Reticle Cursor
+  // Reticle Cursor with Magnetic Snap
   const cursorLayer = document.getElementById('customCursorLayer');
   const cursorReticle = document.getElementById('cursorReticle');
   const cursorDiamond = document.getElementById('cursorDiamond');
@@ -558,12 +596,23 @@ document.addEventListener('DOMContentLoaded', () => {
     let tilt = 0;
 
     window.addEventListener(
-      'mousemove',
+      'pointermove',
       (e) => {
-        tgt.x = e.clientX;
-        tgt.y = e.clientY;
+        const el = e.target instanceof HTMLElement ? e.target.closest(MAGNET_SELECTOR) : null;
+        if (el) {
+          const r = el.getBoundingClientRect();
+          const cx = r.left + r.width * 0.5;
+          const cy = r.top + r.height * 0.5;
+          tgt.x = e.clientX * 0.62 + cx * 0.38;
+          tgt.y = e.clientY * 0.62 + cy * 0.38;
+          cursorReticle.classList.add('is-magnetic');
+        } else {
+          tgt.x = e.clientX;
+          tgt.y = e.clientY;
+          cursorReticle.classList.remove('is-magnetic');
+        }
         cursorLayer.classList.add('is-visible');
-        cursorDiamond.style.transform = `translate3d(${tgt.x}px, ${tgt.y}px, 0)`;
+        cursorDiamond.style.transform = `translate3d(${e.clientX}px, ${e.clientY}px, 0)`;
       },
       { passive: true }
     );
@@ -578,12 +627,13 @@ document.addEventListener('DOMContentLoaded', () => {
     document.addEventListener('mouseout', (e) => {
       if (e.target instanceof HTMLElement && e.target.closest('.hoverable, a, button, input')) {
         cursorReticle.classList.remove('is-hovered');
+        cursorReticle.classList.remove('is-magnetic');
       }
     });
 
     const tickCursor = () => {
-      pos.x += (tgt.x - pos.x) * 0.2;
-      pos.y += (tgt.y - pos.y) * 0.2;
+      pos.x += (tgt.x - pos.x) * 0.22;
+      pos.y += (tgt.y - pos.y) * 0.22;
       const vx = pos.x - prevX;
       prevX = pos.x;
       tilt += (Math.max(-8, Math.min(8, vx * 0.42)) - tilt) * 0.16;
@@ -675,38 +725,41 @@ document.addEventListener('DOMContentLoaded', () => {
   // =========================================================================
   const socFeedList = document.getElementById('socFeedList');
   const socVerdictText = document.getElementById('socVerdictText');
+  const socVerdictMitre = document.getElementById('socVerdictMitre');
   const socStreamToggle = document.getElementById('socStreamToggle');
   const socStreamToggleLabel = document.getElementById('socStreamToggleLabel');
   let socStreamLive = true;
   let socOffset = 0;
 
-  function renderSocFeed() {
+  function renderSocFeed(animateTop = false) {
     if (!socFeedList) return;
     socFeedList.innerHTML = '';
     for (let i = 0; i < 4; i++) {
       const ev = SOC_EVENTS[(socOffset + i) % SOC_EVENTS.length];
       const btn = document.createElement('button');
       btn.type = 'button';
-      btn.className = 'soc-event hoverable';
-      btn.innerHTML = `<span class="soc-sev soc-sev--${ev.cls}"></span><span class="soc-msg"></span><span class="soc-time"></span>`;
-      btn.children[0].textContent = `[${ev.sev}]`;
-      btn.children[1].textContent = ev.msg;
-      btn.children[2].textContent = ev.time;
+      btn.className = `soc-event soc-event--${ev.cls} hoverable${animateTop && i === 0 ? ' is-entering' : ''}`;
+      btn.innerHTML = `<span class="soc-sev soc-sev--${ev.cls}"></span><span class="soc-mitre-tag"></span><span class="soc-msg"></span><span class="soc-time"></span>`;
+      btn.children[0].textContent = ev.sev;
+      btn.children[1].textContent = ev.mitre;
+      btn.children[2].textContent = `${ev.source}: ${ev.msg}`;
+      btn.children[3].textContent = ev.time;
       btn.addEventListener('click', () => {
         soundEngine.playClick();
         socFeedList.querySelectorAll('.soc-event').forEach((el) => el.classList.remove('is-selected'));
         btn.classList.add('is-selected');
+        if (socVerdictMitre) socVerdictMitre.textContent = `${ev.mitre} · ${ev.sev}`;
         if (socVerdictText) socVerdictText.textContent = ev.verdict;
       });
       socFeedList.appendChild(btn);
     }
   }
-  renderSocFeed();
+  renderSocFeed(false);
 
   window.setInterval(() => {
     if (!socStreamLive) return;
     socOffset = (socOffset + 1) % SOC_EVENTS.length;
-    renderSocFeed();
+    renderSocFeed(true);
   }, 4200);
 
   socStreamToggle?.addEventListener('click', () => {
@@ -1093,7 +1146,7 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 
   // =========================================================================
-  // 11. Act 05: Searchable 27-Tool Tactical Matrix & Core Dumps
+  // 11. Act 05: Searchable 27-Tool 3D Orbiting Sphere + Matrix & Core Dumps
   // =========================================================================
   const arsenalToolsGrid = document.getElementById('arsenalToolsGrid');
   const arsenalGroupLabel = document.getElementById('arsenalGroupLabel');
@@ -1101,21 +1154,44 @@ document.addEventListener('DOMContentLoaded', () => {
   const arsenalSearchInput = document.getElementById('arsenalSearchInput');
   let activeZone = 'All';
 
+  const allToolItems = [];
+  SKILL_GROUPS.forEach((g) => {
+    g.items.forEach((it) => allToolItems.push({ ...it, group: g.category }));
+  });
+
+  function inspectTool(item) {
+    if (!arsenalHoverCaption || !arsenalGroupLabel) return;
+    arsenalGroupLabel.textContent = `${item.group.toUpperCase()} // WORKFLOW ROLE`;
+    arsenalHoverCaption.textContent = `${item.name} — ${item.role}`;
+    arsenalToolsGrid?.querySelectorAll('.tool-tile').forEach((t) => {
+      t.classList.toggle('is-active', t.getAttribute('data-tool-name') === item.name);
+    });
+    arsenalSphere.setActiveTool(item.name);
+  }
+
+  const arsenalSphere = initArsenalSphereStage({
+    canvasId: 'arsenalSphereCanvas',
+    overlayId: 'arsenalSphereOverlay',
+    items: allToolItems,
+    onInspect: (item) => {
+      soundEngine.playHover();
+      inspectTool(item);
+    },
+  });
+
   function renderArsenal() {
     if (!arsenalToolsGrid || !arsenalGroupLabel || !arsenalHoverCaption) return;
     const query = (arsenalSearchInput?.value || '').trim().toLowerCase();
     arsenalToolsGrid.innerHTML = '';
 
-    const items = [];
-    SKILL_GROUPS.forEach((g) => {
-      if (activeZone !== 'All' && g.category !== activeZone) return;
-      g.items.forEach((it) => {
-        if (!query || it.name.toLowerCase().includes(query) || it.role.toLowerCase().includes(query)) {
-          items.push({ ...it, group: g.category });
-        }
-      });
+    const items = allToolItems.filter((it) => {
+      const zoneMatch = activeZone === 'All' || it.group === activeZone;
+      const queryMatch =
+        !query || it.name.toLowerCase().includes(query) || it.role.toLowerCase().includes(query);
+      return zoneMatch && queryMatch;
     });
 
+    arsenalSphere.setFilter(new Set(items.map((it) => it.name)));
     arsenalGroupLabel.textContent = `${activeZone.toUpperCase()} // ${items.length} TOOLS`;
     if (items.length === 0) {
       arsenalHoverCaption.textContent = `No tools matched "${query}".`;
@@ -1126,21 +1202,17 @@ document.addEventListener('DOMContentLoaded', () => {
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'tool-tile hoverable';
+      btn.setAttribute('data-tool-name', item.name);
       btn.innerHTML = `<span class="tool-tile__name"></span><span class="tool-tile__cat"></span>`;
       btn.children[0].textContent = item.name;
       btn.children[1].textContent = item.group;
-      const inspect = () => {
-        arsenalToolsGrid.querySelectorAll('.tool-tile').forEach((t) => t.classList.remove('is-active'));
-        btn.classList.add('is-active');
-        arsenalHoverCaption.textContent = `${item.name} — ${item.role}`;
-      };
       btn.addEventListener('mouseenter', () => {
         soundEngine.playHover();
-        inspect();
+        inspectTool(item);
       });
       btn.addEventListener('click', () => {
         soundEngine.playClick();
-        inspect();
+        inspectTool(item);
       });
       attachTilt(btn, 4.2);
       arsenalToolsGrid.appendChild(btn);
@@ -1196,67 +1268,49 @@ document.addEventListener('DOMContentLoaded', () => {
   const terminalInput = document.getElementById('terminalInput');
   const terminalSubmitBtn = document.getElementById('terminalSubmitBtn');
 
-  const TABS_OUT = {
-    profile: `<div class="term-line"><span class="term-prompt">ebenezer@kali:~$</span> <span class="term-cmd">whoami --verbose</span></div>
-<div class="term-response text-gold">
-  [IDENTITY] : ${PROFILE.name} (@${PROFILE.handle})<br />
-  [COLLEGE]  : ${PROFILE.institution}<br />
-  [FOCUS]    : SOC Triage · Network Forensics · VAPT · DFIR · AppSec<br />
-  [OS_SETUP] : ${PROFILE.osPrimary} + ${PROFILE.osSecondary}<br />
-  [LOCATION] : ${PROFILE.location} (${PROFILE.timezone})
-</div>`,
-    nmap: `<div class="term-line"><span class="term-prompt">ebenezer@kali:~$</span> <span class="term-cmd">nmap -sV ebenezer-paul.sec</span></div>
-<div class="term-response">
-  PORT &nbsp;&nbsp;&nbsp;&nbsp; STATE &nbsp; SERVICE &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; FOCUS_AREA<br />
-  22/tcp &nbsp;&nbsp; open &nbsp;&nbsp; ssh-hardening &nbsp;&nbsp; Kali Hyprland &amp; Dual-Boot Ops<br />
-  80/tcp &nbsp;&nbsp; open &nbsp;&nbsp; appsec-http &nbsp;&nbsp;&nbsp;&nbsp; OWASP Top-10 / Burp Suite / FFUF<br />
-  443/tcp &nbsp; open &nbsp;&nbsp; net-sec-tls &nbsp;&nbsp;&nbsp;&nbsp; Wireshark / tshark / Wi-Fi Audit<br />
-  514/udp &nbsp; open &nbsp;&nbsp; soc-syslog &nbsp;&nbsp;&nbsp;&nbsp;&nbsp; Splunk / Wazuh / Sysmon Triage<br />
-  8080/tcp open &nbsp;&nbsp; dfir-forensics &nbsp; Autopsy / Volatility / Memory Lab
-</div>`,
-    telemetry: `<div class="term-line"><span class="term-prompt">ebenezer@kali:~$</span> <span class="term-cmd">uname -a</span></div>
-<div class="term-response text-ok">
-  Linux kali-hyprland 6.11.2-kali-amd64 #1 SMP PREEMPT_DYNAMIC x86_64 GNU/Linux (Dual-Boot: Windows 11)
-</div>`,
-    contact: `<div class="term-line"><span class="term-prompt">ebenezer@kali:~$</span> <span class="term-cmd">netstat --direct-reach</span></div>
-<div class="term-response">
-  &gt; Email &nbsp;&nbsp;&nbsp;: ${PROFILE.email}<br />
-  &gt; Phone &nbsp;&nbsp;&nbsp;: ${PROFILE.phone}<br />
-  &gt; GitHub &nbsp;&nbsp;: ${PROFILE.github}<br />
-  &gt; LinkedIn : ${PROFILE.linkedin}
-</div>`,
-  };
-
-  document.querySelectorAll('.tab-cmd').forEach((tab) => {
-    tab.addEventListener('click', () => {
-      soundEngine.playClick();
-      document.querySelectorAll('.tab-cmd').forEach((t) => t.classList.remove('is-active'));
-      tab.classList.add('is-active');
-      const key = tab.getAttribute('data-tab');
-      if (key && TABS_OUT[key] && terminalOutput) {
-        terminalOutput.innerHTML = TABS_OUT[key];
-      }
-    });
-  });
-
   function getShellOutput(cmd) {
     const low = cmd.trim().toLowerCase();
     if (low === 'help') {
       return [
-        { kind: 'accent', text: 'Commands: whoami | nmap | cat skills.txt | cat projects.json | uname -a | theme light/dark | clear | exit' },
+        { kind: 'accent', text: '┌── KALI HYPRLAND SHELL // COMMAND INDEX ─────────┐' },
+        { kind: 'out',    text: '  whoami            :: Analyst bio & dual-boot specs' },
+        { kind: 'out',    text: '  nmap              :: Simulated service port scan' },
+        { kind: 'out',    text: '  uname -a          :: Kernel & Wayland host info' },
+        { kind: 'out',    text: '  netstat           :: Direct reachability uplinks' },
+        { kind: 'out',    text: '  cat skills.txt    :: Dump 27-tool security matrix' },
+        { kind: 'out',    text: '  cat projects.json :: Dump 4 security lab pipelines' },
+        { kind: 'out',    text: '  theme light|dark  :: Toggle Obsidian / Light theme' },
+        { kind: 'out',    text: '  clear | exit      :: Clear buffer or close drawer' },
+        { kind: 'accent', text: '└──────────────────────────────────────────────────┘' },
       ];
     }
-    if (low === 'whoami') {
+    if (low === 'whoami' || low === 'profile') {
       return [
-        { kind: 'accent', text: `${PROFILE.name} (@${PROFILE.handle}) — ${PROFILE.headline}` },
-        { kind: 'out', text: `${PROFILE.institution} | ${PROFILE.osPrimary} + ${PROFILE.osSecondary}` },
-        { kind: 'out', text: `Email: ${PROFILE.email} | Phone: ${PROFILE.phone}` },
+        { kind: 'accent', text: `[IDENTITY] : ${PROFILE.name} (@${PROFILE.handle})` },
+        { kind: 'out', text: `[COLLEGE]  : ${PROFILE.institution}` },
+        { kind: 'out', text: '[FOCUS]    : SOC Triage · Network Forensics · VAPT · DFIR · AppSec' },
+        { kind: 'out', text: `[OS_SETUP] : ${PROFILE.osPrimary} + ${PROFILE.osSecondary}` },
+        { kind: 'out', text: `[LOCATION] : ${PROFILE.location} (${PROFILE.timezone})` },
       ];
     }
     if (low.startsWith('nmap')) {
       return [
-        { kind: 'accent', text: 'Nmap scan report for ebenezer-paul.sec (127.0.0.1)' },
-        { kind: 'out', text: '22/tcp open ssh-hardening | 80/tcp open appsec-http | 443/tcp open net-sec-tls | 514/udp open soc-syslog | 8080/tcp open dfir-forensics' },
+        { kind: 'accent', text: 'Starting Nmap 7.95 scan against ebenezer-paul.sec (127.0.0.1)' },
+        { kind: 'out', text: 'PORT     STATE  SERVICE         FOCUS_AREA' },
+        { kind: 'out', text: '22/tcp   open   ssh-hardening   Kali Hyprland & Dual-Boot Ops' },
+        { kind: 'out', text: '80/tcp   open   appsec-http     OWASP Top-10 / Burp Suite / FFUF' },
+        { kind: 'out', text: '443/tcp  open   net-sec-tls     Wireshark / tshark / Wi-Fi Audit' },
+        { kind: 'out', text: '514/udp  open   soc-syslog      Splunk / Wazuh / Sysmon Triage' },
+        { kind: 'out', text: '8080/tcp open   dfir-forensics  Autopsy / Volatility / Memory Lab' },
+      ];
+    }
+    if (low === 'netstat' || low === 'contact') {
+      return [
+        { kind: 'accent', text: 'Active Security Analyst Uplinks (ESTABLISHED)' },
+        { kind: 'out', text: `  > Email    : ${PROFILE.email}` },
+        { kind: 'out', text: `  > Phone    : ${PROFILE.phone}` },
+        { kind: 'out', text: `  > GitHub   : ${PROFILE.github}` },
+        { kind: 'out', text: `  > LinkedIn : ${PROFILE.linkedin}` },
       ];
     }
     if (low === 'cat skills.txt' || low === 'skills') {
@@ -1276,40 +1330,101 @@ document.addEventListener('DOMContentLoaded', () => {
         .split('\n')
         .map((l) => ({ kind: 'out', text: l }));
     }
-    if (low === 'uname -a') {
-      return [{ kind: 'out', text: 'Linux kali-hyprland 6.11.2-kali-amd64 #1 SMP PREEMPT_DYNAMIC x86_64 GNU/Linux (Dual-Boot: Windows 11)' }];
+    if (low === 'uname -a' || low === 'telemetry') {
+      return [{ kind: 'ok', text: 'Linux kali-hyprland 6.11.2-kali-amd64 #1 SMP PREEMPT_DYNAMIC x86_64 GNU/Linux (Dual-Boot: Windows 11)' }];
     }
     if (low === 'theme light' || low === 'theme dark') {
       const t = setTheme(low.endsWith('light') ? 'light' : 'dark');
       return [{ kind: 'accent', text: `Theme set to ${t}.` }];
     }
-    return [{ kind: 'error', text: `zsh: command not found: ${cmd}. Try 'help'.` }];
+    return [{ kind: 'error', text: `zsh: command not found: ${cmd}. Run 'help' for available commands.` }];
   }
 
-  function runInlineCmd(raw) {
-    const cmd = raw.trim();
-    if (!cmd || !terminalOutput) return;
+  let inlineTypingTimer = 0;
+
+  function streamTerminalCommand(container, rawCmd, animateTyping = true, isDrawer = false) {
+    const cmd = rawCmd.trim();
+    if (!cmd || !container) return;
+
     if (cmd.toLowerCase() === 'clear') {
-      terminalOutput.innerHTML = '';
+      container.innerHTML = '';
       return;
     }
-    const line = document.createElement('div');
-    line.className = 'term-line';
-    line.innerHTML = `<span class="term-prompt">ebenezer@kali:~$</span> <span class="term-cmd"></span>`;
-    line.querySelector('.term-cmd').textContent = cmd;
-    terminalOutput.appendChild(line);
+    if (isDrawer && cmd.toLowerCase() === 'exit') {
+      setDrawerOpen(false);
+      return;
+    }
 
-    const resp = document.createElement('div');
-    resp.className = 'term-response';
-    getShellOutput(cmd).forEach((e) => {
-      const d = document.createElement('div');
-      if (e.kind === 'accent') d.className = 'text-gold';
-      if (e.kind === 'error') d.style.color = '#f87171';
-      d.textContent = e.text;
-      resp.appendChild(d);
+    const line = document.createElement(isDrawer ? 'pre' : 'div');
+    line.className = 'term-line is-cmd';
+    line.innerHTML = `<span class="term-prompt">ebenezer@kali:~$</span> <span class="term-cmd"></span><span class="term-typing-caret"></span>`;
+    const cmdSpan = line.querySelector('.term-cmd');
+    const caret = line.querySelector('.term-typing-caret');
+    container.appendChild(line);
+    container.scrollTop = container.scrollHeight;
+
+    const appendOutput = () => {
+      caret?.remove();
+      const resp = document.createElement(isDrawer ? 'div' : 'div');
+      resp.className = 'term-response';
+      getShellOutput(cmd).forEach((e, idx) => {
+        const d = document.createElement(isDrawer ? 'pre' : 'div');
+        if (isDrawer) d.className = `term-line is-${e.kind}`;
+        else {
+          if (e.kind === 'accent') d.className = 'text-gold';
+          else if (e.kind === 'ok') d.className = 'text-ok';
+          else if (e.kind === 'error') d.style.color = '#f87171';
+        }
+        d.textContent = e.text;
+        d.style.opacity = prefersReducedMotion ? '1' : '0';
+        resp.appendChild(d);
+        if (!prefersReducedMotion) {
+          window.setTimeout(() => {
+            d.style.transition = 'opacity 0.16s ease';
+            d.style.opacity = '1';
+          }, idx * 28);
+        }
+      });
+      container.appendChild(resp);
+      container.scrollTop = container.scrollHeight;
+    };
+
+    if (!animateTyping || prefersReducedMotion) {
+      cmdSpan.textContent = cmd;
+      appendOutput();
+      return;
+    }
+
+    let cIdx = 0;
+    const stepChar = () => {
+      cIdx++;
+      cmdSpan.textContent = cmd.slice(0, cIdx);
+      container.scrollTop = container.scrollHeight;
+      if (cIdx < cmd.length) {
+        inlineTypingTimer = window.setTimeout(stepChar, 22);
+      } else {
+        inlineTypingTimer = window.setTimeout(appendOutput, 80);
+      }
+    };
+    inlineTypingTimer = window.setTimeout(stepChar, 20);
+  }
+
+  document.querySelectorAll('.tab-cmd').forEach((tab) => {
+    tab.addEventListener('click', () => {
+      soundEngine.playClick();
+      if (inlineTypingTimer) window.clearTimeout(inlineTypingTimer);
+      document.querySelectorAll('.tab-cmd').forEach((t) => t.classList.remove('is-active'));
+      tab.classList.add('is-active');
+      const cmd = tab.getAttribute('data-tab') || 'whoami';
+      if (terminalOutput) {
+        terminalOutput.innerHTML = '';
+        streamTerminalCommand(terminalOutput, cmd, true, false);
+      }
     });
-    terminalOutput.appendChild(resp);
-    terminalOutput.scrollTop = terminalOutput.scrollHeight;
+  });
+
+  function runInlineCmd(raw) {
+    streamTerminalCommand(terminalOutput, raw, false, false);
   }
 
   terminalInput?.addEventListener('keydown', (e) => {
@@ -1349,30 +1464,12 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   }
 
-  function runDrawerCmd(raw) {
+  function runDrawerCmd(raw, animateTyping = false) {
     const cmd = raw.trim();
-    if (!cmd || !drawerTerminalBody) return;
+    if (!cmd) return;
     hist.unshift(cmd);
     hIdx = -1;
-    if (cmd.toLowerCase() === 'clear') {
-      drawerTerminalBody.innerHTML = '';
-      return;
-    }
-    if (cmd.toLowerCase() === 'exit') {
-      setDrawerOpen(false);
-      return;
-    }
-    const p = document.createElement('pre');
-    p.className = 'term-line is-cmd';
-    p.textContent = `ebenezer@kali:~$ ${cmd}`;
-    drawerTerminalBody.appendChild(p);
-    getShellOutput(cmd).forEach((e) => {
-      const o = document.createElement('pre');
-      o.className = `term-line is-${e.kind}`;
-      o.textContent = e.text;
-      drawerTerminalBody.appendChild(o);
-    });
-    drawerTerminalBody.scrollTop = drawerTerminalBody.scrollHeight;
+    streamTerminalCommand(drawerTerminalBody, cmd, animateTyping, true);
   }
 
   drawerToggleBtn?.addEventListener('click', () => setDrawerOpen(Boolean(terminalDrawer?.hasAttribute('hidden'))));
@@ -1381,7 +1478,7 @@ document.addEventListener('DOMContentLoaded', () => {
   document.querySelectorAll('[data-drawer-cmd]').forEach((c) => {
     c.addEventListener('click', () => {
       const cmd = c.getAttribute('data-drawer-cmd');
-      if (cmd) runDrawerCmd(cmd);
+      if (cmd) runDrawerCmd(cmd, true);
     });
   });
 

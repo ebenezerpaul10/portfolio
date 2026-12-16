@@ -316,10 +316,11 @@
             <div class="panel-bar">
               <span class="panel-bar__id">02.A // INTERACTIVE KALI SHELL</span>
               <div class="panel-bar__tabs" role="tablist">
-                <button type="button" class="tab-cmd is-active hoverable" data-tab="profile">whoami</button>
+                <button type="button" class="tab-cmd is-active hoverable" data-tab="whoami">whoami</button>
                 <button type="button" class="tab-cmd hoverable" data-tab="nmap">nmap</button>
-                <button type="button" class="tab-cmd hoverable" data-tab="telemetry">uname -a</button>
-                <button type="button" class="tab-cmd hoverable" data-tab="contact">netstat</button>
+                <button type="button" class="tab-cmd hoverable" data-tab="uname -a">uname -a</button>
+                <button type="button" class="tab-cmd hoverable" data-tab="netstat">netstat</button>
+                <button type="button" class="tab-cmd hoverable" data-tab="help">help</button>
               </div>
             </div>
 
@@ -361,7 +362,10 @@
             <div class="soc-feed-list" id="socFeedList" aria-live="polite"></div>
 
             <div class="soc-verdict-box" id="socVerdictBox">
-              <span class="soc-verdict-box__k">L1 ANALYST VERDICT // CLICK ANY EVENT ABOVE</span>
+              <div class="soc-verdict-box__head">
+                <span class="soc-verdict-box__k">L1 ANALYST VERDICT // MITRE TRIAGE</span>
+                <span class="soc-mitre-pill" id="socVerdictMitre">ATT&amp;CK READY</span>
+              </div>
               <p class="soc-verdict-box__v" id="socVerdictText">
                 Select any telemetry event in the stream to inspect MITRE ATT&amp;CK mapping and containment logic.
               </p>
@@ -557,11 +561,24 @@
           <div class="arsenal-inspector">
             <span class="arsenal-inspector__k" id="arsenalGroupLabel">COMPLETE ARSENAL // ROLE INSPECTOR</span>
             <p class="arsenal-inspector__v" id="arsenalHoverCaption">
-              Hover or select any tool tile below to inspect its operational role in my workflow.
+              Hover or click any tool on the 3D sphere or matrix tile below to inspect its role in my workflow.
             </p>
           </div>
 
-          <div class="arsenal-grid" id="arsenalToolsGrid"></div>
+          <div class="arsenal-split-stage">
+            <div class="arsenal-sphere-shell">
+              <div class="gyro-stage-shell__meta">
+                <span>ORBITING_SPHERE // 27 TOOLS</span>
+                <span>DRAG OR HOVER</span>
+              </div>
+              <div class="arsenal-sphere-wrap" id="arsenalSphereWrap">
+                <canvas id="arsenalSphereCanvas" aria-label="Interactive 3D orbiting security tool sphere"></canvas>
+                <div class="arsenal-sphere-overlay" id="arsenalSphereOverlay"></div>
+              </div>
+            </div>
+
+            <div class="arsenal-grid" id="arsenalToolsGrid"></div>
+          </div>
         </div>
 
         <div class="coredump-block">
@@ -679,6 +696,7 @@
           <button type="button" class="term-chip hoverable" data-drawer-cmd="nmap">nmap</button>
           <button type="button" class="term-chip hoverable" data-drawer-cmd="cat skills.txt">cat skills.txt</button>
           <button type="button" class="term-chip hoverable" data-drawer-cmd="cat projects.json">cat projects.json</button>
+          <button type="button" class="term-chip hoverable" data-drawer-cmd="help">help</button>
           <button type="button" class="term-close hoverable" id="drawerCloseBtn" aria-label="Close terminal">✕</button>
         </div>
       </div>

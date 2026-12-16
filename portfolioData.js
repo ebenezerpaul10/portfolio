@@ -19,7 +19,9 @@ export const SOC_EVENTS = [
   {
     sev: 'HIGH',
     cls: 'high',
-    msg: 'Sysmon ID 1: powershell.exe -EncodedCommand JABz...',
+    mitre: 'T1059.001',
+    source: 'SYSMON-01',
+    msg: 'powershell.exe -EncodedCommand JABz...',
     time: '00:14s',
     verdict:
       'TRUE POSITIVE ESCALATION [MITRE T1059.001]: Decode Base64 payload, correlate parent process (winword/cmd), inspect Sysmon Event ID 3 outbound socket, and isolate endpoint if C2 confirmed.',
@@ -27,15 +29,19 @@ export const SOC_EVENTS = [
   {
     sev: 'MED',
     cls: 'med',
-    msg: 'auth.log: 48 failed sshd attempts from 185.220.101.x -> Accepted publickey?',
+    mitre: 'T1110.001',
+    source: 'AUTH.LOG',
+    msg: '48 failed sshd attempts from 185.220.101.x -> Accepted publickey?',
     time: '00:29s',
     verdict:
-      'TRIAGE PIVOT [MITRE T1110]: Automated scanner noise if zero Event 4624/Accepted follows. Escalate immediately if single success appears from same ASN within +/-15m.',
+      'TRIAGE PIVOT [MITRE T1110.001]: Automated scanner noise if zero Event 4624/Accepted follows. Escalate immediately if single success appears from same ASN within +/-15m.',
   },
   {
     sev: 'MED',
     cls: 'med',
-    msg: 'Suricata ET SCAN: Sequential SYN sweep across top 100 ports (-sS -T4)',
+    mitre: 'T1046',
+    source: 'SURICATA',
+    msg: 'ET SCAN: Sequential SYN sweep across top 100 ports (-sS -T4)',
     time: '00:41s',
     verdict:
       'RECON DETECTED [MITRE T1046]: Correlate source IP against authorized vulnerability scan schedule; block at UFW/perimeter if external.',
@@ -43,7 +49,9 @@ export const SOC_EVENTS = [
   {
     sev: 'HIGH',
     cls: 'high',
-    msg: 'tshark DNS: 60s +/-2s periodic TXT queries to high-entropy hex subdomain',
+    mitre: 'T1071.004',
+    source: 'TSHARK-DNS',
+    msg: '60s +/-2s periodic TXT queries to high-entropy hex subdomain',
     time: '00:58s',
     verdict:
       'C2 BEACONING SUSPECT [MITRE T1071.004]: Regular inter-arrival jitter + base32/hex subdomain entropy indicates DNS tunneling. Extract full PCAP conversation and check host process.',
@@ -51,10 +59,12 @@ export const SOC_EVENTS = [
   {
     sev: 'LOW',
     cls: 'low',
-    msg: 'Wazuh FIM: /etc/ssh/sshd_config checksum verified (PermitRootLogin no)',
+    mitre: 'CIS-5.2',
+    source: 'WAZUH-FIM',
+    msg: '/etc/ssh/sshd_config checksum verified (PermitRootLogin no)',
     time: '01:12s',
     verdict:
-      'BASELINE HEALTHY: CIS Linux hardening control intact. No unauthorized privilege escalation or persistence modification.',
+      'BASELINE HEALTHY [CIS-5.2]: Linux hardening control intact. No unauthorized privilege escalation or persistence modification detected.',
   },
 ];
 

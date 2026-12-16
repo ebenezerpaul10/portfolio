@@ -428,3 +428,240 @@ export function initDomainGyroStage(canvasId = 'domainGyroCanvas') {
     },
   };
 }
+
+/**
+ * Interactive 3D Orbiting Tool Sphere for Arsenal (Act 05)
+ * Displays all 27 tools on a rotatable Fibonacci sphere + inner geodesic lattice.
+ * Hovering or clicking any node highlights the tool and updates the Workflow Inspector.
+ */
+export function initArsenalSphereStage({
+  canvasId = 'arsenalSphereCanvas',
+  overlayId = 'arsenalSphereOverlay',
+  items = [],
+  onInspect,
+} = {}) {
+  const canvas = document.getElementById(canvasId);
+  const overlay = document.getElementById(overlayId);
+  if (!canvas || !overlay || !items.length) {
+    return { setFilter: () => {}, setActiveTool: () => {} };
+  }
+
+  const prefersReducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
+  const wrap = canvas.parentElement;
+  const width = wrap?.clientWidth || 380;
+  const height = wrap?.clientHeight || 380;
+
+  let renderer;
+  try {
+    renderer = new THREE.WebGLRenderer({
+      canvas,
+      antialias: true,
+      alpha: true,
+      powerPreference: 'high-performance',
+    });
+  } catch {
+    return { setFilter: () => {}, setActiveTool: () => {} };
+  }
+
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.setSize(width, height, false);
+
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(40, width / Math.max(1, height), 0.1, 40);
+  camera.position.set(0, 0, 8.4);
+
+  const root = new THREE.Group();
+  scene.add(root);
+
+  // Subtle central geodesic wire core + equatorial ring
+  const coreWire = new THREE.Mesh(
+    new THREE.IcosahedronGeometry(1.38, 1),
+    new THREE.MeshBasicMaterial({
+      color: 0xd4a853,
+      wireframe: true,
+      transparent: true,
+      opacity: 0.16,
+    })
+  );
+  const eqRing = new THREE.Mesh(
+    new THREE.TorusGeometry(2.42, 0.01, 8, 96),
+    new THREE.MeshBasicMaterial({
+      color: 0x38bdf8,
+      transparent: true,
+      opacity: 0.22,
+    })
+  );
+  eqRing.rotation.x = Math.PI / 2.3;
+  root.add(coreWire, eqRing);
+
+  const CATEGORY_COLORS = {
+    'Network & Recon': 0x38bdf8,
+    'SOC, Blue Team & DFIR': 0x34d399,
+    'Offensive & Web AppSec': 0xeab308,
+    'Systems & Scripting': 0xd4a853,
+  };
+
+  const RADIUS = 2.15;
+  const n = items.length;
+  const entries = [];
+  const positions = [];
+
+  overlay.innerHTML = '';
+
+  items.forEach((item, i) => {
+    const phi = Math.acos(1 - (2 * (i + 0.5)) / n);
+    const theta = Math.PI * (1 + Math.sqrt(5)) * i;
+    const pos = new THREE.Vector3(
+      RADIUS * Math.sin(phi) * Math.cos(theta),
+      RADIUS * Math.sin(phi) * Math.sin(theta),
+      RADIUS * Math.cos(phi)
+    );
+    positions.push(pos);
+
+    const colHex = CATEGORY_COLORS[item.group] ?? 0xd4a853;
+    const dot = new THREE.Mesh(
+      new THREE.OctahedronGeometry(0.068, 0),
+      new THREE.MeshBasicMaterial({ color: colHex, transparent: true, opacity: 0.9 })
+    );
+    dot.position.copy(pos);
+    root.add(dot);
+
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'sphere-tool-node hoverable';
+    btn.setAttribute('data-tool-name', item.name);
+    btn.textContent = item.name;
+    btn.style.setProperty('--node-color', `#${colHex.toString(16).padStart(6, '0')}`);
+
+    const triggerInspect = () => {
+      onInspect?.(item);
+    };
+    btn.addEventListener('pointerenter', () => {
+      isPausedHover = true;
+      triggerInspect();
+    });
+    btn.addEventListener('pointerleave', () => {
+      isPausedHover = false;
+    });
+    btn.addEventListener('click', triggerInspect);
+
+    overlay.appendChild(btn);
+    entries.push({ item, pos, dot, btn, world: new THREE.Vector3(), matched: true });
+  });
+
+  // Connect nearby tools cleanly with faint graph filaments
+  const segPts = [];
+  for (let i = 0; i < n; i++) {
+    for (let j = i + 1; j < n; j++) {
+      if (positions[i].distanceTo(positions[j]) < 1.38) {
+        segPts.push(positions[i], positions[j]);
+      }
+    }
+  }
+  if (segPts.length) {
+    const segGeo = new THREE.BufferGeometry().setFromPoints(segPts);
+    const segLine = new THREE.LineSegments(
+      segGeo,
+      new THREE.LineBasicMaterial({ color: 0xeae6dd, transparent: true, opacity: 0.09 })
+    );
+    root.add(segLine);
+  }
+
+  let rotX = 0.2;
+  let rotY = 0;
+  let velX = 0;
+  let velY = 0.0042;
+  let dragging = false;
+  let lastPx = 0;
+  let lastPy = 0;
+  let isPausedHover = false;
+  let activeToolName = '';
+
+  wrap?.addEventListener('pointerdown', (e) => {
+    if (e.target instanceof HTMLElement && e.target.closest('.sphere-tool-node')) return;
+    dragging = true;
+    lastPx = e.clientX;
+    lastPy = e.clientY;
+  });
+  window.addEventListener('pointermove', (e) => {
+    if (!dragging) return;
+    const dx = e.clientX - lastPx;
+    const dy = e.clientY - lastPy;
+    lastPx = e.clientX;
+    lastPy = e.clientY;
+    velY = dx * 0.0045;
+    velX = dy * 0.0045;
+    rotY += velY;
+    rotX = Math.max(-0.95, Math.min(0.95, rotX + velX));
+  }, { passive: true });
+  window.addEventListener('pointerup', () => {
+    dragging = false;
+  });
+
+  function resize() {
+    if (!wrap) return;
+    const w = wrap.clientWidth || 380;
+    const h = wrap.clientHeight || 380;
+    camera.aspect = w / Math.max(1, h);
+    camera.updateProjectionMatrix();
+    renderer.setSize(w, h, false);
+  }
+  window.addEventListener('resize', resize, { passive: true });
+
+  function animate() {
+    requestAnimationFrame(animate);
+
+    if (!dragging && !isPausedHover && !prefersReducedMotion) {
+      rotY += velY;
+      rotX += velX;
+      velY = velY * 0.94 + 0.0036 * 0.06;
+      velX *= 0.92;
+      rotX = Math.max(-0.85, Math.min(0.85, rotX));
+    }
+
+    root.rotation.set(rotX, rotY, 0);
+    coreWire.rotation.y -= 0.004;
+    root.updateMatrixWorld();
+
+    const w = wrap?.clientWidth || 380;
+    const h = wrap?.clientHeight || 380;
+
+    entries.forEach((entry) => {
+      entry.world.copy(entry.pos).applyMatrix4(root.matrixWorld);
+      const isSelected = entry.item.name === activeToolName;
+      const zNorm = (entry.world.z + RADIUS) / (2 * RADIUS); // 0 back .. 1 front
+
+      const proj = entry.world.clone().project(camera);
+      const sx = (proj.x * 0.5 + 0.5) * w;
+      const sy = (-proj.y * 0.5 + 0.5) * h;
+
+      const scale = 0.72 + zNorm * 0.34 + (isSelected ? 0.14 : 0);
+      const alphaBase = entry.matched ? 0.28 + zNorm * 0.72 : 0.14;
+      const alpha = isSelected ? 1 : alphaBase;
+
+      entry.btn.style.transform = `translate3d(${sx.toFixed(1)}px, ${sy.toFixed(1)}px, 0) translate(-50%, -50%) scale(${scale.toFixed(3)})`;
+      entry.btn.style.opacity = alpha.toFixed(3);
+      entry.btn.style.zIndex = String(isSelected ? 30 : Math.round(zNorm * 20));
+      entry.btn.classList.toggle('is-active', isSelected);
+      entry.btn.classList.toggle('is-dimmed', !entry.matched);
+
+      entry.dot.scale.setScalar(isSelected ? 1.85 : entry.matched ? 1.0 : 0.5);
+      entry.dot.material.opacity = isSelected ? 1.0 : entry.matched ? 0.85 : 0.2;
+    });
+
+    renderer.render(scene, camera);
+  }
+  animate();
+
+  return {
+    setFilter(matchingSet) {
+      entries.forEach((entry) => {
+        entry.matched = !matchingSet || matchingSet.has(entry.item.name);
+      });
+    },
+    setActiveTool(toolName) {
+      activeToolName = toolName || '';
+    },
+  };
+}
+

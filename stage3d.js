@@ -1,22 +1,15 @@
-/**
- * Persistent 6-Act Three.js 3D Backdrop Stage
- * Synchronized with scroll chapters, mouse parallax, domain selection, and Hold-to-Focus compression.
- */
+import * as THREE from 'three';
 
-(async function init3DStage() {
+/**
+ * Hero Full-Viewport Three.js Scene:
+ * Rotating Threat-Telemetry Wireframe Globe, Glowing Nodes,
+ * Animated Attack-Path Splines & Mouse-Reactive Particle Network.
+ */
+export function initBackdropStage() {
   const canvas = document.getElementById('webglStage');
-  if (!canvas) return;
+  if (!canvas) return { setScrollProgress: () => {} };
 
   const prefersReducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
-  if (prefersReducedMotion) return;
-
-  let THREE;
-  try {
-    THREE = await import('https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js');
-  } catch (err) {
-    console.warn('Three.js CDN unavailable, 3D backdrop skipped:', err);
-    return;
-  }
 
   let renderer;
   try {
@@ -26,28 +19,24 @@
       alpha: true,
       powerPreference: 'high-performance',
     });
-  } catch (err) {
-    console.warn('WebGL unavailable for 3D backdrop:', err);
-    return;
+  } catch {
+    return { setScrollProgress: () => {} };
   }
 
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
   renderer.setSize(window.innerWidth, window.innerHeight, false);
 
   const scene = new THREE.Scene();
-  const camera = new THREE.PerspectiveCamera(48, window.innerWidth / window.innerHeight, 0.1, 140);
-  camera.position.set(0, 0, 12);
+  const camera = new THREE.PerspectiveCamera(44, window.innerWidth / window.innerHeight, 0.1, 160);
+  camera.position.set(0, 0, 11.5);
 
-  // Shared state updated from script.js
   const state = {
     mouseX: 0,
     mouseY: 0,
-    smoothMouseX: 0,
-    smoothMouseY: 0,
-    scrollP: 0,
-    smoothScrollP: 0,
-    holdFactor: 0,
-    activeDomain: 0,
+    smoothX: 0,
+    smoothY: 0,
+    scrollRatio: 0,
+    smoothScroll: 0,
   };
 
   window.addEventListener(
@@ -59,282 +48,383 @@
     { passive: true }
   );
 
-  // =========================================================================
-  // Act 01: NiceUnderground-Inspired 3D Point-Cloud Sculpture
-  // =========================================================================
-  const heroGroup = new THREE.Group();
-  heroGroup.position.set(2.4, 0, -2.5);
-  scene.add(heroGroup);
+  // --- Hero Rotating Wireframe Globe + Attack Path Arcs ---
+  const heroGlobeGroup = new THREE.Group();
+  heroGlobeGroup.position.set(2.35, -0.15, -1.5);
+  scene.add(heroGlobeGroup);
 
-  const POINT_COUNT = 1200;
-  const basePositions = new Float32Array(POINT_COUNT * 3);
-  const currentPositions = new Float32Array(POINT_COUNT * 3);
-  const colors = new Float32Array(POINT_COUNT * 3);
+  const GLOBE_RADIUS = 3.55;
 
-  const goldCol = new THREE.Color(0xd4a853);
-  const boneCol = new THREE.Color(0xeae6dd);
+  // Outer Wireframe Icosahedron Globe
+  const wireGlobe = new THREE.Mesh(
+    new THREE.IcosahedronGeometry(GLOBE_RADIUS, 2),
+    new THREE.MeshBasicMaterial({
+      color: 0x26d0a8,
+      wireframe: true,
+      transparent: true,
+      opacity: 0.14,
+    })
+  );
+  heroGlobeGroup.add(wireGlobe);
 
-  for (let i = 0; i < POINT_COUNT; i++) {
-    // Fibonacci sphere + inner orbital ring
-    const phi = Math.acos(1 - (2 * (i + 0.5)) / POINT_COUNT);
-    const theta = Math.PI * (1 + Math.sqrt(5)) * i;
-    const shell = i % 2 === 0 ? 4.4 : 6.1;
-    const x = shell * Math.sin(phi) * Math.cos(theta);
-    const y = shell * Math.sin(phi) * Math.sin(theta);
-    const z = shell * Math.cos(phi);
-
-    basePositions[i * 3] = x;
-    basePositions[i * 3 + 1] = y;
-    basePositions[i * 3 + 2] = z;
-
-    currentPositions[i * 3] = x;
-    currentPositions[i * 3 + 1] = y;
-    currentPositions[i * 3 + 2] = z;
-
-    const c = i % 4 === 0 ? goldCol : boneCol;
-    colors[i * 3] = c.r;
-    colors[i * 3 + 1] = c.g;
-    colors[i * 3 + 2] = c.b;
-  }
-
-  const pointGeo = new THREE.BufferGeometry();
-  pointGeo.setAttribute('position', new THREE.BufferAttribute(currentPositions, 3));
-  pointGeo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
-
-  const pointMat = new THREE.PointsMaterial({
-    size: 0.036,
-    vertexColors: true,
-    transparent: true,
-    opacity: 0.42,
-    depthWrite: false,
-  });
-  const pointCloud = new THREE.Points(pointGeo, pointMat);
-  heroGroup.add(pointCloud);
-
-  // =========================================================================
-  // Act 02: Rotating Telemetry Wireframe Polyhedron
-  // =========================================================================
-  const opsGroup = new THREE.Group();
-  opsGroup.position.set(2.8, -14, -2);
-  scene.add(opsGroup);
-
-  const polyOuter = new THREE.Mesh(
-    new THREE.IcosahedronGeometry(2.6, 1),
+  // Subtle Inner Geodesic Core
+  const innerCore = new THREE.Mesh(
+    new THREE.OctahedronGeometry(1.75, 1),
     new THREE.MeshBasicMaterial({
       color: 0xd4a853,
       wireframe: true,
       transparent: true,
-      opacity: 0.24,
+      opacity: 0.16,
     })
   );
-  const polyInner = new THREE.Mesh(
-    new THREE.OctahedronGeometry(1.4, 0),
-    new THREE.MeshBasicMaterial({
-      color: 0xeae6dd,
-      wireframe: true,
-      transparent: true,
-      opacity: 0.3,
-    })
-  );
-  opsGroup.add(polyOuter, polyInner);
+  heroGlobeGroup.add(innerCore);
 
-  // =========================================================================
-  // Act 03: 5-Ring Orbital Gyroscope (Synced to Domain Selection)
-  // =========================================================================
-  const gyroGroup = new THREE.Group();
-  gyroGroup.position.set(-2.2, -28, -1.5);
-  scene.add(gyroGroup);
-
-  const gyroRings = [];
-  for (let i = 0; i < 5; i++) {
-    const ringGeo = new THREE.TorusGeometry(1.8 + i * 0.55, 0.015, 8, 96);
-    const ringMat = new THREE.MeshBasicMaterial({
-      color: i === 0 ? 0xd4a853 : 0xeae6dd,
-      transparent: true,
-      opacity: i === 0 ? 0.65 : 0.2,
-    });
-    const ring = new THREE.Mesh(ringGeo, ringMat);
-    ring.rotation.x = 0.55 + i * 0.28;
-    ring.rotation.y = i * 0.42;
-    gyroGroup.add(ring);
-    gyroRings.push(ring);
-  }
-
-  // =========================================================================
-  // Act 04: Viki-Studio Volumetric Layered Glass Slabs
-  // =========================================================================
-  const slabsGroup = new THREE.Group();
-  slabsGroup.position.set(2.4, -42, -2);
-  scene.add(slabsGroup);
-
-  const slabs = [];
-  for (let i = 0; i < 6; i++) {
-    const slabGeo = new THREE.BoxGeometry(2.6, 1.7, 0.14);
-    const edges = new THREE.EdgesGeometry(slabGeo);
-    const lineMat = new THREE.LineBasicMaterial({
-      color: i % 2 === 0 ? 0xd4a853 : 0xeae6dd,
-      transparent: true,
-      opacity: 0.34,
-    });
-    const slabWire = new THREE.LineSegments(edges, lineMat);
-    slabWire.position.set(
-      Math.cos(i * 1.1) * 1.6,
-      (i - 2.5) * 0.65,
-      Math.sin(i * 1.1) * 1.4
-    );
-    slabWire.rotation.set(i * 0.2, i * 0.4, 0.1);
-    slabsGroup.add(slabWire);
-    slabs.push(slabWire);
-  }
-
-  // =========================================================================
-  // Act 05: 4-Cluster Defense Constellation
-  // =========================================================================
-  const constGroup = new THREE.Group();
-  constGroup.position.set(0, -56, -2);
-  scene.add(constGroup);
-
-  const nodeGeo = new THREE.TetrahedronGeometry(0.45, 0);
-  const nodeMat = new THREE.MeshBasicMaterial({
-    color: 0xd4a853,
-    wireframe: true,
-    transparent: true,
-    opacity: 0.45,
-  });
-  const nodes = [];
-  const offsets = [
-    [-3.2, 1.4, 0],
-    [3.2, 1.4, -1],
-    [-2.4, -1.6, -0.5],
-    [2.6, -1.5, 0.5],
+  // Equatorial & Inclined Telemetry Rings
+  const ringSpecs = [
+    { r: GLOBE_RADIUS * 1.12, tiltX: Math.PI / 2.2, tiltZ: 0.18, color: 0x38bdf8, op: 0.2 },
+    { r: GLOBE_RADIUS * 1.24, tiltX: Math.PI / 3.1, tiltZ: -0.42, color: 0xd4a853, op: 0.18 },
   ];
-  offsets.forEach(([x, y, z]) => {
-    const m = new THREE.Mesh(nodeGeo, nodeMat);
-    m.position.set(x, y, z);
-    constGroup.add(m);
-    nodes.push(m);
+  ringSpecs.forEach((spec) => {
+    const ring = new THREE.Mesh(
+      new THREE.TorusGeometry(spec.r, 0.011, 8, 128),
+      new THREE.MeshBasicMaterial({ color: spec.color, transparent: true, opacity: spec.op })
+    );
+    ring.rotation.set(spec.tiltX, 0, spec.tiltZ);
+    heroGlobeGroup.add(ring);
   });
 
-  // =========================================================================
-  // Act 06: Infinite Perspective Horizon Grid
-  // =========================================================================
-  const horizonGroup = new THREE.Group();
-  horizonGroup.position.set(0, -71.5, -2);
-  scene.add(horizonGroup);
+  // Glowing Network Nodes on Globe Surface
+  const nodePositions = [];
+  const NODE_COUNT = 26;
+  const nodeGeo = new THREE.SphereGeometry(0.055, 10, 10);
+  for (let i = 0; i < NODE_COUNT; i++) {
+    const phi = Math.acos(1 - (2 * (i + 0.5)) / NODE_COUNT);
+    const theta = Math.PI * (1 + Math.sqrt(5)) * i;
+    const p = new THREE.Vector3(
+      GLOBE_RADIUS * Math.sin(phi) * Math.cos(theta),
+      GLOBE_RADIUS * Math.sin(phi) * Math.sin(theta),
+      GLOBE_RADIUS * Math.cos(phi)
+    );
+    nodePositions.push(p);
 
-  const gridHelper = new THREE.GridHelper(36, 36, 0xd4a853, 0x33302b);
-  gridHelper.material.transparent = true;
-  gridHelper.material.opacity = 0.28;
-  horizonGroup.add(gridHelper);
-
-  // Scroll & Chapter Progress Computation
-  const sectionIds = ['hero', 'ops', 'domains', 'labs', 'arsenal', 'contact'];
-  function updateScrollTarget() {
-    const tops = sectionIds.map((id) => document.getElementById(id)?.offsetTop ?? 0);
-    const y = window.scrollY;
-    let p = 0;
-    if (y >= tops[tops.length - 1]) {
-      p = tops.length - 1;
-    } else {
-      for (let i = 0; i < tops.length - 1; i++) {
-        if (y >= tops[i] && y <= tops[i + 1]) {
-          p = i + (y - tops[i]) / Math.max(1, tops[i + 1] - tops[i]);
-          break;
-        }
-      }
-    }
-    state.scrollP = p;
+    const isThreat = i % 5 === 0;
+    const nodeMat = new THREE.MeshBasicMaterial({
+      color: isThreat ? 0xe25d49 : i % 2 === 0 ? 0x34d399 : 0x38bdf8,
+      transparent: true,
+      opacity: 0.88,
+    });
+    const nodeMesh = new THREE.Mesh(nodeGeo, nodeMat);
+    nodeMesh.position.copy(p);
+    heroGlobeGroup.add(nodeMesh);
   }
-  window.addEventListener('scroll', updateScrollTarget, { passive: true });
-  updateScrollTarget();
 
-  // Resize Handler
+  // Connecting Curved "Attack Path" Lines + Traveling Telemetry Packets
+  const attackPulses = [];
+  const arcPairs = [
+    [0, 7],
+    [2, 11],
+    [4, 15],
+    [5, 19],
+    [8, 22],
+    [10, 3],
+    [12, 24],
+    [14, 1],
+    [16, 6],
+    [18, 9],
+    [20, 13],
+    [21, 4],
+  ];
+  const packetGeo = new THREE.SphereGeometry(0.044, 8, 8);
+
+  arcPairs.forEach(([aIdx, bIdx], idx) => {
+    const a = nodePositions[aIdx];
+    const b = nodePositions[bIdx];
+    const mid = a.clone().add(b).multiplyScalar(0.5);
+    mid.normalize().multiplyScalar(GLOBE_RADIUS * (1.28 + (idx % 3) * 0.1));
+
+    const curve = new THREE.QuadraticBezierCurve3(a, mid, b);
+    const pts = curve.getPoints(36);
+    const arcGeo = new THREE.BufferGeometry().setFromPoints(pts);
+    const isAttack = idx % 3 === 0;
+    const arcMat = new THREE.LineBasicMaterial({
+      color: isAttack ? 0xe25d49 : idx % 2 === 0 ? 0xd4a853 : 0x38bdf8,
+      transparent: true,
+      opacity: isAttack ? 0.34 : 0.24,
+    });
+    const arcLine = new THREE.Line(arcGeo, arcMat);
+    heroGlobeGroup.add(arcLine);
+
+    const packetMat = new THREE.MeshBasicMaterial({
+      color: isAttack ? 0xff7b66 : 0x67e8f9,
+      transparent: true,
+      opacity: 0.95,
+    });
+    const packet = new THREE.Mesh(packetGeo, packetMat);
+    heroGlobeGroup.add(packet);
+    attackPulses.push({
+      mesh: packet,
+      curve,
+      speed: 0.18 + (idx % 4) * 0.055,
+      offset: idx * 0.19,
+    });
+  });
+
+  // Ambient Point-Cloud Network Field across entire Scroll Journey
+  const FIELD_COUNT = 1100;
+  const fieldPositions = new Float32Array(FIELD_COUNT * 3);
+  const fieldColors = new Float32Array(FIELD_COUNT * 3);
+  const paletteCols = [
+    new THREE.Color(0x34d399),
+    new THREE.Color(0x38bdf8),
+    new THREE.Color(0xd4a853),
+    new THREE.Color(0xc8d2dc),
+  ];
+
+  for (let i = 0; i < FIELD_COUNT; i++) {
+    fieldPositions[i * 3] = (Math.random() - 0.5) * 26;
+    fieldPositions[i * 3 + 1] = (Math.random() - 0.5) * 20;
+    fieldPositions[i * 3 + 2] = (Math.random() - 0.5) * 16 - 4;
+    const c = paletteCols[i % paletteCols.length];
+    fieldColors[i * 3] = c.r;
+    fieldColors[i * 3 + 1] = c.g;
+    fieldColors[i * 3 + 2] = c.b;
+  }
+
+  const fieldGeo = new THREE.BufferGeometry();
+  fieldGeo.setAttribute('position', new THREE.BufferAttribute(fieldPositions, 3));
+  fieldGeo.setAttribute('color', new THREE.BufferAttribute(fieldColors, 3));
+
+  const fieldPoints = new THREE.Points(
+    fieldGeo,
+    new THREE.PointsMaterial({
+      size: 0.042,
+      vertexColors: true,
+      transparent: true,
+      opacity: 0.42,
+      depthWrite: false,
+    })
+  );
+  scene.add(fieldPoints);
+
   window.addEventListener(
     'resize',
     () => {
-      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.aspect = window.innerWidth / Math.max(1, window.innerHeight);
       camera.updateProjectionMatrix();
       renderer.setSize(window.innerWidth, window.innerHeight, false);
     },
     { passive: true }
   );
 
-  // Theme Color Sync
-  const syncThemePalette = () => {
-    const isLight = document.documentElement.getAttribute('data-theme') === 'light';
-    pointMat.opacity = isLight ? 0.42 : 0.65;
-    polyOuter.material.opacity = isLight ? 0.22 : 0.24;
-    polyInner.material.color.setHex(isLight ? 0x222220 : 0xeae6dd);
-  };
-  const observer = new MutationObserver(syncThemePalette);
-  observer.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
-  syncThemePalette();
-
-  // Animation Loop
   const clock = new THREE.Clock();
   function animate() {
     requestAnimationFrame(animate);
     const t = clock.getElapsedTime();
 
-    state.smoothMouseX += (state.mouseX - state.smoothMouseX) * 0.06;
-    state.smoothMouseY += (state.mouseY - state.smoothMouseY) * 0.06;
-    state.smoothScrollP += (state.scrollP - state.smoothScrollP) * 0.08;
+    state.smoothX += (state.mouseX - state.smoothX) * 0.055;
+    state.smoothY += (state.mouseY - state.smoothY) * 0.055;
+    state.smoothScroll += (state.scrollRatio - state.smoothScroll) * 0.08;
 
-    const targetHold = window.__epgHoldFocus ? 1 : 0;
-    state.holdFactor += (targetHold - state.holdFactor) * 0.09;
-    state.activeDomain = window.__epgActiveDomain ?? 0;
+    // Globe stays prominent in Hero and recedes gracefully as visitor descends into lower sections
+    const heroFade = Math.max(0, 1 - state.smoothScroll * 4.2);
+    heroGlobeGroup.visible = heroFade > 0.01;
+    heroGlobeGroup.position.x = 2.45 + state.smoothX * 0.42;
+    heroGlobeGroup.position.y = -0.1 + state.smoothScroll * 4.5 + state.smoothY * 0.25;
+    heroGlobeGroup.position.z = -1.4 - state.smoothScroll * 8.5;
+    heroGlobeGroup.scale.setScalar(0.88 + heroFade * 0.14);
 
-    // Move camera smoothly down the 6-Act vertical spine
-    const camY = -state.smoothScrollP * 14;
-    camera.position.x = state.smoothMouseX * 0.9;
-    camera.position.y = camY + state.smoothMouseY * 0.45;
-    camera.lookAt(state.smoothMouseX * 0.2, camY, -2);
+    if (!prefersReducedMotion) {
+      heroGlobeGroup.rotation.y = t * 0.09 + state.smoothX * 0.34;
+      heroGlobeGroup.rotation.x = 0.2 + state.smoothY * 0.2;
+      innerCore.rotation.y = -t * 0.22;
 
-    // Act 01 Point Cloud breathe + hold compression
-    const posAttr = pointGeo.attributes.position;
-    const arr = posAttr.array;
-    const compression = 1 - state.holdFactor * 0.46;
-    for (let i = 0; i < POINT_COUNT; i++) {
-      const ix = i * 3;
-      const wave = 1 + Math.sin(t * 0.9 + i * 0.03) * 0.045;
-      arr[ix] = basePositions[ix] * compression * wave;
-      arr[ix + 1] = basePositions[ix + 1] * compression * wave;
-      arr[ix + 2] = basePositions[ix + 2] * compression * wave;
+      attackPulses.forEach((p) => {
+        const u = (t * p.speed + p.offset) % 1;
+        p.mesh.position.copy(p.curve.getPointAt(u));
+      });
     }
-    posAttr.needsUpdate = true;
-    heroGroup.rotation.y = t * 0.06 + state.smoothMouseX * 0.35;
-    heroGroup.rotation.x = state.smoothMouseY * 0.25;
 
-    // Act 02 Telemetry Polyhedron
-    polyOuter.rotation.y = t * 0.18;
-    polyOuter.rotation.x = t * 0.11;
-    polyInner.rotation.y = -t * 0.32;
+    wireGlobe.material.opacity = 0.16 * heroFade;
+    innerCore.material.opacity = 0.18 * heroFade;
 
-    // Act 03 5-Ring Orbital Gyroscope
-    gyroRings.forEach((ring, idx) => {
-      const isSelected = idx === state.activeDomain;
-      ring.rotation.z += isSelected ? 0.012 : 0.003;
-      ring.rotation.x += (isSelected ? 0.25 : 0.55 + idx * 0.22 - ring.rotation.x) * 0.03;
-      ring.material.color.setHex(isSelected ? 0xd4a853 : 0xeae6dd);
-      ring.material.opacity += ((isSelected ? 0.72 : 0.18) - ring.material.opacity) * 0.08;
-    });
+    camera.position.x = state.smoothX * 0.55;
+    camera.position.y = state.smoothY * 0.35 - state.smoothScroll * 2.2;
+    camera.lookAt(0, -state.smoothScroll * 2.2, -2);
 
-    // Act 04 Viki Volumetric Glass Slabs
-    slabs.forEach((slab, idx) => {
-      slab.rotation.y = t * 0.14 + idx * 0.45 + state.smoothMouseX * 0.25;
-      slab.rotation.x = Math.sin(t * 0.4 + idx) * 0.18 + state.smoothMouseY * 0.2;
-    });
-
-    // Act 05 Constellation Nodes
-    nodes.forEach((node, idx) => {
-      node.rotation.x = t * 0.35 + idx;
-      node.rotation.y = t * 0.42 + idx;
-    });
-
-    // Act 06 Infinite Horizon Grid Drift
-    gridHelper.position.z = (t * 0.8) % 1;
+    fieldPoints.rotation.y = t * 0.014 + state.smoothX * 0.08;
+    fieldPoints.rotation.x = state.smoothY * 0.05;
 
     renderer.render(scene, camera);
   }
   animate();
-})();
+
+  return {
+    setScrollProgress(ratio) {
+      state.scrollRatio = Math.max(0, Math.min(1, ratio));
+    },
+  };
+}
+
+/**
+ * Pinned Domains Three.js Storytelling Sculpture:
+ * Orbital Gyroscope + Core Geodesic Defense Shield + 5 Domain Network Nodes
+ * Changes rotation, shield state & attack vector focus across Domains 01..05.
+ */
+export function initDomainGyroStage(canvasId = 'domainGyroCanvas') {
+  const canvas = document.getElementById(canvasId);
+  if (!canvas) return { setState: () => {} };
+
+  const prefersReducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
+
+  let renderer;
+  try {
+    renderer = new THREE.WebGLRenderer({
+      canvas,
+      antialias: true,
+      alpha: true,
+      powerPreference: 'high-performance',
+    });
+  } catch {
+    return { setState: () => {} };
+  }
+
+  const wrap = canvas.parentElement;
+  const initW = wrap?.clientWidth || 420;
+  const initH = wrap?.clientHeight || 420;
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.setSize(initW, initH, false);
+
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(40, initW / Math.max(1, initH), 0.1, 60);
+  camera.position.set(0, 0, 8.8);
+
+  const root = new THREE.Group();
+  scene.add(root);
+
+  const DOMAIN_COLORS = [0x34d399, 0x38bdf8, 0xeab308, 0xc084fc, 0xd4a853];
+
+  // Center Geodesic Defense Shield Mesh
+  const shieldCore = new THREE.Mesh(
+    new THREE.IcosahedronGeometry(1.22, 1),
+    new THREE.MeshBasicMaterial({
+      color: DOMAIN_COLORS[0],
+      wireframe: true,
+      transparent: true,
+      opacity: 0.42,
+    })
+  );
+  const innerLattice = new THREE.Mesh(
+    new THREE.OctahedronGeometry(0.74, 0),
+    new THREE.MeshBasicMaterial({
+      color: 0xeae6dd,
+      wireframe: true,
+      transparent: true,
+      opacity: 0.55,
+    })
+  );
+  root.add(shieldCore, innerLattice);
+
+  // 5 Tilted Gyroscope Gimbal Rings + Domain Nodes
+  const rings = [];
+  const domainNodes = [];
+  const attackLines = [];
+
+  for (let i = 0; i < 5; i++) {
+    const r = 1.68 + i * 0.28;
+    const ringMat = new THREE.MeshBasicMaterial({
+      color: DOMAIN_COLORS[i],
+      transparent: true,
+      opacity: i === 0 ? 0.72 : 0.18,
+    });
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(r, 0.015, 8, 96), ringMat);
+    ring.rotation.x = 0.48 + i * 0.32;
+    ring.rotation.y = i * 0.46;
+
+    // Satellite node mounted on this ring
+    const node = new THREE.Mesh(
+      new THREE.OctahedronGeometry(0.11, 0),
+      new THREE.MeshBasicMaterial({ color: DOMAIN_COLORS[i], transparent: true, opacity: 0.9 })
+    );
+    node.position.set(r, 0, 0);
+    ring.add(node);
+
+    // Attack path line from core to satellite (visible in Attacker Trace)
+    const lineGeo = new THREE.BufferGeometry().setFromPoints([
+      new THREE.Vector3(0, 0, 0),
+      new THREE.Vector3(r * 0.4, 0.35, 0.25),
+      new THREE.Vector3(r, 0, 0),
+    ]);
+    const atkLine = new THREE.Line(
+      lineGeo,
+      new THREE.LineBasicMaterial({ color: 0xe25d49, transparent: true, opacity: 0.0 })
+    );
+    ring.add(atkLine);
+
+    root.add(ring);
+    rings.push(ring);
+    domainNodes.push(node);
+    attackLines.push(atkLine);
+  }
+
+  let domainIdx = 0;
+  let scrollProgress = 0;
+  let persp = 'defender';
+  const targetColor = new THREE.Color(DOMAIN_COLORS[0]);
+
+  function handleResize() {
+    if (!wrap) return;
+    const w = wrap.clientWidth || 420;
+    const h = wrap.clientHeight || 420;
+    camera.aspect = w / Math.max(1, h);
+    camera.updateProjectionMatrix();
+    renderer.setSize(w, h, false);
+  }
+  window.addEventListener('resize', handleResize, { passive: true });
+
+  const clock = new THREE.Clock();
+  function animate() {
+    requestAnimationFrame(animate);
+    const t = clock.getElapsedTime();
+    const isAttacker = persp === 'attacker';
+
+    targetColor.setHex(isAttacker ? 0xe25d49 : DOMAIN_COLORS[domainIdx] ?? DOMAIN_COLORS[0]);
+    shieldCore.material.color.lerp(targetColor, 0.08);
+    shieldCore.material.opacity += ((isAttacker ? 0.24 : 0.46) - shieldCore.material.opacity) * 0.08;
+
+    const targetRootRotY = scrollProgress * Math.PI * 1.45 + domainIdx * 0.52;
+    const targetRootRotX = Math.sin(domainIdx * 1.1) * 0.28 + 0.16;
+
+    if (!prefersReducedMotion) {
+      root.rotation.y += (targetRootRotY + t * 0.12 - root.rotation.y) * 0.07;
+      root.rotation.x += (targetRootRotX - root.rotation.x) * 0.07;
+      shieldCore.rotation.y -= 0.008;
+      innerLattice.rotation.x += 0.012;
+      innerLattice.rotation.y -= 0.009;
+    }
+
+    rings.forEach((ring, idx) => {
+      const active = idx === domainIdx;
+      const desiredOp = active ? 0.88 : 0.16;
+      ring.material.opacity += (desiredOp - ring.material.opacity) * 0.09;
+      if (!prefersReducedMotion) {
+        ring.rotation.z += active ? (isAttacker ? 0.019 : 0.01) : 0.0025;
+      }
+      const nodeScale = active ? 1.45 + Math.sin(t * 4.5) * 0.18 : 0.72;
+      domainNodes[idx].scale.setScalar(nodeScale);
+
+      const lineOp = isAttacker && active ? 0.82 : isAttacker ? 0.22 : 0.0;
+      attackLines[idx].material.opacity += (lineOp - attackLines[idx].material.opacity) * 0.12;
+    });
+
+    renderer.render(scene, camera);
+  }
+  animate();
+
+  return {
+    setState({ idx, progress, perspective }) {
+      if (typeof idx === 'number') domainIdx = idx;
+      if (typeof progress === 'number') scrollProgress = progress;
+      if (perspective) persp = perspective;
+    },
+  };
+}

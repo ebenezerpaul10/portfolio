@@ -3,34 +3,46 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>ebenezer paul g · cybersecurity &amp; defense engineering</title>
+  <title>Ebenezer Paul G · SOC Security Analyst &amp; Defense Engineering</title>
   <meta
     name="description"
-    content="Ebenezer Paul G (octopaul) — Cybersecurity student at Karunya Institute of Technology and Sciences. SOC triage, network forensics, VAPT, DFIR, and application security."
+    content="Ebenezer Paul G (octopaul) — Cybersecurity student at Karunya Institute of Technology and Sciences. SOC triage, packet forensics, VAPT, DFIR, and application security."
   />
-  <meta name="theme-color" content="#070707" />
+  <meta name="theme-color" content="#05070a" />
   <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
 
-  <!-- Editorial & Technical Typography: Inter Tight, Cormorant Garamond, IBM Plex Mono -->
+  <!-- Editorial & Telemetry Typography -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link
-    href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,600&family=IBM+Plex+Mono:wght@400;500;600&family=Inter+Tight:wght@400;500;600;700&display=swap"
+    href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500;1,600&family=IBM+Plex+Mono:wght@400;500;600&family=Inter+Tight:wght@400;500;600;700&display=swap"
     rel="stylesheet"
     media="print"
     onload="this.media='all'"
   />
   <noscript>
     <link
-      href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,600&family=IBM+Plex+Mono:wght@400;500;600&family=Inter+Tight:wght@400;500;600;700&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500;1,600&family=IBM+Plex+Mono:wght@400;500;600&family=Inter+Tight:wght@400;500;600;700&display=swap"
       rel="stylesheet"
     />
   </noscript>
 
   <link rel="stylesheet" href="styles.css" />
+
+  <!-- Pinned CDN ES Modules (Three.js + GSAP + ScrollTrigger + Lenis) -->
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+        "gsap": "https://cdn.jsdelivr.net/npm/gsap@3.12.7/+esm",
+        "gsap/ScrollTrigger": "https://cdn.jsdelivr.net/npm/gsap@3.12.7/ScrollTrigger/+esm",
+        "lenis": "https://cdn.jsdelivr.net/npm/lenis@1.1.18/+esm"
+      }
+    }
+  </script>
 </head>
 <body class="is-preloading">
-  <!-- Viki-Studio Inspired Precision Preloader -->
+  <!-- Precision SOC Preloader -->
   <div class="preloader" id="preloader" aria-hidden="true">
     <div class="preloader__center">
       <div class="preloader__ring-box">
@@ -41,11 +53,20 @@
         <span class="preloader__percent" id="preloaderPercent">00%</span>
       </div>
     </div>
-    <span class="preloader__label preloader__label--left">EPG // SEC</span>
-    <span class="preloader__label preloader__label--right">INITIALIZING 3D STAGE</span>
+    <span class="preloader__label preloader__label--left">EPG // SOC OBSERVATORY</span>
+    <span class="preloader__label preloader__label--right">BOOTING TELEMETRY STAGE</span>
   </div>
 
-  <!-- Full-Viewport Three.js 3D Backdrop Stage -->
+  <!-- Parallax Background Telemetry Grid + Subtle Scanline Layer -->
+  <div class="bg-telemetry-grid" id="bgTelemetryGrid" aria-hidden="true"></div>
+  <div class="crt-scanline-layer" aria-hidden="true"></div>
+
+  <!-- Top Scroll Progress Track -->
+  <div class="scroll-progress-track" aria-hidden="true">
+    <div class="scroll-progress-bar" id="scrollProgressBar"></div>
+  </div>
+
+  <!-- Full-Viewport Three.js Wireframe Globe & Particle Network Backdrop -->
   <canvas id="webglStage" class="webgl-stage" aria-hidden="true"></canvas>
 
   <!-- Architectural Precision Reticle Cursor -->
@@ -59,13 +80,13 @@
     <div class="cursor-diamond" id="cursorDiamond"></div>
   </div>
 
-  <!-- Edge-Anchored Progressive Backdrop Blur Layout (NiceUnderground Style) -->
+  <!-- Subtle Progressive Edge Chrome -->
   <div class="layout-chrome" aria-hidden="true">
     <div class="layout-chrome__top"></div>
     <div class="layout-chrome__bottom"></div>
   </div>
 
-  <!-- Top Architectural Navigation Bar (No SaaS Pills) -->
+  <!-- Top Architectural Navigation Bar -->
   <header class="site-header" id="siteHeader">
     <div class="site-header__inner">
       <div class="site-header__left">
@@ -73,7 +94,7 @@
           <span class="brand-mark__code">EPG</span>
           <span class="brand-mark__dot" aria-hidden="true"></span>
         </a>
-        <span class="header-coord">11.0055°N · 77.0266°E</span>
+        <span class="header-coord">SOC // 11.0055°N · 77.0266°E</span>
       </div>
 
       <nav class="site-nav" id="navLinks" aria-label="Primary Navigation">
@@ -82,11 +103,11 @@
         <a href="#domains" class="site-nav__link hoverable" data-chapter="domains" data-scramble="true">03 DOMAINS</a>
         <a href="#labs" class="site-nav__link hoverable" data-chapter="labs" data-scramble="true">04 LABS</a>
         <a href="#arsenal" class="site-nav__link hoverable" data-chapter="arsenal" data-scramble="true">05 ARSENAL</a>
-        <a href="#contact" class="site-nav__link hoverable" data-chapter="contact" data-scramble="true">06 UPLINK</a>
+        <a href="#contact" class="site-nav__link hoverable" data-chapter="contact" data-scramble="true">06 CONTACT</a>
       </nav>
 
       <div class="site-header__right">
-        <span class="header-clock" id="navClock" title="Coimbatore IST / UTC">CBE --:--:--</span>
+        <span class="header-clock" id="navClock" title="Coimbatore IST">CBE --:--:--</span>
         <button type="button" class="chrome-btn hoverable" id="cmdPaletteBtn" title="Command Menu (Ctrl/Cmd + K)">
           <span>⌘K</span>
         </button>
@@ -112,13 +133,13 @@
       <button type="button" class="rail-pip hoverable" data-rail-target="domains" title="03 Domains">
         <span class="rail-pip__num">03</span><span class="rail-pip__bar"></span>
       </button>
-      <button type="button" class="rail-pip hoverable" data-rail-target="labs" title="04 Security Labs">
+      <button type="button" class="rail-pip hoverable" data-rail-target="labs" title="04 Case Studies">
         <span class="rail-pip__num">04</span><span class="rail-pip__bar"></span>
       </button>
       <button type="button" class="rail-pip hoverable" data-rail-target="arsenal" title="05 Arsenal">
         <span class="rail-pip__num">05</span><span class="rail-pip__bar"></span>
       </button>
-      <button type="button" class="rail-pip hoverable" data-rail-target="contact" title="06 Uplink">
+      <button type="button" class="rail-pip hoverable" data-rail-target="contact" title="06 Contact">
         <span class="rail-pip__num">06</span><span class="rail-pip__bar"></span>
       </button>
     </div>
@@ -127,36 +148,37 @@
 
   <main id="mainContent">
     <!-- =================================================================
-         ACT 01 // HERO: NICEUNDERGROUND NAME + VIKI-STUDIO 3D PORTRAIT
+         01 // OVERVIEW: WIREFRAME GLOBE + PORTRAIT POINT-CLOUD MORPH + SPLIT TEXT
          ================================================================= -->
     <section id="hero" class="act act-hero">
       <div class="act-container hero-layout">
-        <!-- Left: NiceUnderground Scramble-Decoded Identity & Staggered Statement -->
         <div class="hero-identity-col">
-          <h1 class="main-id" id="mainId" aria-label="Ebenezer Paul G, aka octopaul">
-            <span class="main-id__line" data-decode="ebenezer paul g">ebenezer paul g</span>
-            <span class="main-id__sub" data-decode="aka octopaul // security analyst">aka octopaul // security analyst</span>
-          </h1>
-
-          <div class="main-statement" aria-label="Manifesto">
-            <div class="stagger-mask">
-              <div class="stagger-line">Defending networks,</div>
-            </div>
-            <div class="stagger-mask">
-              <div class="stagger-line">hunting <em class="serif-em">packet &amp; log</em> anomalies,</div>
-            </div>
-            <div class="stagger-mask">
-              <div class="stagger-line">hardening systems at the wire.</div>
-            </div>
+          <div class="hero-status-line hero-fade-in">
+            <span class="status-pulse"></span>
+            <span class="status-kicker" data-decode="SOC TELEMETRY ACTIVE // OPEN TO INTERNSHIPS">SOC TELEMETRY ACTIVE // OPEN TO INTERNSHIPS</span>
           </div>
 
-          <p class="hero-intro">
+          <h1 class="main-id" id="mainId" aria-label="Ebenezer Paul G, aka octopaul">
+            <span class="main-id__line" data-decode="ebenezer paul g">ebenezer paul g</span>
+            <span class="main-id__sub" data-decode="aka octopaul · security analyst">aka octopaul · security analyst</span>
+          </h1>
+
+          <!-- Split-Text GSAP Staggered Reveal Headline -->
+          <div
+            class="main-statement"
+            id="heroSplitHeadline"
+            aria-label="Defending networks, hunting packet and log anomalies, hardening systems at the wire."
+          >
+            Defending networks, hunting packet &amp; log anomalies, hardening systems at the wire.
+          </div>
+
+          <p class="hero-intro hero-fade-in">
             Cybersecurity student at <strong>Karunya Institute of Technology and Sciences</strong>.
             Daily-driving <strong>Kali Linux (Hyprland Wayland)</strong> alongside Windows Dual-Boot for
-            SOC triage, PCAP threat hunting, VAPT, and AppSec interception.
+            SOC triage, PCAP threat hunting, VAPT, DFIR, and AppSec interception.
           </p>
 
-          <div class="hero-specs-strip">
+          <div class="hero-specs-strip hero-fade-in">
             <div class="spec-cell">
               <span class="spec-cell__k">FOCUS</span>
               <span class="spec-cell__v">SOC · DFIR · VAPT · AppSec</span>
@@ -171,11 +193,12 @@
             </div>
           </div>
 
-          <div class="hero-actions">
+          <!-- Strict CTA Hierarchy: 1 Primary, 1 Secondary, 1 Small Tertiary -->
+          <div class="hero-actions hero-fade-in">
             <a href="#labs" class="arch-btn arch-btn--primary hoverable" data-chapter-jump="labs">
               <span class="arch-btn__body">
-                <span class="scramble-wrap" data-scramble-text="EXPLORE SECURITY LABS">EXPLORE SECURITY LABS</span>
-                <span class="arch-btn__meta">04 CASE STUDIES</span>
+                <span class="scramble-wrap" data-scramble-text="VIEW CASE STUDIES">VIEW CASE STUDIES</span>
+                <span class="arch-btn__meta">04 ARCHITECTURAL LABS</span>
               </span>
               <span class="btn-arrow btn-arrow--up-right" aria-hidden="true">
                 <svg viewBox="0 0 16 16"><path d="M3.5 12.5L12.5 3.5M6 3.5H12.5V10"/></svg>
@@ -183,73 +206,71 @@
               </span>
             </a>
 
-            <button type="button" class="arch-btn hoverable" id="openDrawerHeroBtn">
+            <a
+              href="./assets/Ebenezer_Paul_G_Resume.pdf"
+              download="Ebenezer_Paul_G_Resume.pdf"
+              class="arch-btn arch-btn--secondary hoverable"
+            >
               <span class="arch-btn__body">
-                <span class="scramble-wrap" data-scramble-text="LAUNCH KALI SHELL">LAUNCH KALI SHELL</span>
-                <span class="arch-btn__meta">INTERACTIVE CLI</span>
+                <span class="scramble-wrap" data-scramble-text="DOWNLOAD RESUME">DOWNLOAD RESUME</span>
+                <span class="arch-btn__meta">PDF · 1-PAGE CV</span>
               </span>
-              <span class="btn-arrow btn-arrow--right" aria-hidden="true">
-                <svg viewBox="0 0 16 16"><path d="M2.5 8H13.5M9 3.5L13.5 8L9 12.5"/></svg>
-                <svg viewBox="0 0 16 16"><path d="M2.5 8H13.5M9 3.5L13.5 8L9 12.5"/></svg>
+              <span class="btn-arrow btn-arrow--down" aria-hidden="true">
+                <svg viewBox="0 0 16 16"><path d="M8 2.5V12.5M4 8.5L8 12.5L12 8.5"/></svg>
+                <svg viewBox="0 0 16 16"><path d="M8 2.5V12.5M4 8.5L8 12.5L12 8.5"/></svg>
               </span>
-            </button>
+            </a>
 
-            <button type="button" class="arch-btn hoverable" id="copyEmailHeroBtn">
-              <span class="arch-btn__body">
-                <span class="scramble-wrap" id="copyEmailHeroLabel" data-scramble-text="COPY EMAIL">COPY EMAIL</span>
-                <span class="arch-btn__meta">ebenezerpaul787@gmail.com</span>
-              </span>
+            <button type="button" class="tertiary-shell-btn hoverable" id="openDrawerHeroBtn">
+              <span class="shell-caret">&gt;_</span>
+              <span>Launch Kali Shell</span>
             </button>
           </div>
-
-          <p class="hero-hold-hint" id="holdHint">
-            <span class="hint-dot"></span>
-            <span data-decode="hold space or pointer on stage to compress point cloud">hold space or pointer on stage to compress point cloud</span>
-          </p>
         </div>
 
-        <!-- Right: Viki-Studio Shader Portrait Stage (Bayer 4x4 Dither + Flood + Volumetric 3D) -->
-        <div class="hero-portrait-col">
+        <!-- Right: Three.js Point-Cloud Morph Portrait Stage -->
+        <div class="hero-portrait-col hero-fade-in">
           <div class="portrait-frame" id="portraitFrame">
             <div class="portrait-frame__meta-top">
-              <span>FIG.01 // SUBJECT_PORTRAIT</span>
+              <span>FIG.01 // POINT_CLOUD_SUBJECT</span>
               <span id="portraitCoords">X:0.00 Y:0.00</span>
             </div>
 
             <div class="portrait-canvas-wrap" id="portraitCanvasWrap">
               <img
-                src="./assets/portrait.jpg"
-                alt="Ebenezer Paul G portrait"
-                class="portrait-fallback-img"
-                id="portraitSourceImg"
+                src="./assets/portrait-studio.png"
+                alt="Ebenezer Paul G studio portrait"
+                class="portrait-studio-underlay"
+                id="portraitStudioImg"
                 crossorigin="anonymous"
               />
-              <canvas id="portraitCanvas" class="portrait-canvas" aria-label="Interactive WebGL shader portrait of Ebenezer Paul G"></canvas>
+              <canvas
+                id="portraitMorphCanvas"
+                class="portrait-canvas"
+                aria-label="Interactive Three.js point cloud morph of Ebenezer Paul G"
+              ></canvas>
 
-              <!-- Hairline corner brackets -->
               <span class="p-corner tl"></span>
               <span class="p-corner tr"></span>
               <span class="p-corner bl"></span>
               <span class="p-corner br"></span>
             </div>
 
-            <!-- Viki-Studio Style Mode Switcher: Flat / Volumetric / Dither / Point Cloud -->
-            <div class="portrait-modes" role="group" aria-label="Portrait Shader Mode">
-              <button type="button" class="mode-switch is-active hoverable" data-portrait-mode="volumetric" data-scramble="true">
+            <div class="portrait-modes portrait-modes--three" role="group" aria-label="Portrait Point Cloud Mode">
+              <button type="button" class="mode-switch is-active hoverable" data-portrait-mode="repel">
                 <span class="mode-switch__dot"></span>
-                <span>VOLUMETRIC 3D</span>
+                <span>REPEL FIELD</span>
               </button>
-              <button type="button" class="mode-switch hoverable" data-portrait-mode="dither" data-scramble="true">
+              <button type="button" class="mode-switch hoverable" data-portrait-mode="attract">
                 <span class="mode-switch__dot"></span>
-                <span>BAYER DITHER</span>
+                <span>ATTRACT FIELD</span>
               </button>
-              <button type="button" class="mode-switch hoverable" data-portrait-mode="points" data-scramble="true">
+              <button type="button" class="mode-switch hoverable" data-portrait-mode="studio">
                 <span class="mode-switch__dot"></span>
-                <span>POINT MATRIX</span>
+                <span>STUDIO CLARITY</span>
               </button>
-              <button type="button" class="mode-switch hoverable" data-portrait-mode="flat" data-scramble="true">
-                <span class="mode-switch__dot"></span>
-                <span>FLAT STUDIO</span>
+              <button type="button" class="mode-switch hoverable" id="replayMorphBtn" title="Replay Particle Assembly">
+                <span>↻ REPLAY</span>
               </button>
             </div>
           </div>
@@ -258,23 +279,42 @@
     </section>
 
     <!-- =================================================================
-         ACT 02 // DAILY OPS: KALI SHELL & LIVE SOC TELEMETRY STREAM
+         02 // DAILY OPS: COUNTERS + INTERACTIVE SHELL + SOC TRIAGE FEED
          ================================================================= -->
     <section id="ops" class="act">
       <div class="act-container">
-        <div class="act-header">
-          <span class="act-kicker">02 // COMMAND DESK &amp; LIVE TELEMETRY</span>
+        <div class="act-header clip-wipe">
+          <span class="act-kicker">02 // COMMAND DESK &amp; TELEMETRY</span>
           <h2 class="act-title">Daily Ops <em class="serif-em">&amp; Packet Triage</em></h2>
           <p class="act-lead">
-            Live Kali Hyprland workstation shell paired with a simulated SOC telemetry stream. Click any alert event to inspect L1 triage logic.
+            Live Kali Hyprland workstation shell paired with an interactive SOC triage stream. Click any alert event to inspect MITRE ATT&amp;CK mapping and containment logic.
           </p>
         </div>
 
+        <!-- Animated Metric Counters Bar -->
+        <div class="telemetry-counters-bar reveal-card">
+          <div class="counter-cell">
+            <span class="counter-num" data-count-to="27" data-count-pad="2">27</span>
+            <span class="counter-label">SECURITY TOOLS INDEXED</span>
+          </div>
+          <div class="counter-cell">
+            <span class="counter-num" data-count-to="5" data-count-pad="2">05</span>
+            <span class="counter-label">CORE DEFENSE DOMAINS</span>
+          </div>
+          <div class="counter-cell">
+            <span class="counter-num" data-count-to="4" data-count-pad="2">04</span>
+            <span class="counter-label">ENGINEERED LAB PIPELINES</span>
+          </div>
+          <div class="counter-cell">
+            <span class="counter-num" data-count-to="4" data-count-pad="2">04</span>
+            <span class="counter-label">DFIR &amp; SOC PLAYBOOKS</span>
+          </div>
+        </div>
+
         <div class="ops-grid">
-          <!-- 02.A: Interactive Terminal -->
-          <div class="ops-panel ops-terminal-panel">
+          <div class="ops-panel ops-terminal-panel reveal-card tilt-card">
             <div class="panel-bar">
-              <span class="panel-bar__id">02.A // INTERACTIVE SHELL</span>
+              <span class="panel-bar__id">02.A // INTERACTIVE KALI SHELL</span>
               <div class="panel-bar__tabs" role="tablist">
                 <button type="button" class="tab-cmd is-active hoverable" data-tab="profile">whoami</button>
                 <button type="button" class="tab-cmd hoverable" data-tab="nmap">nmap</button>
@@ -309,8 +349,7 @@
             </div>
           </div>
 
-          <!-- 02.B: Live Simulated SOC Alert Feed + Clock Ledger -->
-          <div class="ops-panel ops-stream-panel">
+          <div class="ops-panel ops-stream-panel reveal-card tilt-card">
             <div class="panel-bar">
               <span class="panel-bar__id">02.B // SIMULATED SOC TRIAGE FEED</span>
               <button type="button" class="stream-toggle-btn is-live hoverable" id="socStreamToggle">
@@ -319,9 +358,7 @@
               </button>
             </div>
 
-            <div class="soc-feed-list" id="socFeedList" aria-live="polite">
-              <!-- Populated by script.js -->
-            </div>
+            <div class="soc-feed-list" id="socFeedList" aria-live="polite"></div>
 
             <div class="soc-verdict-box" id="socVerdictBox">
               <span class="soc-verdict-box__k">L1 ANALYST VERDICT // CLICK ANY EVENT ABOVE</span>
@@ -340,8 +377,8 @@
                 <strong id="utcClockBadge">UTC --:--</strong>
               </div>
               <div class="ledger-row">
-                <span>CERTIFICATION POSTURE</span>
-                <strong>Hands-on lab hours &amp; real tooling over paper badges</strong>
+                <span>PRACTICE POSTURE</span>
+                <strong>Hands-on lab triage &amp; packet forensics over static theory</strong>
               </div>
             </div>
           </div>
@@ -350,126 +387,153 @@
     </section>
 
     <!-- =================================================================
-         ACT 03 // FIVE SECURITY DOMAINS + 3D ORBITAL GYROSCOPE
+         03 // DOMAINS: PINNED SCROLL-DRIVEN 3D GYROSCOPE STORYTELLING
          ================================================================= -->
-    <section id="domains" class="act">
+    <section id="domains" class="act act-domains">
       <div class="act-container">
-        <div class="act-header">
-          <span class="act-kicker">03 // FIVE CORE SECURITY DOMAINS</span>
-          <h2 class="act-title">Defensive Craft <em class="serif-em">&amp; Adversarial Lens</em></h2>
-          <p class="act-lead">
-            Select a domain to align the 3D gyroscope and switch between what an attacker executes versus what the analyst catches.
-          </p>
-        </div>
+        <div class="domains-pin-stage" id="domainsPinStage">
+          <div class="act-header clip-wipe">
+            <span class="act-kicker">03 // PINNED SCROLL STORYTELLING · 5 SECURITY DOMAINS</span>
+            <h2 class="act-title">Defensive Craft <em class="serif-em">&amp; Adversarial Lens</em></h2>
+            <p class="act-lead">
+              Scroll cleanly through the pinned stage to rotate the 3D gyroscope across all five domains, or select any domain to jump. Switch between Defender View and Attacker Trace anytime.
+            </p>
+          </div>
 
-        <div class="domains-layout">
-          <ol class="domain-index" id="domainsList">
-            <li class="domain-row is-active hoverable" data-domain-idx="0" tabindex="0">
-              <span class="domain-row__num">01</span>
-              <div class="domain-row__body">
-                <h3>SOC &amp; Threat Monitoring</h3>
-                <p>SIEM alert triage, Sysmon telemetry &amp; Sigma correlation.</p>
+          <div class="domains-stage-grid">
+            <!-- Left: Dedicated 3D Three.js Gyroscope / Shield / Graph + Index Selector -->
+            <div class="domains-visual-col">
+              <div class="gyro-stage-shell">
+                <div class="gyro-stage-shell__meta">
+                  <span>GYRO_CORE // 5-AXIS STATE</span>
+                  <span id="domainStepCounter">01 / 05</span>
+                </div>
+                <div class="gyro-canvas-box">
+                  <canvas id="domainGyroCanvas" aria-label="Interactive 3D domain gyroscope and security shield"></canvas>
+                </div>
               </div>
-              <span class="domain-row__arrow">→</span>
-            </li>
-            <li class="domain-row hoverable" data-domain-idx="1" tabindex="0">
-              <span class="domain-row__num">02</span>
-              <div class="domain-row__body">
-                <h3>Network &amp; Wi-Fi Security</h3>
-                <p>Packet forensics, firewall tuning &amp; wireless auditing.</p>
-              </div>
-              <span class="domain-row__arrow">→</span>
-            </li>
-            <li class="domain-row hoverable" data-domain-idx="2" tabindex="0">
-              <span class="domain-row__num">03</span>
-              <div class="domain-row__body">
-                <h3>VAPT &amp; Enumeration</h3>
-                <p>Service fingerprinting, exposure checks &amp; remediation.</p>
-              </div>
-              <span class="domain-row__arrow">→</span>
-            </li>
-            <li class="domain-row hoverable" data-domain-idx="3" tabindex="0">
-              <span class="domain-row__num">04</span>
-              <div class="domain-row__body">
-                <h3>DFIR &amp; Memory Forensics</h3>
-                <p>PCAP extraction, Volatility triage &amp; IOC timelines.</p>
-              </div>
-              <span class="domain-row__arrow">→</span>
-            </li>
-            <li class="domain-row hoverable" data-domain-idx="4" tabindex="0">
-              <span class="domain-row__num">05</span>
-              <div class="domain-row__body">
-                <h3>Application Security</h3>
-                <p>OWASP Top-10 interception, auth &amp; session testing.</p>
-              </div>
-              <span class="domain-row__arrow">→</span>
-            </li>
-          </ol>
 
-          <div class="domain-blueprint" id="domainBlueprint">
-            <div class="domain-blueprint__head">
-              <span class="act-kicker" id="domainCode">DOMAIN 01 // BLUE TEAM OPS</span>
-              <div class="perspective-toggle" role="group" aria-label="Attacker vs Defender Perspective">
-                <button type="button" class="persp-btn is-active hoverable" data-persp="defender">DEFENDER VIEW</button>
-                <button type="button" class="persp-btn hoverable" data-persp="attacker">ATTACKER TRACE</button>
-              </div>
+              <ol class="domain-index" id="domainsList">
+                <li class="domain-row is-active hoverable" data-domain-idx="0" tabindex="0">
+                  <span class="domain-row__num">01</span>
+                  <div class="domain-row__body">
+                    <h3>SOC &amp; Threat Monitoring</h3>
+                    <p>SIEM alert triage, Sysmon telemetry &amp; Sigma correlation.</p>
+                  </div>
+                  <span class="domain-row__arrow">→</span>
+                </li>
+                <li class="domain-row hoverable" data-domain-idx="1" tabindex="0">
+                  <span class="domain-row__num">02</span>
+                  <div class="domain-row__body">
+                    <h3>Network &amp; Wi-Fi Security</h3>
+                    <p>Packet forensics, firewall tuning &amp; wireless auditing.</p>
+                  </div>
+                  <span class="domain-row__arrow">→</span>
+                </li>
+                <li class="domain-row hoverable" data-domain-idx="2" tabindex="0">
+                  <span class="domain-row__num">03</span>
+                  <div class="domain-row__body">
+                    <h3>VAPT &amp; Enumeration</h3>
+                    <p>Service fingerprinting, exposure checks &amp; remediation.</p>
+                  </div>
+                  <span class="domain-row__arrow">→</span>
+                </li>
+                <li class="domain-row hoverable" data-domain-idx="3" tabindex="0">
+                  <span class="domain-row__num">04</span>
+                  <div class="domain-row__body">
+                    <h3>DFIR &amp; Memory Forensics</h3>
+                    <p>PCAP extraction, Volatility triage &amp; IOC timelines.</p>
+                  </div>
+                  <span class="domain-row__arrow">→</span>
+                </li>
+                <li class="domain-row hoverable" data-domain-idx="4" tabindex="0">
+                  <span class="domain-row__num">05</span>
+                  <div class="domain-row__body">
+                    <h3>Application Security</h3>
+                    <p>OWASP Top-10 interception, auth &amp; session testing.</p>
+                  </div>
+                  <span class="domain-row__arrow">→</span>
+                </li>
+              </ol>
             </div>
 
-            <h3 class="domain-blueprint__title" id="domainTitle">SOC &amp; Threat Monitoring</h3>
-            <p class="domain-blueprint__desc" id="domainSummary"></p>
+            <!-- Right: Cross-Fading Blueprint & Defender / Attacker Console -->
+            <div class="domain-blueprint" id="domainBlueprint">
+              <div class="domain-blueprint__head">
+                <span class="act-kicker" id="domainCode">DOMAIN 01 // BLUE TEAM OPS</span>
+                <div class="perspective-toggle" role="group" aria-label="Attacker vs Defender Perspective">
+                  <button type="button" class="persp-btn is-active hoverable" data-persp="defender">DEFENDER VIEW</button>
+                  <button type="button" class="persp-btn hoverable" data-persp="attacker">ATTACKER TRACE</button>
+                </div>
+              </div>
 
-            <div class="domain-trace-box">
-              <span class="domain-trace-box__label" id="domainTraceLabel">WHAT THE ANALYST DETECTS</span>
-              <pre class="domain-trace-box__code" id="domainTraceCode"></pre>
+              <h3 class="domain-blueprint__title" id="domainTitle">SOC &amp; Threat Monitoring</h3>
+              <p class="domain-blueprint__desc" id="domainSummary"></p>
+
+              <div class="domain-trace-box">
+                <span class="domain-trace-box__label" id="domainTraceLabel">WHAT THE ANALYST DETECTS</span>
+                <pre class="domain-trace-box__code" id="domainTraceCode"></pre>
+              </div>
+
+              <div class="domain-signals-wrap">
+                <span class="domain-trace-box__label">ARTIFACTS &amp; RUNBOOK SIGNALS</span>
+                <ul class="domain-signals" id="domainSignals"></ul>
+              </div>
+
+              <div class="domain-tools-row" id="domainTools"></div>
             </div>
-
-            <div class="domain-signals-wrap">
-              <span class="domain-trace-box__label">ARTIFACTS &amp; RUNBOOK SIGNALS</span>
-              <ul class="domain-signals" id="domainSignals"></ul>
-            </div>
-
-            <div class="domain-tools-row" id="domainTools"></div>
           </div>
         </div>
       </div>
     </section>
 
     <!-- =================================================================
-         ACT 04 // ENGINEERED SECURITY LABS (ARCHITECTURAL INDEX + DOSSIER)
+         04 // LABS: HORIZONTAL SCROLL GALLERY + CASE STUDY DOSSIERS
          ================================================================= -->
-    <section id="labs" class="act">
-      <div class="act-container">
-        <div class="act-header act-header--split">
-          <div>
-            <span class="act-kicker">04 // ENGINEERED SECURITY LABS</span>
-            <h2 class="act-title">Case Studies <em class="serif-em">&amp; Pipelines</em></h2>
+    <section id="labs" class="act act-labs">
+      <div class="labs-pin-wrap" id="labsPinWrap">
+        <div class="act-container">
+          <div class="act-header act-header--split clip-wipe">
+            <div>
+              <span class="act-kicker">04 // ENGINEERED SECURITY LABS</span>
+              <h2 class="act-title">Case Studies <em class="serif-em">&amp; Pipelines</em></h2>
+            </div>
+            <div class="lab-filters" id="labFilterRow">
+              <button type="button" class="filter-tab is-active hoverable" data-filter="All">ALL [04]</button>
+              <button type="button" class="filter-tab hoverable" data-filter="SOC / Blue Team">SOC / BLUE TEAM</button>
+              <button type="button" class="filter-tab hoverable" data-filter="Network & DFIR">NETWORK &amp; DFIR</button>
+              <button type="button" class="filter-tab hoverable" data-filter="AppSec / Offensive">APPSEC</button>
+              <button type="button" class="filter-tab hoverable" data-filter="System Hardening">HARDENING</button>
+            </div>
           </div>
-          <div class="lab-filters" id="labFilterRow">
-            <button type="button" class="filter-tab is-active hoverable" data-filter="All">ALL [04]</button>
-            <button type="button" class="filter-tab hoverable" data-filter="SOC / Blue Team">SOC / BLUE TEAM</button>
-            <button type="button" class="filter-tab hoverable" data-filter="Network & DFIR">NETWORK &amp; DFIR</button>
-            <button type="button" class="filter-tab hoverable" data-filter="AppSec / Offensive">APPSEC</button>
-            <button type="button" class="filter-tab hoverable" data-filter="System Hardening">HARDENING</button>
-          </div>
-        </div>
 
-        <div class="labs-ledger" id="labsGrid">
-          <!-- Rendered dynamically by script.js with interactive architecture pipelines -->
+          <div class="labs-gallery-viewport" id="labsViewport">
+            <div class="labs-gallery-track" id="labsTrack">
+              <!-- Populated dynamically with horizontal scroll cards -->
+            </div>
+          </div>
+
+          <div class="labs-gallery-progress" aria-hidden="true">
+            <span class="labs-gallery-hint">SCROLL HORIZONTALLY THROUGH CASE STUDIES · CLICK ANY CARD FOR FULL DOSSIER</span>
+            <div class="labs-gallery-bar">
+              <div class="labs-gallery-fill" id="labsGalleryFill"></div>
+            </div>
+          </div>
         </div>
       </div>
     </section>
 
     <!-- =================================================================
-         ACT 05 // 27-TOOL TACTICAL ARSENAL & CORE DUMP FIELD NOTES
+         05 // ARSENAL: 27-TOOL TACTICAL MATRIX & FIELD NOTES
          ================================================================= -->
     <section id="arsenal" class="act">
       <div class="act-container">
-        <div class="act-header">
+        <div class="act-header clip-wipe">
           <span class="act-kicker">05 // DEFENSE ARSENAL &amp; CORE DUMPS</span>
           <h2 class="act-title">Tooling Matrix <em class="serif-em">&amp; Field Notes</em></h2>
         </div>
 
-        <div class="arsenal-matrix-shell">
+        <div class="arsenal-matrix-shell reveal-card">
           <div class="arsenal-controls">
             <div class="arsenal-tabs" id="arsenalZoneTabs">
               <button type="button" class="filter-tab is-active hoverable" data-zone="All">ALL [27]</button>
@@ -501,7 +565,7 @@
         </div>
 
         <div class="coredump-block">
-          <div class="coredump-block__head">
+          <div class="coredump-block__head clip-wipe">
             <span class="act-kicker">CORE DUMP // TECHNICAL FIELD NOTES [04]</span>
             <span class="coredump-block__sub">Click any note to open write-up &amp; copyable analyst commands</span>
           </div>
@@ -511,12 +575,12 @@
     </section>
 
     <!-- =================================================================
-         ACT 06 // DIRECT UPLINK
+         06 // CONTACT: DIRECT UPLINK
          ================================================================= -->
     <section id="contact" class="act act-contact">
       <div class="act-container">
-        <div class="contact-ledger">
-          <div class="contact-ledger__head">
+        <div class="contact-ledger reveal-card">
+          <div class="contact-ledger__head clip-wipe">
             <span class="act-kicker">06 // DIRECT UPLINK</span>
             <h2 class="contact-display" data-decode="let's secure something resilient.">let's secure something resilient.</h2>
             <p class="contact-lead">
@@ -574,6 +638,18 @@
                 >CONNECT ↗</a>
               </div>
             </div>
+
+            <div class="contact-row">
+              <span class="contact-row__k">CURRICULUM VITAE</span>
+              <span class="contact-row__v">Ebenezer_Paul_G_Resume.pdf</span>
+              <div class="contact-row__actions">
+                <a
+                  href="./assets/Ebenezer_Paul_G_Resume.pdf"
+                  download="Ebenezer_Paul_G_Resume.pdf"
+                  class="chrome-btn is-active hoverable"
+                >DOWNLOAD PDF ↓</a>
+              </div>
+            </div>
           </div>
 
           <div class="contact-foot">
@@ -617,7 +693,7 @@
         <input
           type="text"
           id="drawerTerminalInput"
-          placeholder="Command (Tab autocomplete, ↑/↓ history)..."
+          placeholder="Command (↑/↓ history, exit to close)..."
           autocomplete="off"
           spellcheck="false"
           aria-label="Slide-up terminal command"
@@ -633,7 +709,7 @@
       </div>
 
       <div class="dock-controls">
-        <button type="button" class="chrome-btn hoverable" id="jazzToggleBtn" title="Ambient Lo-Fi Synth">
+        <button type="button" class="chrome-btn hoverable" id="jazzToggleBtn" title="Ambient Synth">
           <span id="jazzToggleLabel">AMBIENT</span>
           <span class="waveform" id="jazzWaveform" aria-hidden="true" hidden>
             <span></span><span></span><span></span><span></span>
@@ -669,7 +745,7 @@
         <input
           type="text"
           id="cmdSearchInput"
-          placeholder="Jump to section, open lab dossier, read field note, switch portrait mode..."
+          placeholder="Jump to section, open lab dossier, read field note, switch 3D mode..."
           autocomplete="off"
           spellcheck="false"
         />
@@ -681,8 +757,6 @@
 
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-  <!-- Scripts: Main Engine + 3D Three.js Stage -->
-  <script src="script.js"></script>
-  <script type="module" src="stage3d.js"></script>
+  <script type="module" src="./main.js"></script>
 </body>
 </html>

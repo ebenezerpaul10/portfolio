@@ -505,7 +505,7 @@ document.addEventListener('DOMContentLoaded', () => {
       const revealObserver = new IntersectionObserver(
         (entries) => {
           entries.forEach((entry) => {
-            if (!entry.isIntersecting) return;
+            if (!entry.isIntersecting && entry.boundingClientRect.top >= window.innerHeight) return;
             entry.target.classList.add('is-inview');
             entry.target.classList.remove('reveal-pending');
             revealObserver.unobserve(entry.target);
@@ -605,11 +605,35 @@ document.addEventListener('DOMContentLoaded', () => {
 
   function setActiveNav(curId) {
     document.querySelectorAll('.site-nav__link').forEach((a) => {
-      a.classList.toggle('active', a.getAttribute('data-chapter') === curId);
+      const match = a.getAttribute('data-chapter') === curId;
+      a.classList.toggle('active', match);
+      if (match) a.setAttribute('aria-current', 'location');
+      else a.removeAttribute('aria-current');
     });
     document.querySelectorAll('.rail-pip').forEach((p) => {
-      p.classList.toggle('is-active', p.getAttribute('data-rail-target') === curId);
+      const match = p.getAttribute('data-rail-target') === curId;
+      p.classList.toggle('is-active', match);
+      if (match) p.setAttribute('aria-current', 'step');
+      else p.removeAttribute('aria-current');
     });
+  }
+
+  /** Keep Tab/Shift+Tab focus cycling inside an active modal dialog. */
+  function trapFocusInContainer(e, container) {
+    if (e.key !== 'Tab' || !container || container.hasAttribute('hidden')) return;
+    const focusables = Array.from(
+      container.querySelectorAll('a[href], button:not([disabled]), input:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])')
+    ).filter((el) => el.offsetParent !== null || el === document.activeElement);
+    if (!focusables.length) return;
+    const first = focusables[0];
+    const last = focusables[focusables.length - 1];
+    if (e.shiftKey && document.activeElement === first) {
+      e.preventDefault();
+      last.focus();
+    } else if (!e.shiftKey && document.activeElement === last) {
+      e.preventDefault();
+      first.focus();
+    }
   }
 
   function updateActiveNavFromViewport() {
@@ -767,6 +791,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const resolved = next === 'light' ? 'light' : 'dark';
     document.documentElement.setAttribute('data-theme', resolved);
     if (themeToggleLabel) themeToggleLabel.textContent = resolved === 'light' ? 'DARK' : 'LIGHT';
+    themeToggleBtn?.setAttribute('aria-pressed', String(resolved === 'light'));
     try {
       localStorage.setItem('epg_portfolio_theme', resolved);
     } catch {}
@@ -867,6 +892,8 @@ document.addEventListener('DOMContentLoaded', () => {
   let activeDomainIdx = 0;
   let activePersp = 'defender';
   let domainsTrigger = null;
+  let domainJumpLockTarget = null;
+  let domainJumpLockUntil = 0;
 
   const domainCode = document.getElementById('domainCode');
   const domainStepCounter = document.getElementById('domainStepCounter');
@@ -883,8 +910,11 @@ document.addEventListener('DOMContentLoaded', () => {
     if (!d) return;
 
     document.querySelectorAll('#domainsList .domain-row').forEach((row) => {
-      row.classList.toggle('is-active', Number(row.getAttribute('data-domain-idx')) === idx);
+      const active = Number(row.getAttribute('data-domain-idx')) === idx;
+      row.classList.toggle('is-active', active);
+      row.setAttribute('aria-selected', String(active));
     });
+    domainBlueprint?.setAttribute('aria-labelledby', `domainTab-${idx}`);
 
     const applyFields = () => {
       if (domainCode) domainCode.textContent = d.code;
@@ -953,11 +983,19 @@ document.addEventListener('DOMContentLoaded', () => {
             start: 'top 76px',
             end: '+=1900',
             pin: true,
+            refreshPriority: 1,
             scrub: 0.45,
             anticipatePin: 1,
             onUpdate: (self) => {
               const p = self.progress;
               const targetIdx = Math.min(DOMAINS_DETAIL.length - 1, Math.floor(p * DOMAINS_DETAIL.length));
+              if (domainJumpLockTarget !== null) {
+                if (targetIdx === domainJumpLockTarget || performance.now() > domainJumpLockUntil) {
+                  domainJumpLockTarget = null;
+                } else {
+                  return;
+                }
+              }
               domainGyro.setState({ idx: targetIdx, progress: p, perspective: activePersp });
               if (targetIdx !== activeDomainIdx) {
                 activeDomainIdx = targetIdx;
@@ -965,6 +1003,13 @@ document.addEventListener('DOMContentLoaded', () => {
               }
             },
           });
+
+          document.querySelectorAll('#domains .clip-wipe, #domains .reveal-card').forEach((el) => {
+            el.classList.add('is-inview');
+            el.classList.remove('reveal-pending');
+          });
+          ScrollTrigger.sort();
+          ScrollTrigger.refresh();
 
           return () => {
             domainsTrigger?.kill();
@@ -976,17 +1021,40 @@ document.addEventListener('DOMContentLoaded', () => {
     '560px 0px'
   );
 
-  document.querySelectorAll('#domainsList .domain-row').forEach((row) => {
+  const domainRows = Array.from(document.querySelectorAll('#domainsList .domain-row'));
+  const activateDomainRow = (idx) => {
+    soundEngine.playClick();
+    if (domainsTrigger && domainsTrigger.end > domainsTrigger.start) {
+      domainJumpLockTarget = idx;
+      domainJumpLockUntil = performance.now() + 1250;
+      selectDomain(idx, true);
+      const targetY =
+        domainsTrigger.start +
+        ((idx + 0.12) / DOMAINS_DETAIL.length) * (domainsTrigger.end - domainsTrigger.start);
+      jumpToTarget(targetY);
+    } else {
+      selectDomain(idx, true);
+    }
+  };
+
+  domainRows.forEach((row) => {
     const idx = Number(row.getAttribute('data-domain-idx'));
-    row.addEventListener('click', () => {
-      soundEngine.playClick();
-      if (domainsTrigger && domainsTrigger.end > domainsTrigger.start) {
-        const targetY =
-          domainsTrigger.start +
-          ((idx + 0.12) / DOMAINS_DETAIL.length) * (domainsTrigger.end - domainsTrigger.start);
-        jumpToTarget(targetY);
-      } else {
-        selectDomain(idx, true);
+    row.addEventListener('click', () => activateDomainRow(idx));
+    row.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        activateDomainRow(idx);
+        return;
+      }
+      let nextIdx = null;
+      if (e.key === 'ArrowDown' || e.key === 'ArrowRight') nextIdx = (idx + 1) % domainRows.length;
+      else if (e.key === 'ArrowUp' || e.key === 'ArrowLeft') nextIdx = (idx - 1 + domainRows.length) % domainRows.length;
+      else if (e.key === 'Home') nextIdx = 0;
+      else if (e.key === 'End') nextIdx = domainRows.length - 1;
+      if (nextIdx !== null) {
+        e.preventDefault();
+        domainRows[nextIdx]?.focus();
+        activateDomainRow(nextIdx);
       }
     });
   });
@@ -995,8 +1063,11 @@ document.addEventListener('DOMContentLoaded', () => {
     btn.addEventListener('click', () => {
       soundEngine.playClick();
       activePersp = btn.getAttribute('data-persp') || 'defender';
-      document.querySelectorAll('[data-persp]').forEach((b) => b.classList.remove('is-active'));
-      btn.classList.add('is-active');
+      document.querySelectorAll('[data-persp]').forEach((b) => {
+        const isSel = b === btn;
+        b.classList.toggle('is-active', isSel);
+        b.setAttribute('aria-pressed', String(isSel));
+      });
       updateDomainContent(activeDomainIdx, false);
       domainGyro.setState({ idx: activeDomainIdx, perspective: activePersp });
     });
@@ -1107,9 +1178,10 @@ document.addEventListener('DOMContentLoaded', () => {
           ease: 'none',
           scrollTrigger: {
             trigger: pinWrap,
-            start: 'top 92px',
+            start: 'top 66px',
             end: () => `+=${Math.max(520, getScrollDist() + 260)}`,
             pin: true,
+            refreshPriority: -1,
             scrub: 0.65,
             invalidateOnRefresh: true,
             onUpdate: (self) => {
@@ -1120,6 +1192,8 @@ document.addEventListener('DOMContentLoaded', () => {
           },
         });
         labsScrollTrigger = tween.scrollTrigger;
+        ScrollTrigger.sort();
+        ScrollTrigger.refresh();
       });
 
       labsCleanupFn = () => {
@@ -1134,6 +1208,10 @@ document.addEventListener('DOMContentLoaded', () => {
     if (labsRendered) return;
     labsRendered = true;
     renderLabsGallery('All');
+    document.querySelectorAll('#labs .clip-wipe, #labs .reveal-card').forEach((el) => {
+      el.classList.add('is-inview');
+      el.classList.remove('reveal-pending');
+    });
   };
   observeNearViewport(
     document.getElementById('labs'),
@@ -1164,9 +1242,25 @@ document.addEventListener('DOMContentLoaded', () => {
   const modalBody = document.getElementById('modalBody');
   const modalCloseBtn = document.getElementById('modalCloseBtn');
 
+  let lastDossierFocusEl = null;
+
+  function openDossierModal() {
+    if (!dossierBackdrop) return;
+    if (document.activeElement instanceof HTMLElement && !dossierBackdrop.contains(document.activeElement)) {
+      lastDossierFocusEl = document.activeElement;
+    }
+    dossierBackdrop.removeAttribute('hidden');
+    window.setTimeout(() => modalCloseBtn?.focus(), 30);
+  }
+
   function closeDossier() {
+    const wasOpen = dossierBackdrop && !dossierBackdrop.hasAttribute('hidden');
     dossierBackdrop?.setAttribute('hidden', '');
     lenis?.start();
+    if (wasOpen && lastDossierFocusEl instanceof HTMLElement) {
+      lastDossierFocusEl.focus();
+      lastDossierFocusEl = null;
+    }
   }
 
   function buildLabArchitectureSVG(lab) {
@@ -1316,7 +1410,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     modalBody.appendChild(linksRow);
 
-    dossierBackdrop.removeAttribute('hidden');
+    openDossierModal();
   }
 
   function openDumpDossier(id) {
@@ -1356,13 +1450,14 @@ document.addEventListener('DOMContentLoaded', () => {
     });
     modalBody.appendChild(box);
 
-    dossierBackdrop.removeAttribute('hidden');
+    openDossierModal();
   }
 
   modalCloseBtn?.addEventListener('click', closeDossier);
   dossierBackdrop?.addEventListener('click', (e) => {
     if (e.target === dossierBackdrop) closeDossier();
   });
+  dossierBackdrop?.addEventListener('keydown', (e) => trapFocusInContainer(e, dossierBackdrop));
 
   // =========================================================================
   // 11. Act 05: Searchable 27-Tool 3D Orbiting Sphere + Matrix & Core Dumps
@@ -1703,12 +1798,67 @@ document.addEventListener('DOMContentLoaded', () => {
     inlineTypingTimer = window.setTimeout(stepChar, 20);
   }
 
+  const SHELL_AUTOCOMPLETE = [
+    'whoami',
+    'nmap',
+    'uname -a',
+    'netstat',
+    'cat skills.txt',
+    'cat projects.json',
+    'cat resume.pdf',
+    'theme dark',
+    'theme light',
+    'help',
+    'clear',
+    'exit',
+  ];
+
+  function bindShellInput(inputEl, onSubmit) {
+    if (!inputEl) return;
+    const history = [];
+    let hIndex = -1;
+    inputEl.addEventListener('keydown', (e) => {
+      soundEngine.playKeystroke();
+      if (e.key === 'Enter') {
+        const val = inputEl.value.trim();
+        if (val) history.unshift(val);
+        hIndex = -1;
+        onSubmit(inputEl.value);
+        inputEl.value = '';
+      } else if (e.key === 'ArrowUp' && history.length) {
+        e.preventDefault();
+        hIndex = Math.min(hIndex + 1, history.length - 1);
+        inputEl.value = history[hIndex];
+      } else if (e.key === 'ArrowDown') {
+        e.preventDefault();
+        if (hIndex > 0) {
+          hIndex--;
+          inputEl.value = history[hIndex];
+        } else {
+          hIndex = -1;
+          inputEl.value = '';
+        }
+      } else if (e.key === 'Tab') {
+        const prefix = inputEl.value.trim().toLowerCase();
+        if (!prefix) return;
+        const match = SHELL_AUTOCOMPLETE.find((c) => c.startsWith(prefix));
+        if (match) {
+          e.preventDefault();
+          inputEl.value = match;
+        }
+      }
+    });
+  }
+
   document.querySelectorAll('.tab-cmd').forEach((tab) => {
     tab.addEventListener('click', () => {
       soundEngine.playClick();
       if (inlineTypingTimer) window.clearTimeout(inlineTypingTimer);
-      document.querySelectorAll('.tab-cmd').forEach((t) => t.classList.remove('is-active'));
-      tab.classList.add('is-active');
+      document.querySelectorAll('.tab-cmd').forEach((t) => {
+        const isSel = t === tab;
+        t.classList.toggle('is-active', isSel);
+        t.setAttribute('aria-pressed', String(isSel));
+      });
       const cmd = tab.getAttribute('data-tab') || 'whoami';
       if (terminalOutput) {
         terminalOutput.innerHTML = '';
@@ -1721,13 +1871,7 @@ document.addEventListener('DOMContentLoaded', () => {
     streamTerminalCommand(terminalOutput, raw, false, false);
   }
 
-  terminalInput?.addEventListener('keydown', (e) => {
-    soundEngine.playKeystroke();
-    if (e.key === 'Enter') {
-      runInlineCmd(terminalInput.value);
-      terminalInput.value = '';
-    }
-  });
+  bindShellInput(terminalInput, runInlineCmd);
   terminalSubmitBtn?.addEventListener('click', () => {
     if (terminalInput) {
       runInlineCmd(terminalInput.value);
@@ -1742,27 +1886,33 @@ document.addEventListener('DOMContentLoaded', () => {
   const openDrawerHeroBtn = document.getElementById('openDrawerHeroBtn');
   const drawerTerminalBody = document.getElementById('drawerTerminalBody');
   const drawerTerminalInput = document.getElementById('drawerTerminalInput');
-  const hist = [];
-  let hIdx = -1;
+  let lastDrawerTrigger = null;
 
   function setDrawerOpen(open) {
     if (!terminalDrawer || !drawerToggleBtn) return;
     soundEngine.playClick();
+    drawerToggleBtn.setAttribute('aria-expanded', String(Boolean(open)));
     if (open) {
+      if (document.activeElement instanceof HTMLElement && !terminalDrawer.contains(document.activeElement)) {
+        lastDrawerTrigger = document.activeElement;
+      }
       terminalDrawer.removeAttribute('hidden');
       drawerToggleBtn.classList.add('is-active');
       window.setTimeout(() => drawerTerminalInput?.focus(), 50);
     } else {
+      const hadFocus = terminalDrawer.contains(document.activeElement);
       terminalDrawer.setAttribute('hidden', '');
       drawerToggleBtn.classList.remove('is-active');
+      if (hadFocus && lastDrawerTrigger instanceof HTMLElement) {
+        lastDrawerTrigger.focus();
+        lastDrawerTrigger = null;
+      }
     }
   }
 
   function runDrawerCmd(raw, animateTyping = false) {
     const cmd = raw.trim();
     if (!cmd) return;
-    hist.unshift(cmd);
-    hIdx = -1;
     streamTerminalCommand(drawerTerminalBody, cmd, animateTyping, true);
   }
 
@@ -1776,26 +1926,7 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   });
 
-  drawerTerminalInput?.addEventListener('keydown', (e) => {
-    soundEngine.playKeystroke();
-    if (e.key === 'Enter') {
-      runDrawerCmd(drawerTerminalInput.value);
-      drawerTerminalInput.value = '';
-    } else if (e.key === 'ArrowUp' && hist.length) {
-      e.preventDefault();
-      hIdx = Math.min(hIdx + 1, hist.length - 1);
-      drawerTerminalInput.value = hist[hIdx];
-    } else if (e.key === 'ArrowDown') {
-      e.preventDefault();
-      if (hIdx > 0) {
-        hIdx--;
-        drawerTerminalInput.value = hist[hIdx];
-      } else {
-        hIdx = -1;
-        drawerTerminalInput.value = '';
-      }
-    }
-  });
+  bindShellInput(drawerTerminalInput, (cmd) => runDrawerCmd(cmd));
 
   // =========================================================================
   // 13. Audio Controls, Copy Actions & Command Palette
@@ -1858,6 +1989,26 @@ document.addEventListener('DOMContentLoaded', () => {
 
   let cmdFiltered = CMD_ITEMS;
   let cmdIdx = 0;
+  let lastCmdTrigger = null;
+
+  function syncCmdOptionSelection() {
+    cmdResults?.querySelectorAll('.cmd-item').forEach((el, i) => {
+      const sel = i === cmdIdx;
+      el.classList.toggle('is-active', sel);
+      el.setAttribute('aria-selected', String(sel));
+    });
+  }
+
+  function closeCmd(restoreFocus = true) {
+    const wasOpen = cmdBackdrop && !cmdBackdrop.hasAttribute('hidden');
+    cmdBackdrop?.setAttribute('hidden', '');
+    lenis?.start();
+    if (wasOpen && restoreFocus && lastCmdTrigger instanceof HTMLElement) {
+      lastCmdTrigger.focus();
+      lastCmdTrigger = null;
+    }
+  }
+
   function renderCmd(q) {
     if (!cmdResults) return;
     const low = q.trim().toLowerCase();
@@ -1869,13 +2020,14 @@ document.addEventListener('DOMContentLoaded', () => {
     cmdFiltered.forEach((it, idx) => {
       const b = document.createElement('button');
       b.type = 'button';
+      b.role = 'option';
+      b.setAttribute('aria-selected', String(idx === 0));
       b.className = `cmd-item hoverable ${idx === 0 ? 'is-active' : ''}`;
       b.innerHTML = `<span></span><span class="cmd-item-tag"></span>`;
       b.children[0].textContent = it.label;
       b.children[1].textContent = it.tag;
       b.addEventListener('click', () => {
-        cmdBackdrop?.setAttribute('hidden', '');
-        lenis?.start();
+        closeCmd(false);
         it.action();
       });
       cmdResults.appendChild(b);
@@ -1884,6 +2036,9 @@ document.addEventListener('DOMContentLoaded', () => {
 
   const openCmd = () => {
     if (!cmdBackdrop || !cmdSearchInput) return;
+    if (document.activeElement instanceof HTMLElement && !cmdBackdrop.contains(document.activeElement)) {
+      lastCmdTrigger = document.activeElement;
+    }
     soundEngine.playClick();
     lenis?.stop();
     cmdBackdrop.removeAttribute('hidden');
@@ -1892,31 +2047,26 @@ document.addEventListener('DOMContentLoaded', () => {
     window.setTimeout(() => cmdSearchInput.focus(), 40);
   };
   document.getElementById('cmdPaletteBtn')?.addEventListener('click', openCmd);
-  document.getElementById('cmdCloseBtn')?.addEventListener('click', () => {
-    cmdBackdrop?.setAttribute('hidden', '');
-    lenis?.start();
-  });
+  document.getElementById('cmdCloseBtn')?.addEventListener('click', () => closeCmd(true));
   cmdBackdrop?.addEventListener('click', (e) => {
-    if (e.target === cmdBackdrop) {
-      cmdBackdrop.setAttribute('hidden', '');
-      lenis?.start();
-    }
+    if (e.target === cmdBackdrop) closeCmd(true);
   });
+  cmdBackdrop?.addEventListener('keydown', (e) => trapFocusInContainer(e, cmdBackdrop));
   cmdSearchInput?.addEventListener('input', () => renderCmd(cmdSearchInput.value));
   cmdSearchInput?.addEventListener('keydown', (e) => {
     if (e.key === 'ArrowDown' && cmdFiltered.length) {
       e.preventDefault();
       cmdIdx = (cmdIdx + 1) % cmdFiltered.length;
-      cmdResults?.querySelectorAll('.cmd-item').forEach((el, i) => el.classList.toggle('is-active', i === cmdIdx));
+      syncCmdOptionSelection();
     } else if (e.key === 'ArrowUp' && cmdFiltered.length) {
       e.preventDefault();
       cmdIdx = (cmdIdx - 1 + cmdFiltered.length) % cmdFiltered.length;
-      cmdResults?.querySelectorAll('.cmd-item').forEach((el, i) => el.classList.toggle('is-active', i === cmdIdx));
+      syncCmdOptionSelection();
     } else if (e.key === 'Enter' && cmdFiltered[cmdIdx]) {
       e.preventDefault();
-      cmdBackdrop?.setAttribute('hidden', '');
-      lenis?.start();
-      cmdFiltered[cmdIdx].action();
+      const act = cmdFiltered[cmdIdx].action;
+      closeCmd(false);
+      act();
     }
   });
 
@@ -1924,16 +2074,13 @@ document.addEventListener('DOMContentLoaded', () => {
     if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
       e.preventDefault();
       if (cmdBackdrop?.hasAttribute('hidden')) openCmd();
-      else {
-        cmdBackdrop?.setAttribute('hidden', '');
-        lenis?.start();
-      }
+      else closeCmd(true);
       return;
     }
     if (e.key === 'Escape') {
-      cmdBackdrop?.setAttribute('hidden', '');
+      closeCmd(true);
       closeDossier();
-      lenis?.start();
+      if (terminalDrawer && !terminalDrawer.hasAttribute('hidden')) setDrawerOpen(false);
       return;
     }
     const t = e.target;

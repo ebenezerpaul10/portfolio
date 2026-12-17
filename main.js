@@ -787,11 +787,13 @@ document.addEventListener('DOMContentLoaded', () => {
 
   const themeToggleBtn = document.getElementById('themeToggleBtn');
   const themeToggleLabel = document.getElementById('themeToggleLabel');
+  const themeColorMeta = document.getElementById('themeColorMeta');
   function setTheme(next) {
     const resolved = next === 'light' ? 'light' : 'dark';
     document.documentElement.setAttribute('data-theme', resolved);
     if (themeToggleLabel) themeToggleLabel.textContent = resolved === 'light' ? 'DARK' : 'LIGHT';
     themeToggleBtn?.setAttribute('aria-pressed', String(resolved === 'light'));
+    if (themeColorMeta) themeColorMeta.setAttribute('content', resolved === 'light' ? '#f6f7f5' : '#070707');
     try {
       localStorage.setItem('epg_portfolio_theme', resolved);
     } catch {}
@@ -1288,27 +1290,27 @@ document.addEventListener('DOMContentLoaded', () => {
       rect.setAttribute('width', String(w));
       rect.setAttribute('height', String(h));
       rect.setAttribute('rx', '4');
-      rect.setAttribute('fill', idx === stages.length - 1 ? 'rgba(212, 168, 83, 0.14)' : 'rgba(52, 211, 153, 0.08)');
-      rect.setAttribute('stroke', idx === stages.length - 1 ? '#d4a853' : '#34d399');
+      rect.setAttribute('fill', idx === stages.length - 1 ? 'rgba(52, 211, 153, 0.14)' : 'rgba(148, 163, 184, 0.08)');
+      rect.setAttribute('stroke', idx === stages.length - 1 ? '#34d399' : '#64748b');
       rect.setAttribute('stroke-width', '1.2');
       svg.appendChild(rect);
 
       const stepTag = document.createElementNS(svgNS, 'text');
       stepTag.setAttribute('x', String(x + 10));
       stepTag.setAttribute('y', String(y + 20));
-      stepTag.setAttribute('fill', '#9aa3b2');
+      stepTag.setAttribute('fill', '#94a3b8');
       stepTag.setAttribute('font-size', '9');
-      stepTag.setAttribute('font-family', 'IBM Plex Mono, monospace');
+      stepTag.setAttribute('font-family', 'JetBrains Mono, monospace');
       stepTag.textContent = `STAGE 0${idx + 1}`;
       svg.appendChild(stepTag);
 
       const titleTxt = document.createElementNS(svgNS, 'text');
       titleTxt.setAttribute('x', String(x + 10));
       titleTxt.setAttribute('y', String(y + 44));
-      titleTxt.setAttribute('fill', '#eae6dd');
+      titleTxt.setAttribute('fill', '#f0f2ef');
       titleTxt.setAttribute('font-size', '10.5');
       titleTxt.setAttribute('font-weight', '600');
-      titleTxt.setAttribute('font-family', 'IBM Plex Mono, monospace');
+      titleTxt.setAttribute('font-family', 'JetBrains Mono, monospace');
       titleTxt.textContent = label.length > 18 ? label.slice(0, 17) + '…' : label;
       svg.appendChild(titleTxt);
 
@@ -1697,9 +1699,9 @@ document.addEventListener('DOMContentLoaded', () => {
       return [
         { kind: 'accent', text: 'Active Security Analyst Uplinks (ESTABLISHED)' },
         { kind: 'out', text: `  > Email    : ${PROFILE.email}` },
-        { kind: 'out', text: `  > Phone    : ${PROFILE.phone}` },
         { kind: 'out', text: `  > GitHub   : ${PROFILE.github}` },
         { kind: 'out', text: `  > LinkedIn : ${PROFILE.linkedin}` },
+        { kind: 'out', text: '  > Dispatch : Use Contact Form in #contact (phone redacted)' },
       ];
     }
     if (low === 'cat skills.txt' || low === 'skills') {
@@ -1963,7 +1965,61 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 
   document.getElementById('copyEmailMainBtn')?.addEventListener('click', (e) => copyText(PROFILE.email, e.currentTarget));
-  document.getElementById('copyPhoneMainBtn')?.addEventListener('click', (e) => copyText(PROFILE.phone, e.currentTarget));
+
+  const contactForm = document.getElementById('contactForm');
+  const contactFormStatus = document.getElementById('contactFormStatus');
+  const contactSubmitBtn = document.getElementById('contactSubmitBtn');
+  contactForm?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (!contactForm.reportValidity()) return;
+    soundEngine.playClick();
+    const data = new FormData(contactForm);
+    if (String(data.get('_gotcha') || '').trim()) return;
+
+    const name = String(data.get('name') || '').trim();
+    const email = String(data.get('email') || '').trim();
+    const topic = String(data.get('topic') || 'Portfolio Inquiry').trim();
+    const message = String(data.get('message') || '').trim();
+    const endpoint = (contactForm.getAttribute('data-formspree-endpoint') || '').trim();
+
+    if (endpoint && /^https:\/\/formspree\.io\/f\/[a-zA-Z0-9]+$/.test(endpoint)) {
+      if (contactSubmitBtn) contactSubmitBtn.setAttribute('disabled', 'true');
+      if (contactFormStatus) contactFormStatus.textContent = 'Transmitting via Formspree...';
+      try {
+        const res = await fetch(endpoint, {
+          method: 'POST',
+          headers: { Accept: 'application/json' },
+          body: data,
+        });
+        if (res.ok) {
+          contactForm.reset();
+          if (contactFormStatus) contactFormStatus.textContent = 'Dispatched cleanly. Expect a reply soon.';
+          triggerToast('Message sent');
+        } else {
+          if (contactFormStatus) contactFormStatus.textContent = 'Relay error — please use direct email.';
+        }
+      } catch {
+        if (contactFormStatus) contactFormStatus.textContent = 'Network blocked — please use direct email.';
+      } finally {
+        contactSubmitBtn?.removeAttribute('disabled');
+      }
+      return;
+    }
+
+    const subj = `[Portfolio // ${topic}] from ${name}`;
+    const body = `From: ${name} <${email}>\nTopic: ${topic}\n\n${message}`;
+    try {
+      await navigator.clipboard.writeText(`To: ${PROFILE.email}\nSubject: ${subj}\n\n${body}`);
+    } catch {}
+    if (contactFormStatus) {
+      contactFormStatus.textContent = `Draft copied & ready for ${PROFILE.email} (set data-formspree-endpoint for live POST).`;
+    }
+    triggerToast('Dispatch copied to clipboard');
+    const mailUrl = `mailto:${PROFILE.email}?subject=${encodeURIComponent(subj)}&body=${encodeURIComponent(body)}`;
+    const link = document.createElement('a');
+    link.href = mailUrl;
+    link.click();
+  });
 
   const cmdBackdrop = document.getElementById('cmdPaletteBackdrop');
   const cmdSearchInput = document.getElementById('cmdSearchInput');

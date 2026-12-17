@@ -8,7 +8,6 @@ export const PROFILE = {
   osPrimary: 'Kali Linux (Hyprland Wayland)',
   osSecondary: 'Windows (Dual-Boot)',
   email: 'ebenezerpaul787@gmail.com',
-  phone: '+91 79045 09223',
   github: 'https://github.com/ebenezerpaul10',
   linkedin: 'https://www.linkedin.com/in/ebenezer-paul-dev',
   resumeUrl: './assets/Ebenezer_Paul_G_Resume.pdf',
@@ -91,7 +90,7 @@ export const DOMAINS_DETAIL = [
   {
     code: 'DOMAIN 02 // PACKET WIRE',
     title: 'Network & Wi-Fi Security',
-    accent: '#38bdf8',
+    accent: '#6ee7b7',
     summary:
       'Inspecting raw PCAPs and live wire traffic to expose DNS tunneling entropy, periodic C2 callbacks, ARP spoofing bursts, and strict firewall posture.',
     defenderLabel: 'WHAT THE ANALYST DETECTS (TSHARK / SURICATA)',
@@ -110,7 +109,7 @@ export const DOMAINS_DETAIL = [
   {
     code: 'DOMAIN 03 // EXPOSURE AUDIT',
     title: 'VAPT & Enumeration',
-    accent: '#eab308',
+    accent: '#94a3b8',
     summary:
       'Controlled host discovery, service fingerprinting, and vulnerability validation in isolated lab targets — mapping every probe directly to IDS log signatures.',
     defenderLabel: 'WHAT THE ANALYST DETECTS (IDS / FIREWALL LOGS)',
@@ -129,7 +128,7 @@ export const DOMAINS_DETAIL = [
   {
     code: 'DOMAIN 04 // INCIDENT RESPONSE',
     title: 'DFIR & Memory Forensics',
-    accent: '#c084fc',
+    accent: '#6ee7b7',
     summary:
       'Reconstructing incident timelines from volatile RAM dumps, disk artifacts, and packet streams to uncover injected processes and lateral movement.',
     defenderLabel: 'WHAT THE ANALYST DETECTS (VOLATILITY / AUTOPSY)',
@@ -148,7 +147,7 @@ export const DOMAINS_DETAIL = [
   {
     code: 'DOMAIN 05 // WEB APPSEC',
     title: 'Application Security',
-    accent: '#d4a853',
+    accent: '#34d399',
     summary:
       'Intercepting HTTP(S) traffic, replaying session/JWT flows, fuzzing endpoints, and validating OWASP Top-10 flaws with secure code fixes.',
     defenderLabel: 'WHAT THE ANALYST DETECTS (WAF / APP LOGS)',

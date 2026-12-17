@@ -9,7 +9,7 @@
     content="Ebenezer Paul G (octopaul) — Cybersecurity student at Karunya Institute of Technology and Sciences. SOC triage, packet forensics, VAPT, DFIR, and application security."
   />
   <meta name="robots" content="index, follow" />
-  <meta name="theme-color" content="#05070a" />
+  <meta name="theme-color" id="themeColorMeta" content="#070707" />
   <link rel="canonical" href="https://ebenezerpaul10.github.io/portfolio/" />
   <meta property="og:site_name" content="Ebenezer Paul G // Portfolio" />
   <meta property="og:locale" content="en_US" />
@@ -77,16 +77,13 @@
     }
   </script>
 
-  <!-- Editorial & Telemetry Typography + CDN Preconnect -->
+  <!-- Refined Type Pair: Space Grotesk + Inter + JetBrains Mono -->
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <style>
-    @font-face { font-family: 'Cormorant Garamond'; font-style: italic; font-weight: 500 600; font-display: optional; src: url(https://fonts.gstatic.com/s/cormorantgaramond/v21/co3ZmX5slCNuHLi8bLeY9MK7whWMhyjYrEtImSo.woff2) format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
-    @font-face { font-family: 'Cormorant Garamond'; font-style: normal; font-weight: 500 600; font-display: optional; src: url(https://fonts.gstatic.com/s/cormorantgaramond/v21/co3bmX5slCNuHLi8bLeY9MK7whWMhyjYqXtK.woff2) format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
-    @font-face { font-family: 'IBM Plex Mono'; font-style: normal; font-weight: 400; font-display: optional; src: url(https://fonts.gstatic.com/s/ibmplexmono/v23/-F63fjptAgt5VM-kVkqdyU8n1i8q1w.woff2) format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
-    @font-face { font-family: 'IBM Plex Mono'; font-style: normal; font-weight: 500; font-display: optional; src: url(https://fonts.gstatic.com/s/ibmplexmono/v23/-F6qfjptAgt5VM-kVkqdyU8n3twJwlBFgg.woff2) format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
-    @font-face { font-family: 'IBM Plex Mono'; font-style: normal; font-weight: 600; font-display: optional; src: url(https://fonts.gstatic.com/s/ibmplexmono/v23/-F6qfjptAgt5VM-kVkqdyU8n3vAOwlBFgg.woff2) format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
-    @font-face { font-family: 'Inter Tight'; font-style: normal; font-weight: 400 700; font-display: optional; src: url(https://fonts.gstatic.com/s/intertight/v9/NGSwv5HMAFg6IuGlBNMjxLsH8ag.woff2) format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+    @font-face { font-family: 'Space Grotesk'; font-style: normal; font-weight: 500 700; font-display: optional; src: url(https://fonts.gstatic.com/s/spacegrotesk/v22/V8mDoQDjQSkFtoMM3T6r8E7mPbF4Cw.woff2) format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+    @font-face { font-family: 'Inter'; font-style: normal; font-weight: 400 700; font-display: optional; src: url(https://fonts.gstatic.com/s/inter/v21/UcC73FwrK3iLTeHuS_nVMrMxCp50SjIa1ZL7.woff2) format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+    @font-face { font-family: 'JetBrains Mono'; font-style: normal; font-weight: 400 600; font-display: optional; src: url(https://fonts.gstatic.com/s/jetbrainsmono/v24/tDbv2o-flEEny0FZhsfKu5WU4zr3E_BX0PnT8RD8yKwBNntkaToggR7BYRbKPxDcwg.woff2) format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
   </style>
 
   <link rel="stylesheet" href="styles.css" />
@@ -114,8 +111,9 @@
     <span class="preloader__percent sr-only" id="preloaderPercent">00%</span>
   </div>
 
-  <!-- Parallax Background Telemetry Grid + Subtle Scanline Layer -->
+  <!-- Parallax Background Telemetry Grid, Grain Noise & Subtle Scanline Layer -->
   <div class="bg-telemetry-grid" id="bgTelemetryGrid" aria-hidden="true"></div>
+  <div class="bg-noise-layer" aria-hidden="true"></div>
   <div class="crt-scanline-layer" aria-hidden="true"></div>
 
   <!-- Top Scroll Progress Track -->
@@ -756,68 +754,102 @@
             </p>
           </div>
 
-          <div class="contact-rows">
-            <div class="contact-row">
-              <span class="contact-row__k">EMAIL</span>
-              <span class="contact-row__v">ebenezerpaul787@gmail.com</span>
-              <div class="contact-row__actions">
-                <button type="button" class="chrome-btn hoverable" id="copyEmailMainBtn">COPY</button>
-                <a href="mailto:ebenezerpaul787@gmail.com" class="chrome-btn hoverable">MAIL ↗</a>
+          <div class="contact-layout-grid">
+            <div class="contact-rows">
+              <div class="contact-row">
+                <span class="contact-row__k">EMAIL</span>
+                <span class="contact-row__v">ebenezerpaul787@gmail.com</span>
+                <div class="contact-row__actions">
+                  <button type="button" class="chrome-btn hoverable" id="copyEmailMainBtn">COPY</button>
+                  <a href="mailto:ebenezerpaul787@gmail.com" class="chrome-btn hoverable">MAIL ↗</a>
+                </div>
+              </div>
+
+              <div class="contact-row">
+                <span class="contact-row__k">LINKEDIN</span>
+                <span class="contact-row__v">in/ebenezer-paul-dev</span>
+                <div class="contact-row__actions">
+                  <a
+                    href="https://www.linkedin.com/in/ebenezer-paul-dev"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="chrome-btn hoverable"
+                  >CONNECT ↗</a>
+                </div>
+              </div>
+
+              <div class="contact-row">
+                <span class="contact-row__k">GITHUB</span>
+                <span class="contact-row__v">@ebenezerpaul10</span>
+                <div class="contact-row__actions">
+                  <a
+                    href="https://github.com/ebenezerpaul10"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="chrome-btn hoverable"
+                  >OPEN PROFILE ↗</a>
+                </div>
+              </div>
+
+              <div class="contact-row">
+                <span class="contact-row__k">CURRICULUM VITAE</span>
+                <span class="contact-row__v">Ebenezer_Paul_G_Resume.pdf</span>
+                <div class="contact-row__actions">
+                  <a
+                    href="./assets/Ebenezer_Paul_G_Resume.pdf"
+                    download="Ebenezer_Paul_G_Resume.pdf"
+                    class="chrome-btn is-active hoverable"
+                  >DOWNLOAD PDF ↓</a>
+                </div>
               </div>
             </div>
 
-            <div class="contact-row">
-              <span class="contact-row__k">PHONE / WHATSAPP</span>
-              <span class="contact-row__v">+91 79045 09223</span>
-              <div class="contact-row__actions">
-                <button type="button" class="chrome-btn hoverable" id="copyPhoneMainBtn">COPY</button>
-                <a href="tel:+917904509223" class="chrome-btn hoverable">CALL</a>
-                <a
-                  href="https://wa.me/917904509223?text=Hi%20Ebenezer,%20saw%20your%20portfolio!"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  class="chrome-btn hoverable"
-                >WHATSAPP ↗</a>
+            <!-- Optional Static-Safe Contact Form (Formspree-Ready + Email Dispatch Fallback) -->
+            <form
+              id="contactForm"
+              class="contact-form"
+              action="mailto:ebenezerpaul787@gmail.com"
+              method="POST"
+              data-formspree-endpoint=""
+              aria-label="Send message to Ebenezer Paul G"
+            >
+              <div class="contact-form__head">
+                <span class="contact-row__k">ENCRYPTED / DIRECT DISPATCH</span>
+                <span class="contact-form__note">FORMSPREE-READY · NO PHONE EXPOSED</span>
               </div>
-            </div>
 
-            <div class="contact-row">
-              <span class="contact-row__k">GITHUB</span>
-              <span class="contact-row__v">@ebenezerpaul10</span>
-              <div class="contact-row__actions">
-                <a
-                  href="https://github.com/ebenezerpaul10"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  class="chrome-btn hoverable"
-                >OPEN PROFILE ↗</a>
+              <div class="contact-form__row">
+                <div class="form-field">
+                  <label for="contactName">NAME</label>
+                  <input type="text" id="contactName" name="name" required autocomplete="name" placeholder="Security Lead / Recruiter" />
+                </div>
+                <div class="form-field">
+                  <label for="contactEmail">EMAIL</label>
+                  <input type="email" id="contactEmail" name="email" required autocomplete="email" placeholder="you@organization.com" />
+                </div>
               </div>
-            </div>
 
-            <div class="contact-row">
-              <span class="contact-row__k">LINKEDIN</span>
-              <span class="contact-row__v">in/ebenezer-paul-dev</span>
-              <div class="contact-row__actions">
-                <a
-                  href="https://www.linkedin.com/in/ebenezer-paul-dev"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  class="chrome-btn hoverable"
-                >CONNECT ↗</a>
+              <div class="form-field">
+                <label for="contactTopic">TOPIC</label>
+                <select id="contactTopic" name="topic">
+                  <option value="SOC L1 / Analyst Role">SOC L1 / Security Analyst Opportunity</option>
+                  <option value="Cybersecurity Internship">Cybersecurity Internship</option>
+                  <option value="VAPT / DFIR / AppSec Collaboration">VAPT / DFIR / AppSec Collaboration</option>
+                </select>
               </div>
-            </div>
 
-            <div class="contact-row">
-              <span class="contact-row__k">CURRICULUM VITAE</span>
-              <span class="contact-row__v">Ebenezer_Paul_G_Resume.pdf</span>
-              <div class="contact-row__actions">
-                <a
-                  href="./assets/Ebenezer_Paul_G_Resume.pdf"
-                  download="Ebenezer_Paul_G_Resume.pdf"
-                  class="chrome-btn is-active hoverable"
-                >DOWNLOAD PDF ↓</a>
+              <div class="form-field">
+                <label for="contactMessage">MESSAGE</label>
+                <textarea id="contactMessage" name="message" rows="3" required placeholder="Share role details, lab questions, or scope..."></textarea>
               </div>
-            </div>
+
+              <input type="text" name="_gotcha" tabindex="-1" autocomplete="off" class="sr-only" aria-hidden="true" />
+
+              <div class="contact-form__actions">
+                <button type="submit" class="chrome-btn is-active hoverable" id="contactSubmitBtn">SEND MESSAGE →</button>
+                <span class="contact-form__status" id="contactFormStatus" role="status" aria-live="polite"></span>
+              </div>
+            </form>
           </div>
 
           <div class="contact-foot">

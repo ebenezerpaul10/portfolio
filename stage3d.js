@@ -152,7 +152,7 @@ export function initBackdropStage() {
   const innerCore = new THREE.Mesh(
     new THREE.OctahedronGeometry(isCompactMobile ? 1.3 : 1.75, 1),
     new THREE.MeshBasicMaterial({
-      color: 0xd4a853,
+      color: 0x34d399,
       wireframe: true,
       transparent: true,
       opacity: 0.16,
@@ -161,8 +161,8 @@ export function initBackdropStage() {
   heroGlobeGroup.add(innerCore);
 
   const ringSpecs = [
-    { r: GLOBE_RADIUS * 1.12, tiltX: Math.PI / 2.2, tiltZ: 0.18, color: 0x38bdf8, op: 0.2 },
-    { r: GLOBE_RADIUS * 1.24, tiltX: Math.PI / 3.1, tiltZ: -0.42, color: 0xd4a853, op: 0.18 },
+    { r: GLOBE_RADIUS * 1.12, tiltX: Math.PI / 2.2, tiltZ: 0.18, color: 0x64748b, op: 0.22 },
+    { r: GLOBE_RADIUS * 1.24, tiltX: Math.PI / 3.1, tiltZ: -0.42, color: 0x34d399, op: 0.18 },
   ];
   ringSpecs.forEach((spec) => {
     const ring = new THREE.Mesh(
@@ -188,7 +188,7 @@ export function initBackdropStage() {
 
     const isThreat = i % 5 === 0;
     const nodeMat = new THREE.MeshBasicMaterial({
-      color: isThreat ? 0xe25d49 : i % 2 === 0 ? 0x34d399 : 0x38bdf8,
+      color: isThreat ? 0xe25d49 : i % 2 === 0 ? 0x34d399 : 0x94a3b8,
       transparent: true,
       opacity: 0.88,
     });
@@ -217,7 +217,7 @@ export function initBackdropStage() {
     const arcGeo = new THREE.BufferGeometry().setFromPoints(pts);
     const isAttack = idx % 3 === 0;
     const arcMat = new THREE.LineBasicMaterial({
-      color: isAttack ? 0xe25d49 : idx % 2 === 0 ? 0xd4a853 : 0x38bdf8,
+      color: isAttack ? 0xe25d49 : idx % 2 === 0 ? 0x34d399 : 0x64748b,
       transparent: true,
       opacity: isAttack ? 0.34 : 0.24,
     });
@@ -225,7 +225,7 @@ export function initBackdropStage() {
     heroGlobeGroup.add(arcLine);
 
     const packetMat = new THREE.MeshBasicMaterial({
-      color: isAttack ? 0xff7b66 : 0x67e8f9,
+      color: isAttack ? 0xff7b66 : 0x6ee7b7,
       transparent: true,
       opacity: 0.95,
     });
@@ -245,8 +245,8 @@ export function initBackdropStage() {
   const fieldColors = new Float32Array(FIELD_COUNT * 3);
   const paletteCols = [
     new THREE.Color(0x34d399),
-    new THREE.Color(0x38bdf8),
-    new THREE.Color(0xd4a853),
+    new THREE.Color(0x6ee7b7),
+    new THREE.Color(0x94a3b8),
     new THREE.Color(0xc8d2dc),
   ];
 
@@ -376,7 +376,7 @@ export function initDomainGyroStage(canvasId = 'domainGyroCanvas') {
   const root = new THREE.Group();
   scene.add(root);
 
-  const DOMAIN_COLORS = [0x34d399, 0x38bdf8, 0xeab308, 0xc084fc, 0xd4a853];
+  const DOMAIN_COLORS = [0x34d399, 0x6ee7b7, 0x94a3b8, 0x6ee7b7, 0x34d399];
 
   // Center Geodesic Defense Shield Mesh
   const shieldCore = new THREE.Mesh(
@@ -566,7 +566,7 @@ export function initArsenalSphereStage({
   const coreWire = new THREE.Mesh(
     new THREE.IcosahedronGeometry(1.38, 1),
     new THREE.MeshBasicMaterial({
-      color: 0xd4a853,
+      color: 0x34d399,
       wireframe: true,
       transparent: true,
       opacity: 0.16,
@@ -575,19 +575,19 @@ export function initArsenalSphereStage({
   const eqRing = new THREE.Mesh(
     new THREE.TorusGeometry(2.42, 0.01, 8, 96),
     new THREE.MeshBasicMaterial({
-      color: 0x38bdf8,
+      color: 0x64748b,
       transparent: true,
-      opacity: 0.22,
+      opacity: 0.24,
     })
   );
   eqRing.rotation.x = Math.PI / 2.3;
   root.add(coreWire, eqRing);
 
   const CATEGORY_COLORS = {
-    'Network & Recon': 0x38bdf8,
+    'Network & Recon': 0x94a3b8,
     'SOC, Blue Team & DFIR': 0x34d399,
-    'Offensive & Web AppSec': 0xeab308,
-    'Systems & Scripting': 0xd4a853,
+    'Offensive & Web AppSec': 0x6ee7b7,
+    'Systems & Scripting': 0x64748b,
   };
 
   const RADIUS = 2.15;
@@ -607,7 +607,7 @@ export function initArsenalSphereStage({
     );
     positions.push(pos);
 
-    const colHex = CATEGORY_COLORS[item.group] ?? 0xd4a853;
+    const colHex = CATEGORY_COLORS[item.group] ?? 0x34d399;
     const dot = new THREE.Mesh(
       new THREE.OctahedronGeometry(0.068, 0),
       new THREE.MeshBasicMaterial({ color: colHex, transparent: true, opacity: 0.9 })

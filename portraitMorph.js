@@ -22,21 +22,32 @@ export function initPortraitMorph({
   }
 
   const prefersReducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
+  const isCompactMobile = window.matchMedia?.('(max-width: 767px)').matches ?? false;
+
+  if (prefersReducedMotion || isCompactMobile) {
+    wrap.classList.add('is-fallback', 'is-ready', 'is-static-mode');
+    canvas.dataset.renderState = 'static';
+    if (coordsEl) {
+      coordsEl.textContent = prefersReducedMotion ? 'REDUCED_MOTION // STATIC' : 'MOBILE // STUDIO STATIC';
+    }
+    return { setMode: () => {}, replayMorph: () => {} };
+  }
 
   let renderer;
   try {
     renderer = new THREE.WebGLRenderer({
       canvas,
       alpha: true,
-      antialias: true,
+      antialias: false,
       powerPreference: 'high-performance',
     });
   } catch (err) {
-    wrap.classList.add('is-fallback');
+    wrap.classList.add('is-fallback', 'is-ready');
+    canvas.dataset.renderState = 'fallback';
     return { setMode: () => {}, replayMorph: () => {} };
   }
 
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
   renderer.setSize(wrap.clientWidth || 440, wrap.clientHeight || 440, false);
 
   const scene = new THREE.Scene();
@@ -59,7 +70,7 @@ export function initPortraitMorph({
   };
 
   function buildPointCloud(loadedImg) {
-    const sampleSize = 138;
+    const sampleSize = 86;
     const off = document.createElement('canvas');
     off.width = sampleSize;
     off.height = sampleSize;
@@ -244,20 +255,28 @@ export function initPortraitMorph({
     wrap.style.transform = '';
   });
 
+  let rafId = null;
+  let isInView = true;
+
   function resize() {
     const w = wrap.clientWidth || 440;
     const h = wrap.clientHeight || 440;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    renderer.setPixelRatio(dpr);
+    if (material?.uniforms?.uDpr) material.uniforms.uDpr.value = dpr;
     camera.aspect = w / Math.max(1, h);
     camera.updateProjectionMatrix();
     renderer.setSize(w, h, false);
+    if (particleMesh && !isInView) {
+      renderer.render(scene, camera);
+    }
   }
   window.addEventListener('resize', resize, { passive: true });
   resize();
 
   const startClock = performance.now();
-  function animate(now) {
-    requestAnimationFrame(animate);
 
+  function renderFrame(now) {
     pointer.smoothX += (pointer.x - pointer.smoothX) * 0.11;
     pointer.smoothY += (pointer.y - pointer.smoothY) * 0.11;
     pointer.hoverSmooth += (pointer.hoverTarget - pointer.hoverSmooth) * 0.1;
@@ -284,7 +303,58 @@ export function initPortraitMorph({
 
     renderer.render(scene, camera);
   }
-  requestAnimationFrame(animate);
+
+  let lastFrameAt = 0;
+
+  function animate(now) {
+    if (!isInView || document.hidden) {
+      rafId = null;
+      canvas.dataset.renderState = 'paused';
+      return;
+    }
+    canvas.dataset.renderState = 'active';
+    const isResting = assembleProgress >= 1 && pointer.hoverTarget === 0 && pointer.hoverSmooth < 0.01;
+    const minGap = isResting ? 64 : 16;
+    if (lastFrameAt === 0 || now - lastFrameAt >= minGap) {
+      lastFrameAt = now;
+      renderFrame(now);
+    }
+    rafId = requestAnimationFrame(animate);
+  }
+
+  function startLoop() {
+    if (rafId !== null || !isInView || document.hidden) return;
+    lastFrameAt = 0;
+    canvas.dataset.renderState = 'active';
+    rafId = requestAnimationFrame(animate);
+  }
+
+  function stopLoop() {
+    if (rafId !== null) {
+      cancelAnimationFrame(rafId);
+      rafId = null;
+    }
+    canvas.dataset.renderState = 'paused';
+  }
+
+  if ('IntersectionObserver' in window) {
+    const io = new IntersectionObserver(
+      (entries) => {
+        isInView = Boolean(entries[0]?.isIntersecting);
+        if (isInView && !document.hidden) startLoop();
+        else stopLoop();
+      },
+      { rootMargin: '120px 0px', threshold: 0.01 }
+    );
+    io.observe(wrap);
+  }
+
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden && isInView) startLoop();
+    else stopLoop();
+  });
+
+  startLoop();
 
   return {
     setMode(mode) {
@@ -295,6 +365,7 @@ export function initPortraitMorph({
       assembleProgress = 0;
       assembleStart = performance.now();
       wrap.classList.remove('is-assembled');
+      startLoop();
     },
   };
 }

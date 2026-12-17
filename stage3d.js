@@ -1,33 +1,114 @@
 import * as THREE from 'three';
 
+const getCappedDpr = (maxDpr = 2) => Math.min(window.devicePixelRatio || 1, maxDpr);
+
+/**
+ * Shared render-loop controller:
+ * - Pauses requestAnimationFrame when observeEl leaves viewport or document is hidden
+ * - Renders once without spinning a continuous RAF loop when prefers-reduced-motion is set
+ */
+function createVisibilityLoop({ observeEl, canvas, onFrame, prefersReducedMotion, minFrameMs = 0 }) {
+  let rafId = null;
+  let isVisible = true;
+  let lastRender = 0;
+  const startTime = performance.now();
+
+  if (prefersReducedMotion) {
+    canvas.dataset.renderState = 'static';
+    onFrame(0);
+    return {
+      trigger() {
+        onFrame((performance.now() - startTime) * 0.001);
+      },
+      destroy() {},
+    };
+  }
+
+  function tick(now) {
+    if (!isVisible || document.hidden) {
+      rafId = null;
+      canvas.dataset.renderState = 'paused';
+      return;
+    }
+    canvas.dataset.renderState = 'active';
+    if (!minFrameMs || lastRender === 0 || now - lastRender >= minFrameMs) {
+      lastRender = now;
+      onFrame((now - startTime) * 0.001);
+    }
+    rafId = requestAnimationFrame(tick);
+  }
+
+  function start() {
+    if (rafId !== null || !isVisible || document.hidden) return;
+    canvas.dataset.renderState = 'active';
+    rafId = requestAnimationFrame(tick);
+  }
+
+  function stop() {
+    if (rafId !== null) {
+      cancelAnimationFrame(rafId);
+      rafId = null;
+    }
+    canvas.dataset.renderState = 'paused';
+  }
+
+  if (observeEl && 'IntersectionObserver' in window) {
+    const io = new IntersectionObserver(
+      (entries) => {
+        isVisible = Boolean(entries[0]?.isIntersecting);
+        if (isVisible && !document.hidden) start();
+        else stop();
+      },
+      { rootMargin: '140px 0px', threshold: 0.01 }
+    );
+    io.observe(observeEl);
+  }
+
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden && isVisible) start();
+    else stop();
+  });
+
+  start();
+  return {
+    trigger() {
+      onFrame((performance.now() - startTime) * 0.001);
+    },
+    destroy: stop,
+  };
+}
+
 /**
  * Hero Full-Viewport Three.js Scene:
  * Rotating Threat-Telemetry Wireframe Globe, Glowing Nodes,
  * Animated Attack-Path Splines & Mouse-Reactive Particle Network.
+ * Automatically scales down geometry & starfield count on compact mobile viewports.
  */
 export function initBackdropStage() {
   const canvas = document.getElementById('webglStage');
   if (!canvas) return { setScrollProgress: () => {} };
 
   const prefersReducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
+  const isCompactMobile =
+    window.innerWidth <= 767 || (window.matchMedia?.('(max-width: 767px)').matches ?? false);
 
   let renderer;
   try {
     renderer = new THREE.WebGLRenderer({
       canvas,
-      antialias: true,
+      antialias: false,
       alpha: true,
-      powerPreference: 'high-performance',
+      powerPreference: isCompactMobile ? 'low-power' : 'high-performance',
     });
   } catch {
     return { setScrollProgress: () => {} };
   }
 
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.setPixelRatio(getCappedDpr(isCompactMobile ? 1 : 1.5));
   renderer.setSize(window.innerWidth, window.innerHeight, false);
 
   const scene = new THREE.Scene();
-  const camera = new THREE.PerspectiveCamera(44, window.innerWidth / window.innerHeight, 0.1, 160);
+  const camera = new THREE.PerspectiveCamera(44, window.innerWidth / Math.max(1, window.innerHeight), 0.1, 160);
   camera.position.set(0, 0, 11.5);
 
   const state = {
@@ -39,25 +120,26 @@ export function initBackdropStage() {
     smoothScroll: 0,
   };
 
-  window.addEventListener(
-    'pointermove',
-    (e) => {
-      state.mouseX = (e.clientX / window.innerWidth) * 2 - 1;
-      state.mouseY = -(e.clientY / window.innerHeight) * 2 + 1;
-    },
-    { passive: true }
-  );
+  if (!isCompactMobile && !prefersReducedMotion) {
+    window.addEventListener(
+      'pointermove',
+      (e) => {
+        state.mouseX = (e.clientX / window.innerWidth) * 2 - 1;
+        state.mouseY = -(e.clientY / window.innerHeight) * 2 + 1;
+      },
+      { passive: true }
+    );
+  }
 
   // --- Hero Rotating Wireframe Globe + Attack Path Arcs ---
   const heroGlobeGroup = new THREE.Group();
-  heroGlobeGroup.position.set(2.35, -0.15, -1.5);
+  heroGlobeGroup.position.set(isCompactMobile ? 0.6 : 2.35, -0.15, -1.5);
   scene.add(heroGlobeGroup);
 
-  const GLOBE_RADIUS = 3.55;
+  const GLOBE_RADIUS = isCompactMobile ? 2.65 : 3.55;
 
-  // Outer Wireframe Icosahedron Globe
   const wireGlobe = new THREE.Mesh(
-    new THREE.IcosahedronGeometry(GLOBE_RADIUS, 2),
+    new THREE.IcosahedronGeometry(GLOBE_RADIUS, isCompactMobile ? 1 : 2),
     new THREE.MeshBasicMaterial({
       color: 0x26d0a8,
       wireframe: true,
@@ -67,9 +149,8 @@ export function initBackdropStage() {
   );
   heroGlobeGroup.add(wireGlobe);
 
-  // Subtle Inner Geodesic Core
   const innerCore = new THREE.Mesh(
-    new THREE.OctahedronGeometry(1.75, 1),
+    new THREE.OctahedronGeometry(isCompactMobile ? 1.3 : 1.75, 1),
     new THREE.MeshBasicMaterial({
       color: 0xd4a853,
       wireframe: true,
@@ -79,24 +160,22 @@ export function initBackdropStage() {
   );
   heroGlobeGroup.add(innerCore);
 
-  // Equatorial & Inclined Telemetry Rings
   const ringSpecs = [
     { r: GLOBE_RADIUS * 1.12, tiltX: Math.PI / 2.2, tiltZ: 0.18, color: 0x38bdf8, op: 0.2 },
     { r: GLOBE_RADIUS * 1.24, tiltX: Math.PI / 3.1, tiltZ: -0.42, color: 0xd4a853, op: 0.18 },
   ];
   ringSpecs.forEach((spec) => {
     const ring = new THREE.Mesh(
-      new THREE.TorusGeometry(spec.r, 0.011, 8, 128),
+      new THREE.TorusGeometry(spec.r, 0.011, 6, isCompactMobile ? 48 : 112),
       new THREE.MeshBasicMaterial({ color: spec.color, transparent: true, opacity: spec.op })
     );
     ring.rotation.set(spec.tiltX, 0, spec.tiltZ);
     heroGlobeGroup.add(ring);
   });
 
-  // Glowing Network Nodes on Globe Surface
   const nodePositions = [];
-  const NODE_COUNT = 26;
-  const nodeGeo = new THREE.SphereGeometry(0.055, 10, 10);
+  const NODE_COUNT = isCompactMobile ? 10 : 26;
+  const nodeGeo = new THREE.SphereGeometry(0.055, isCompactMobile ? 6 : 10, isCompactMobile ? 6 : 10);
   for (let i = 0; i < NODE_COUNT; i++) {
     const phi = Math.acos(1 - (2 * (i + 0.5)) / NODE_COUNT);
     const theta = Math.PI * (1 + Math.sqrt(5)) * i;
@@ -118,32 +197,23 @@ export function initBackdropStage() {
     heroGlobeGroup.add(nodeMesh);
   }
 
-  // Connecting Curved "Attack Path" Lines + Traveling Telemetry Packets
   const attackPulses = [];
-  const arcPairs = [
-    [0, 7],
-    [2, 11],
-    [4, 15],
-    [5, 19],
-    [8, 22],
-    [10, 3],
-    [12, 24],
-    [14, 1],
-    [16, 6],
-    [18, 9],
-    [20, 13],
-    [21, 4],
+  const allPairs = [
+    [0, 7], [2, 9], [4, 6], [5, 1],
+    [8, 3], [10, 3], [12, 24], [14, 1],
+    [16, 6], [18, 9], [20, 13], [21, 4],
   ];
+  const arcPairs = isCompactMobile ? allPairs.slice(0, 4) : allPairs;
   const packetGeo = new THREE.SphereGeometry(0.044, 8, 8);
 
   arcPairs.forEach(([aIdx, bIdx], idx) => {
-    const a = nodePositions[aIdx];
-    const b = nodePositions[bIdx];
+    const a = nodePositions[aIdx % NODE_COUNT];
+    const b = nodePositions[bIdx % NODE_COUNT];
     const mid = a.clone().add(b).multiplyScalar(0.5);
     mid.normalize().multiplyScalar(GLOBE_RADIUS * (1.28 + (idx % 3) * 0.1));
 
     const curve = new THREE.QuadraticBezierCurve3(a, mid, b);
-    const pts = curve.getPoints(36);
+    const pts = curve.getPoints(isCompactMobile ? 18 : 32);
     const arcGeo = new THREE.BufferGeometry().setFromPoints(pts);
     const isAttack = idx % 3 === 0;
     const arcMat = new THREE.LineBasicMaterial({
@@ -170,7 +240,7 @@ export function initBackdropStage() {
   });
 
   // Ambient Point-Cloud Network Field across entire Scroll Journey
-  const FIELD_COUNT = 1100;
+  const FIELD_COUNT = isCompactMobile ? 120 : 520;
   const fieldPositions = new Float32Array(FIELD_COUNT * 3);
   const fieldColors = new Float32Array(FIELD_COUNT * 3);
   const paletteCols = [
@@ -206,29 +276,14 @@ export function initBackdropStage() {
   );
   scene.add(fieldPoints);
 
-  window.addEventListener(
-    'resize',
-    () => {
-      camera.aspect = window.innerWidth / Math.max(1, window.innerHeight);
-      camera.updateProjectionMatrix();
-      renderer.setSize(window.innerWidth, window.innerHeight, false);
-    },
-    { passive: true }
-  );
-
-  const clock = new THREE.Clock();
-  function animate() {
-    requestAnimationFrame(animate);
-    const t = clock.getElapsedTime();
-
+  function renderFrame(t) {
     state.smoothX += (state.mouseX - state.smoothX) * 0.055;
     state.smoothY += (state.mouseY - state.smoothY) * 0.055;
     state.smoothScroll += (state.scrollRatio - state.smoothScroll) * 0.08;
 
-    // Globe stays prominent in Hero and recedes gracefully as visitor descends into lower sections
     const heroFade = Math.max(0, 1 - state.smoothScroll * 4.2);
     heroGlobeGroup.visible = heroFade > 0.01;
-    heroGlobeGroup.position.x = 2.45 + state.smoothX * 0.42;
+    heroGlobeGroup.position.x = (isCompactMobile ? 0.6 : 2.45) + state.smoothX * 0.42;
     heroGlobeGroup.position.y = -0.1 + state.smoothScroll * 4.5 + state.smoothY * 0.25;
     heroGlobeGroup.position.z = -1.4 - state.smoothScroll * 8.5;
     heroGlobeGroup.scale.setScalar(0.88 + heroFade * 0.14);
@@ -256,11 +311,31 @@ export function initBackdropStage() {
 
     renderer.render(scene, camera);
   }
-  animate();
+
+  const loop = createVisibilityLoop({
+    observeEl: canvas,
+    canvas,
+    onFrame: renderFrame,
+    prefersReducedMotion,
+    minFrameMs: isCompactMobile ? 55 : 32,
+  });
+
+  window.addEventListener(
+    'resize',
+    () => {
+      renderer.setPixelRatio(getCappedDpr(isCompactMobile ? 1 : 1.5));
+      camera.aspect = window.innerWidth / Math.max(1, window.innerHeight);
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight, false);
+      if (prefersReducedMotion) loop.trigger();
+    },
+    { passive: true }
+  );
 
   return {
     setScrollProgress(ratio) {
       state.scrollRatio = Math.max(0, Math.min(1, ratio));
+      if (prefersReducedMotion) loop.trigger();
     },
   };
 }
@@ -375,21 +450,25 @@ export function initDomainGyroStage(canvasId = 'domainGyroCanvas') {
     if (!wrap) return;
     const w = wrap.clientWidth || 420;
     const h = wrap.clientHeight || 420;
+    renderer.setPixelRatio(getCappedDpr(2));
     camera.aspect = w / Math.max(1, h);
     camera.updateProjectionMatrix();
     renderer.setSize(w, h, false);
+    if (prefersReducedMotion) loop?.trigger();
   }
   window.addEventListener('resize', handleResize, { passive: true });
 
-  const clock = new THREE.Clock();
-  function animate() {
-    requestAnimationFrame(animate);
-    const t = clock.getElapsedTime();
+  function renderFrame(t) {
     const isAttacker = persp === 'attacker';
 
     targetColor.setHex(isAttacker ? 0xe25d49 : DOMAIN_COLORS[domainIdx] ?? DOMAIN_COLORS[0]);
-    shieldCore.material.color.lerp(targetColor, 0.08);
-    shieldCore.material.opacity += ((isAttacker ? 0.24 : 0.46) - shieldCore.material.opacity) * 0.08;
+    if (prefersReducedMotion) {
+      shieldCore.material.color.copy(targetColor);
+      shieldCore.material.opacity = isAttacker ? 0.24 : 0.46;
+    } else {
+      shieldCore.material.color.lerp(targetColor, 0.08);
+      shieldCore.material.opacity += ((isAttacker ? 0.24 : 0.46) - shieldCore.material.opacity) * 0.08;
+    }
 
     const targetRootRotY = scrollProgress * Math.PI * 1.45 + domainIdx * 0.52;
     const targetRootRotX = Math.sin(domainIdx * 1.1) * 0.28 + 0.16;
@@ -400,31 +479,41 @@ export function initDomainGyroStage(canvasId = 'domainGyroCanvas') {
       shieldCore.rotation.y -= 0.008;
       innerLattice.rotation.x += 0.012;
       innerLattice.rotation.y -= 0.009;
+    } else {
+      root.rotation.y = targetRootRotY;
+      root.rotation.x = targetRootRotX;
     }
 
     rings.forEach((ring, idx) => {
       const active = idx === domainIdx;
       const desiredOp = active ? 0.88 : 0.16;
-      ring.material.opacity += (desiredOp - ring.material.opacity) * 0.09;
+      ring.material.opacity = prefersReducedMotion ? desiredOp : ring.material.opacity + (desiredOp - ring.material.opacity) * 0.09;
       if (!prefersReducedMotion) {
         ring.rotation.z += active ? (isAttacker ? 0.019 : 0.01) : 0.0025;
       }
-      const nodeScale = active ? 1.45 + Math.sin(t * 4.5) * 0.18 : 0.72;
+      const nodeScale = active ? (prefersReducedMotion ? 1.45 : 1.45 + Math.sin(t * 4.5) * 0.18) : 0.72;
       domainNodes[idx].scale.setScalar(nodeScale);
 
       const lineOp = isAttacker && active ? 0.82 : isAttacker ? 0.22 : 0.0;
-      attackLines[idx].material.opacity += (lineOp - attackLines[idx].material.opacity) * 0.12;
+      attackLines[idx].material.opacity = prefersReducedMotion ? lineOp : attackLines[idx].material.opacity + (lineOp - attackLines[idx].material.opacity) * 0.12;
     });
 
     renderer.render(scene, camera);
   }
-  animate();
+
+  const loop = createVisibilityLoop({
+    observeEl: wrap || canvas,
+    canvas,
+    onFrame: renderFrame,
+    prefersReducedMotion,
+  });
 
   return {
     setState({ idx, progress, perspective }) {
       if (typeof idx === 'number') domainIdx = idx;
       if (typeof progress === 'number') scrollProgress = progress;
       if (perspective) persp = perspective;
+      if (prefersReducedMotion) loop.trigger();
     },
   };
 }
@@ -593,6 +682,7 @@ export function initArsenalSphereStage({
     velX = dy * 0.0045;
     rotY += velY;
     rotX = Math.max(-0.95, Math.min(0.95, rotX + velX));
+    if (prefersReducedMotion) loop?.trigger();
   }, { passive: true });
   window.addEventListener('pointerup', () => {
     dragging = false;
@@ -602,15 +692,15 @@ export function initArsenalSphereStage({
     if (!wrap) return;
     const w = wrap.clientWidth || 380;
     const h = wrap.clientHeight || 380;
+    renderer.setPixelRatio(getCappedDpr(2));
     camera.aspect = w / Math.max(1, h);
     camera.updateProjectionMatrix();
     renderer.setSize(w, h, false);
+    if (prefersReducedMotion) loop?.trigger();
   }
   window.addEventListener('resize', resize, { passive: true });
 
-  function animate() {
-    requestAnimationFrame(animate);
-
+  function renderFrame() {
     if (!dragging && !isPausedHover && !prefersReducedMotion) {
       rotY += velY;
       rotX += velX;
@@ -620,7 +710,7 @@ export function initArsenalSphereStage({
     }
 
     root.rotation.set(rotX, rotY, 0);
-    coreWire.rotation.y -= 0.004;
+    if (!prefersReducedMotion) coreWire.rotation.y -= 0.004;
     root.updateMatrixWorld();
 
     const w = wrap?.clientWidth || 380;
@@ -629,7 +719,7 @@ export function initArsenalSphereStage({
     entries.forEach((entry) => {
       entry.world.copy(entry.pos).applyMatrix4(root.matrixWorld);
       const isSelected = entry.item.name === activeToolName;
-      const zNorm = (entry.world.z + RADIUS) / (2 * RADIUS); // 0 back .. 1 front
+      const zNorm = (entry.world.z + RADIUS) / (2 * RADIUS);
 
       const proj = entry.world.clone().project(camera);
       const sx = (proj.x * 0.5 + 0.5) * w;
@@ -651,16 +741,24 @@ export function initArsenalSphereStage({
 
     renderer.render(scene, camera);
   }
-  animate();
+
+  const loop = createVisibilityLoop({
+    observeEl: wrap || canvas,
+    canvas,
+    onFrame: renderFrame,
+    prefersReducedMotion,
+  });
 
   return {
     setFilter(matchingSet) {
       entries.forEach((entry) => {
         entry.matched = !matchingSet || matchingSet.has(entry.item.name);
       });
+      if (prefersReducedMotion) loop.trigger();
     },
     setActiveTool(toolName) {
       activeToolName = toolName || '';
+      if (prefersReducedMotion) loop.trigger();
     },
   };
 }

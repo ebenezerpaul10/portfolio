@@ -2,7 +2,6 @@ import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import {
   PROFILE,
-  ABOUT_PILLARS,
   SKILL_ORBITS,
   PROJECT_WORLDS,
   JOURNEY_MILESTONES,
@@ -91,26 +90,6 @@ function initCustomCursor() {
   );
 }
 
-function renderAboutPillars() {
-  const grid = document.getElementById('aboutPillarsGrid');
-  if (!grid) return;
-  grid.replaceChildren(
-    ...ABOUT_PILLARS.map((p) => {
-      const card = document.createElement('div');
-      card.className = 'pillar-item';
-      const code = document.createElement('span');
-      code.className = 'pillar-code';
-      code.textContent = p.code;
-      const h3 = document.createElement('h3');
-      h3.textContent = p.title;
-      const desc = document.createElement('p');
-      desc.textContent = p.description;
-      card.append(code, h3, desc);
-      return card;
-    }),
-  );
-}
-
 function renderJourneyMilestones() {
   const list = document.getElementById('journeyTimelineList');
   if (!list) return;
@@ -118,25 +97,23 @@ function renderJourneyMilestones() {
     ...JOURNEY_MILESTONES.map((m) => {
       const li = document.createElement('li');
       li.className = 'journey-card reveal-block';
+
       const top = document.createElement('div');
       top.className = 'journey-card__top';
       const step = document.createElement('span');
       step.className = 'journey-step';
-      step.textContent = `MILESTONE ${m.step}`;
-      const tag = document.createElement('span');
-      tag.className = 'journey-tag';
-      tag.textContent = m.tag;
-      top.append(step, tag);
+      step.textContent = m.step;
+      const date = document.createElement('span');
+      date.className = 'journey-tag';
+      date.textContent = m.date;
+      top.append(step, date);
 
       const h3 = document.createElement('h3');
       h3.textContent = m.title;
-      const meta = document.createElement('p');
-      meta.className = 'journey-meta';
-      meta.textContent = m.meta;
       const desc = document.createElement('p');
       desc.textContent = m.description;
 
-      li.append(top, h3, meta, desc);
+      li.append(top, h3, desc);
       return li;
     }),
   );
@@ -147,13 +124,11 @@ function setupSkillsController(stageRef) {
   const overlay = document.getElementById('skillsOrbitOverlay');
   const badge = document.getElementById('inspectorCatBadge');
   const nameEl = document.getElementById('inspectorSkillName');
-  const roleEl = document.getElementById('inspectorSkillRole');
   const filterBtns = Array.from(document.querySelectorAll('[data-orbit-filter]'));
 
   const allSkills = SKILL_ORBITS.flatMap((orbit) =>
     orbit.skills.map((s) => ({
       name: s.name,
-      role: s.role,
       categoryId: orbit.id,
       categoryLabel: orbit.label,
       colorHex: orbit.colorHex,
@@ -167,9 +142,8 @@ function setupSkillsController(stageRef) {
   function selectSkill(skill) {
     if (!skill) return;
     selectedSkill = skill.name;
-    if (badge) badge.textContent = skill.categoryLabel.toUpperCase();
+    if (badge) badge.textContent = skill.categoryLabel;
     if (nameEl) nameEl.textContent = skill.name;
-    if (roleEl) roleEl.textContent = skill.role;
     stageRef.current?.setSelectedSkill(skill.name);
 
     chipMatrix?.querySelectorAll('.skill-chip').forEach((btn) => {
@@ -184,9 +158,9 @@ function setupSkillsController(stageRef) {
   function applyFilter(catId) {
     activeFilter = catId;
     filterBtns.forEach((b) => b.classList.toggle('is-active', b.dataset.orbitFilter === catId));
-    chipMatrix?.querySelectorAll('.skill-chip').forEach((btn) => {
-      const hidden = catId !== 'all' && btn.dataset.cat !== catId;
-      btn.classList.toggle('is-dimmed', hidden);
+    chipMatrix?.querySelectorAll('.skill-group').forEach((groupEl) => {
+      const hidden = catId !== 'all' && groupEl.dataset.cat !== catId;
+      groupEl.classList.toggle('is-dimmed', hidden);
     });
     const firstMatch =
       catId === 'all' ? allSkills[0] : allSkills.find((s) => s.categoryId === catId) || allSkills[0];
@@ -195,16 +169,38 @@ function setupSkillsController(stageRef) {
 
   if (chipMatrix) {
     chipMatrix.replaceChildren(
-      ...allSkills.map((sk) => {
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.className = `skill-chip ${sk.name === selectedSkill ? 'is-selected' : ''}`;
-        btn.dataset.skill = sk.name;
-        btn.dataset.cat = sk.categoryId;
-        btn.textContent = sk.name;
-        btn.addEventListener('mouseenter', () => selectSkill(sk));
-        btn.addEventListener('click', () => selectSkill(sk));
-        return btn;
+      ...SKILL_ORBITS.map((orbit) => {
+        const groupEl = document.createElement('div');
+        groupEl.className = 'skill-group';
+        groupEl.dataset.cat = orbit.id;
+
+        const title = document.createElement('span');
+        title.className = 'skill-group__title';
+        title.textContent = orbit.label;
+
+        const row = document.createElement('div');
+        row.className = 'skill-group__row';
+
+        orbit.skills.forEach((sk) => {
+          const skillData = {
+            name: sk.name,
+            categoryId: orbit.id,
+            categoryLabel: orbit.label,
+            colorHex: orbit.colorHex,
+          };
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = `skill-chip ${sk.name === selectedSkill ? 'is-selected' : ''}`;
+          btn.dataset.skill = sk.name;
+          btn.dataset.cat = orbit.id;
+          btn.textContent = sk.name;
+          btn.addEventListener('mouseenter', () => selectSkill(skillData));
+          btn.addEventListener('click', () => selectSkill(skillData));
+          row.appendChild(btn);
+        });
+
+        groupEl.append(title, row);
+        return groupEl;
       }),
     );
   }
@@ -249,7 +245,7 @@ function setupSkillsController(stageRef) {
           item.x > 60 &&
           item.x < window.innerWidth - 60 &&
           item.y > 90 &&
-          item.y < window.innerHeight - 170;
+          item.y < window.innerHeight - 190;
         pill.style.opacity = insideView ? (dim ? '0.2' : '1') : '0';
         pill.style.pointerEvents = insideView ? 'auto' : 'none';
         if (insideView) {
@@ -267,41 +263,10 @@ function setupProjectsController(stageRef) {
 
   const tabs = Array.from(document.querySelectorAll('.world-tab'));
   const projCode = document.getElementById('projCode');
-  const projTheme = document.getElementById('projTheme');
   const projTitle = document.getElementById('projTitle');
   const projDesc = document.getElementById('projDesc');
-  const projHighlights = document.getElementById('projHighlights');
   const projStack = document.getElementById('projStack');
-  const projCliCode = document.getElementById('projCliCode');
   const projGithubLink = document.getElementById('projGithubLink');
-  const copyCliBtn = document.getElementById('copyCliBtn');
-
-  // SOC interactive events panel
-  const socList = document.getElementById('socEventsList');
-  let selectedSocIdx = 0;
-
-  function renderSocEvents() {
-    if (!socList) return;
-    socList.replaceChildren(
-      ...SOC_EVENTS.map((ev, idx) => {
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.className = `soc-event-btn ${idx === selectedSocIdx ? 'is-active' : ''}`;
-        const sev = document.createElement('span');
-        sev.className = `sev-pill sev-pill--${ev.sev}`;
-        sev.textContent = ev.sev;
-        const msg = document.createElement('span');
-        msg.textContent = idx === selectedSocIdx ? `${ev.mitre} · ${ev.verdict}` : `${ev.mitre} — ${ev.msg}`;
-        btn.append(sev, msg);
-        btn.addEventListener('click', () => {
-          selectedSocIdx = idx;
-          renderSocEvents();
-          SoundEngine.blip(720, 0.04);
-        });
-        return btn;
-      }),
-    );
-  }
 
   function renderWorld(idx) {
     activeIdx = idx;
@@ -316,21 +281,9 @@ function setupProjectsController(stageRef) {
     });
 
     if (projCode) projCode.textContent = w.code;
-    if (projTheme) projTheme.textContent = w.theme;
     if (projTitle) projTitle.textContent = w.title;
     if (projDesc) projDesc.textContent = w.description;
-    if (projCliCode) projCliCode.textContent = w.command;
     if (projGithubLink) projGithubLink.href = w.githubUrl;
-
-    if (projHighlights) {
-      projHighlights.replaceChildren(
-        ...w.highlights.map((item) => {
-          const li = document.createElement('li');
-          li.textContent = item;
-          return li;
-        }),
-      );
-    }
 
     if (projStack) {
       projStack.replaceChildren(
@@ -391,22 +344,7 @@ function setupProjectsController(stageRef) {
     stageRef.current?.resetProjectOrbit();
   });
 
-  if (copyCliBtn) {
-    copyCliBtn.addEventListener('click', async () => {
-      const text = projCliCode?.textContent || '';
-      try {
-        await navigator.clipboard.writeText(text);
-        copyCliBtn.textContent = 'COPIED';
-        setTimeout(() => {
-          copyCliBtn.textContent = 'COPY CMD';
-        }, 1500);
-      } catch {
-        copyCliBtn.textContent = 'READY';
-      }
-    });
-  }
-
-  // Architecture modal controller
+  // Minimal Project Overview Modal
   const modal = document.getElementById('projectModal');
   const openModalBtn = document.getElementById('projOpenModalBtn');
   const closeModalBtn = document.getElementById('closeModalBtn');
@@ -417,15 +355,15 @@ function setupProjectsController(stageRef) {
     const w = PROJECT_WORLDS[activeIdx] || PROJECT_WORLDS[0];
     document.getElementById('modalCode').textContent = w.code;
     document.getElementById('modalTitle').textContent = w.title;
-    document.getElementById('modalTheme').textContent = w.theme;
     document.getElementById('modalDesc').textContent = w.description;
-    document.getElementById('modalCli').textContent = w.command;
+    document.getElementById('modalOverview').textContent = w.detailOverview;
     document.getElementById('modalGithub').href = w.githubUrl;
-    document.getElementById('modalHighlights').replaceChildren(
-      ...w.highlights.map((h) => {
-        const li = document.createElement('li');
-        li.textContent = h;
-        return li;
+    document.getElementById('modalStack').replaceChildren(
+      ...w.stack.map((tech) => {
+        const span = document.createElement('span');
+        span.className = 'stack-tag';
+        span.textContent = tech;
+        return span;
       }),
     );
     modal.classList.add('is-open');
@@ -446,7 +384,6 @@ function setupProjectsController(stageRef) {
   });
 
   renderWorld(0);
-  renderSocEvents();
 
   return { closeModal, renderWorld };
 }
@@ -474,8 +411,8 @@ function setupTerminalDrawer({ onSelectProjectWorld, onScrollTo }) {
 
   function printBanner() {
     if (!output || output.children.length > 0) return;
-    appendLine('CYBERVERSE SECURITY SHELL v2.6 // Ebenezer Paul G', 'term-line--ok');
-    appendLine("Type 'help' to list defensive reconnaissance & portfolio commands.", '');
+    appendLine('Ebenezer Paul · Interactive Shell', 'term-line--ok');
+    appendLine("Type 'help' for commands.", '');
   }
 
   function openTerminal() {
@@ -501,7 +438,6 @@ function setupTerminalDrawer({ onSelectProjectWorld, onScrollTo }) {
     'threathunt',
     'triage',
     'contact',
-    'nmap',
     'clear',
     'exit',
   ];
@@ -513,11 +449,11 @@ function setupTerminalDrawer({ onSelectProjectWorld, onScrollTo }) {
 
     switch (cmd) {
       case 'help':
-        appendLine('Available commands: whoami, skills, projects, packetpulse, syshardener, cipherlock, threathunt, triage, contact, nmap, clear, exit');
+        appendLine('Commands: whoami, skills, projects, packetpulse, syshardener, cipherlock, threathunt, triage, contact, clear, exit');
         break;
       case 'whoami':
-        appendLine(`${PROFILE.fullName} (@${PROFILE.handle}) · ${PROFILE.institution}`, 'term-line--ok');
-        appendLine(`${PROFILE.heroTagline} (${PROFILE.osSetup})`);
+        appendLine(`${PROFILE.fullName} · ${PROFILE.institution}`, 'term-line--ok');
+        appendLine(PROFILE.heroIntro);
         break;
       case 'skills':
         SKILL_ORBITS.forEach((o) => {
@@ -525,7 +461,7 @@ function setupTerminalDrawer({ onSelectProjectWorld, onScrollTo }) {
         });
         break;
       case 'projects':
-        PROJECT_WORLDS.forEach((w) => appendLine(`${w.code} · ${w.title} — ${w.theme}`));
+        PROJECT_WORLDS.forEach((w) => appendLine(`${w.code} · ${w.title} — ${w.description}`));
         break;
       case 'packetpulse':
       case 'syshardener':
@@ -535,22 +471,16 @@ function setupTerminalDrawer({ onSelectProjectWorld, onScrollTo }) {
         if (idx >= 0) {
           onSelectProjectWorld(idx);
           onScrollTo('#projects');
-          appendLine(`Focusing 3D viewport on ${PROJECT_WORLDS[idx].title}...`, 'term-line--ok');
+          appendLine(`Focusing 3D scene on ${PROJECT_WORLDS[idx].title}...`, 'term-line--ok');
           closeTerminal();
         }
         break;
       }
       case 'triage':
-        SOC_EVENTS.forEach((ev) => appendLine(`[${ev.sev}] ${ev.mitre} (${ev.source}) -> ${ev.verdict}`, 'term-line--warn'));
-        break;
-      case 'nmap':
-        appendLine('PORT    STATE  SERVICE     MODULE', 'term-line--ok');
-        appendLine('22/tcp  hard   ssh         SysHardener CIS Key-Only');
-        appendLine('443/tcp mon    https       PacketPulse TLS Inspector');
-        appendLine('514/udp mon    syslog-ng   ThreatHunt SOC Correlator');
+        SOC_EVENTS.forEach((ev) => appendLine(`[${ev.sev}] ${ev.mitre} (${ev.source}) — ${ev.msg}`, 'term-line--warn'));
         break;
       case 'contact':
-        appendLine(`Email: ${PROFILE.email} | Phone/WhatsApp: ${PROFILE.phone}`, 'term-line--ok');
+        appendLine(`Email: ${PROFILE.email} | WhatsApp: ${PROFILE.phone}`, 'term-line--ok');
         appendLine(`GitHub: ${PROFILE.github} | LinkedIn: ${PROFILE.linkedin}`);
         break;
       case 'clear':
@@ -616,7 +546,6 @@ function setupTerminalDrawer({ onSelectProjectWorld, onScrollTo }) {
 function bootstrap() {
   runBootLoader();
   initCustomCursor();
-  renderAboutPillars();
   renderJourneyMilestones();
 
   const stageRef = { current: null };
@@ -637,7 +566,6 @@ function bootstrap() {
     },
   });
 
-  // Navigation, Mobile Drawer, Sound & Copy Helpers
   const progressBar = document.getElementById('scrollProgressBar');
   const backToTopBtn = document.getElementById('backToTopBtn');
   const navLinks = Array.from(document.querySelectorAll('.nav-link'));
@@ -692,10 +620,10 @@ function bootstrap() {
   copyEmailBtn?.addEventListener('click', async () => {
     try {
       await navigator.clipboard.writeText(PROFILE.email);
-      copyEmailBtn.textContent = 'Email Copied!';
+      copyEmailBtn.textContent = 'Copied';
       setTimeout(() => {
         copyEmailBtn.textContent = 'Copy Email';
-      }, 1600);
+      }, 1500);
     } catch {
       copyEmailBtn.textContent = PROFILE.email;
     }
@@ -714,7 +642,6 @@ function bootstrap() {
     }
   });
 
-  // Synchronize scroll progress -> 3D camera + active nav indicator + progress bar
   function syncScrollState() {
     const maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
     scrollRatio = Math.max(0, Math.min(1, window.scrollY / maxScroll));
@@ -739,7 +666,6 @@ function bootstrap() {
   window.addEventListener('scroll', syncScrollState, { passive: true });
   syncScrollState();
 
-  // Progressive GSAP ScrollTrigger card reveals (when motion is allowed)
   if (!REDUCED_MOTION) {
     try {
       gsap.from('.hero-reveal', {

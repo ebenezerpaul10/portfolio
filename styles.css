@@ -560,10 +560,9 @@ html.is-webgl-fallback .cyberverse-stage {
   align-items: center;
   gap: 8px;
   font-family: var(--font-mono);
-  font-size: 0.74rem;
-  letter-spacing: 0.14em;
+  font-size: 0.78rem;
+  letter-spacing: 0.06em;
   color: var(--cyan);
-  text-transform: uppercase;
 }
 
 .status-beacon {
@@ -1009,23 +1008,47 @@ html.is-webgl-fallback .cyberverse-stage {
 }
 
 .skills-chip-matrix {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  padding: 18px;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  padding: 20px;
   border-radius: var(--radius-lg);
   background: rgba(6, 13, 31, 0.68);
   backdrop-filter: blur(14px);
   border: 1px solid var(--border-subtle);
 }
 
+.skill-group {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  transition: opacity 0.2s ease;
+}
+
+.skill-group.is-dimmed {
+  opacity: 0.28;
+}
+
+.skill-group__title {
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  color: var(--cyan);
+  letter-spacing: 0.03em;
+}
+
+.skill-group__row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
 .skill-chip {
-  padding: 8px 13px;
+  padding: 7px 12px;
   border-radius: 999px;
   border: 1px solid rgba(148, 163, 184, 0.25);
   background: rgba(255, 255, 255, 0.04);
   font-family: var(--font-mono);
-  font-size: 0.78rem;
+  font-size: 0.76rem;
   color: var(--text-primary);
   cursor: pointer;
   transition: transform 0.16s ease, border-color 0.16s ease, background-color 0.16s ease;
@@ -1046,10 +1069,6 @@ html.is-webgl-fallback .cyberverse-stage {
 .skill-chip[data-cat='development'].is-selected {
   border-color: var(--violet);
   background: rgba(139, 92, 246, 0.22);
-}
-
-.skill-chip.is-dimmed {
-  opacity: 0.3;
 }
 
 /* =========================================================
@@ -1154,10 +1173,22 @@ html.is-webgl-fallback .cyberverse-stage {
 }
 
 .project-hud-deck {
-  padding: 24px 26px;
+  padding: 22px 26px;
   display: grid;
   grid-template-columns: 1.2fr 1fr;
   gap: 24px;
+}
+
+.project-hud-deck--minimal {
+  grid-template-columns: 1.15fr 0.85fr;
+  align-items: center;
+}
+
+.project-hud-deck__meta {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 14px;
 }
 
 .project-meta-row {
@@ -1177,22 +1208,16 @@ html.is-webgl-fallback .cyberverse-stage {
   font-size: 0.72rem;
 }
 
-.proj-theme {
-  font-family: var(--font-mono);
-  font-size: 0.76rem;
-  color: var(--text-muted);
-}
-
 .proj-title {
-  margin: 0 0 8px;
+  margin: 0;
   font-family: var(--font-display);
-  font-size: 1.65rem;
+  font-size: 1.55rem;
 }
 
 .proj-desc {
-  margin: 0 0 14px;
+  margin: 0;
   color: var(--text-secondary);
-  font-size: 0.94rem;
+  font-size: 0.98rem;
 }
 
 .proj-highlights {
@@ -1421,16 +1446,16 @@ html.is-webgl-fallback .cyberverse-stage {
 }
 
 .portal-panel {
-  width: min(940px, 100%);
-  padding: 38px 36px;
+  width: min(780px, 100%);
+  padding: 40px 36px;
   text-align: center;
   background: rgba(6, 13, 31, 0.54);
 }
 
 .portal-closing-statement {
-  margin: 12px auto 14px;
+  margin: 10px auto 12px;
   font-family: var(--font-display);
-  font-size: clamp(1.55rem, 3.2vw, 2.35rem);
+  font-size: clamp(1.9rem, 3.6vw, 2.75rem);
   font-weight: 700;
   letter-spacing: -0.02em;
   background: linear-gradient(90deg, #ffffff, #00f0ff, #a78bfa);
@@ -1439,60 +1464,11 @@ html.is-webgl-fallback .cyberverse-stage {
   color: transparent;
 }
 
-.portal-availability {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  margin: 0 0 26px;
-  padding: 7px 14px;
-  border-radius: 999px;
-  background: rgba(0, 240, 255, 0.08);
-  border: 1px solid rgba(0, 240, 255, 0.24);
-  font-size: 0.88rem;
-  color: var(--text-primary);
-}
-
-.contact-channels-grid {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 14px;
-  margin-bottom: 24px;
-  text-align: left;
-}
-
-.channel-card {
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-  padding: 16px 18px;
-  border-radius: var(--radius-md);
-  background: rgba(255, 255, 255, 0.04);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  transition: transform 0.2s ease, border-color 0.2s ease, background-color 0.2s ease;
-}
-
-.channel-card:hover {
-  transform: translateY(-2px);
-  border-color: var(--cyan);
-  background: rgba(0, 240, 255, 0.09);
-}
-
-.channel-card__label {
-  font-family: var(--font-mono);
-  font-size: 0.68rem;
-  color: var(--text-muted);
-}
-
-.channel-card__value {
-  font-family: var(--font-display);
-  font-size: 0.96rem;
-  word-break: break-word;
-}
-
-.channel-card__action {
-  font-family: var(--font-mono);
-  font-size: 0.74rem;
-  color: var(--cyan);
+.portal-subtitle {
+  margin: 0 auto 28px;
+  max-width: 48ch;
+  color: var(--text-secondary);
+  font-size: 1rem;
 }
 
 .portal-primary-buttons {
@@ -1500,14 +1476,15 @@ html.is-webgl-fallback .cyberverse-stage {
   flex-wrap: wrap;
   justify-content: center;
   gap: 10px;
-  margin-bottom: 20px;
+  margin-bottom: 22px;
 }
 
 .portal-social-strip {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   justify-content: center;
-  gap: 20px;
+  gap: 18px;
   padding-top: 16px;
   border-top: 1px solid rgba(255, 255, 255, 0.08);
   font-family: var(--font-mono);
@@ -1517,6 +1494,22 @@ html.is-webgl-fallback .cyberverse-stage {
 
 .portal-social-strip a:hover {
   color: var(--cyan);
+}
+
+.inline-copy-btn {
+  border: 1px solid rgba(0, 240, 255, 0.25);
+  background: rgba(0, 240, 255, 0.06);
+  color: var(--cyan);
+  padding: 3px 10px;
+  border-radius: 6px;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  cursor: pointer;
+}
+
+.inline-copy-btn:hover {
+  border-color: var(--cyan);
+  background: rgba(0, 240, 255, 0.16);
 }
 
 /* =========================================================
@@ -1749,12 +1742,17 @@ html.is-webgl-fallback .cyberverse-stage {
     grid-template-columns: 1fr;
   }
 
-  .project-hud-deck {
+  .skills-chip-matrix {
     grid-template-columns: 1fr;
   }
 
-  .contact-channels-grid {
+  .project-hud-deck,
+  .project-hud-deck--minimal {
     grid-template-columns: 1fr;
+  }
+
+  .project-hud-deck__meta {
+    align-items: flex-start;
   }
 }
 

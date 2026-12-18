@@ -267,19 +267,11 @@ function setupProjectsController(stageRef) {
   const projDesc = document.getElementById('projDesc');
   const projStack = document.getElementById('projStack');
   const projGithubLink = document.getElementById('projGithubLink');
+  const hudDeck = document.getElementById('projectHudDeck');
+  let hasRendered = false;
+  let switchTimer = 0;
 
-  function renderWorld(idx) {
-    activeIdx = idx;
-    const w = PROJECT_WORLDS[idx] || PROJECT_WORLDS[0];
-    stageRef.current?.setActiveProjectWorld(idx);
-    zoomed = false;
-
-    tabs.forEach((t) => {
-      const match = Number(t.dataset.worldIdx) === idx;
-      t.classList.toggle('is-active', match);
-      t.setAttribute('aria-selected', String(match));
-    });
-
+  function applyWorldContent(w) {
     if (projCode) projCode.textContent = w.code;
     if (projTitle) projTitle.textContent = w.title;
     if (projDesc) projDesc.textContent = w.description;
@@ -295,6 +287,32 @@ function setupProjectsController(stageRef) {
         }),
       );
     }
+  }
+
+  function renderWorld(idx) {
+    activeIdx = idx;
+    const w = PROJECT_WORLDS[idx] || PROJECT_WORLDS[0];
+    stageRef.current?.setActiveProjectWorld(idx);
+    zoomed = false;
+
+    tabs.forEach((t) => {
+      const match = Number(t.dataset.worldIdx) === idx;
+      t.classList.toggle('is-active', match);
+      t.setAttribute('aria-selected', String(match));
+    });
+
+    if (!hasRendered || REDUCED_MOTION || !hudDeck) {
+      hasRendered = true;
+      applyWorldContent(w);
+      return;
+    }
+
+    clearTimeout(switchTimer);
+    hudDeck.classList.add('is-switching');
+    switchTimer = setTimeout(() => {
+      applyWorldContent(w);
+      hudDeck.classList.remove('is-switching');
+    }, 150);
   }
 
   tabs.forEach((tab) => {
@@ -642,8 +660,15 @@ function bootstrap() {
     }
   });
 
+  const spatialShells = sections
+    .map((sec) => ({ sec, shell: sec.querySelector('.section-shell') }))
+    .filter((entry) => Boolean(entry.shell));
+
+  spatialShells.forEach(({ shell }) => shell.classList.add('spatial-parallax'));
+
   function syncScrollState() {
-    const maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+    const vh = Math.max(window.innerHeight, 1);
+    const maxScroll = Math.max(1, document.documentElement.scrollHeight - vh);
     scrollRatio = Math.max(0, Math.min(1, window.scrollY / maxScroll));
     stageRef.current?.setScrollProgress(scrollRatio);
 
@@ -652,7 +677,19 @@ function bootstrap() {
     }
     backToTopBtn?.classList.toggle('is-visible', window.scrollY > 420);
 
-    const midY = window.scrollY + window.innerHeight * 0.42;
+    const viewCenter = window.scrollY + vh * 0.5;
+    if (!REDUCED_MOTION) {
+      for (const { sec, shell } of spatialShells) {
+        const secCenter = sec.offsetTop + sec.offsetHeight * 0.5;
+        const norm = Math.max(-1, Math.min(1, (secCenter - viewCenter) / vh));
+        const shiftY = (norm * -18).toFixed(1);
+        const focusOpacity = Math.max(0.28, Math.min(1, 1 - Math.max(0, Math.abs(norm) - 0.68) * 1.4));
+        shell.style.setProperty('--sec-y', `${shiftY}px`);
+        shell.style.setProperty('--sec-opacity', focusOpacity.toFixed(3));
+      }
+    }
+
+    const midY = window.scrollY + vh * 0.42;
     let currentId = 'hero';
     for (const sec of sections) {
       if (sec.offsetTop <= midY) {
@@ -668,18 +705,21 @@ function bootstrap() {
 
   if (!REDUCED_MOTION) {
     try {
-      gsap.from('.hero-reveal', {
-        y: 22,
-        opacity: 0,
-        duration: 0.75,
-        ease: 'power3.out',
-      });
+      const heroTl = gsap.timeline({ defaults: { ease: 'power3.out' } });
+      heroTl
+        .from('.hero-identity-name', { y: 14, opacity: 0, filter: 'blur(4px)', duration: 0.55 })
+        .from('.hero-headline', { y: 20, opacity: 0, filter: 'blur(6px)', duration: 0.7 }, '-=0.35')
+        .from('.hero-tagline, .hero-intro', { y: 14, opacity: 0, stagger: 0.1, duration: 0.55 }, '-=0.35')
+        .from('.hero-ctas', { y: 12, opacity: 0, duration: 0.5 }, '-=0.25');
+
       document.querySelectorAll('.reveal-block').forEach((el) => {
         gsap.from(el, {
-          y: 26,
+          y: 22,
           opacity: 0,
-          duration: 0.65,
+          filter: 'blur(4px)',
+          duration: 0.72,
           ease: 'power2.out',
+          clearProps: 'filter',
           scrollTrigger: {
             trigger: el,
             start: 'top 86%',

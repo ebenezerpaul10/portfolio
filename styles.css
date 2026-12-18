@@ -533,26 +533,14 @@ html.is-webgl-fallback .cyberverse-stage {
 }
 
 .panel-corner {
-  position: absolute;
-  width: 14px;
-  height: 14px;
-  pointer-events: none;
+  display: none;
 }
 
-.panel-corner--tl {
-  top: -1px;
-  left: -1px;
-  border-top: 2px solid var(--cyan);
-  border-left: 2px solid var(--cyan);
-  border-top-left-radius: 6px;
-}
-
-.panel-corner--br {
-  bottom: -1px;
-  right: -1px;
-  border-bottom: 2px solid var(--violet);
-  border-right: 2px solid var(--violet);
-  border-bottom-right-radius: 6px;
+.spatial-parallax {
+  transform: translate3d(0, var(--sec-y, 0px), 0);
+  opacity: var(--sec-opacity, 1);
+  transition: opacity 0.28s ease-out;
+  will-change: transform, opacity;
 }
 
 .hud-kicker {
@@ -628,31 +616,31 @@ html.is-webgl-fallback .cyberverse-stage {
 }
 
 .hero-card {
-  max-width: 630px;
-  padding: 34px 36px;
-  border-radius: var(--radius-lg);
-  background: linear-gradient(135deg, rgba(6, 13, 31, 0.78), rgba(6, 13, 31, 0.45));
-  backdrop-filter: blur(16px);
-  border: 1px solid rgba(0, 240, 255, 0.2);
+  max-width: 580px;
+  padding: 18px 0 18px 28px;
+  border-left: 1px solid rgba(0, 240, 255, 0.36);
+  background: radial-gradient(ellipse at 25% 50%, rgba(3, 5, 10, 0.62) 0%, transparent 78%);
+  text-shadow: 0 2px 24px rgba(3, 5, 10, 0.92);
 }
 
 .hero-identity-name {
-  margin: 14px 0 6px;
+  margin: 0 0 10px;
   font-family: var(--font-mono);
-  font-size: 0.96rem;
-  font-weight: 600;
-  letter-spacing: 0.24em;
-  color: #e2f5ff;
+  font-size: 0.88rem;
+  font-weight: 500;
+  letter-spacing: 0.28em;
+  color: var(--cyan);
 }
 
 .hero-headline {
-  margin: 0 0 14px;
+  margin: 0 0 16px;
   font-family: var(--font-display);
-  font-size: clamp(2.35rem, 5vw, 4.15rem);
-  line-height: 1.04;
+  font-size: clamp(2.55rem, 5.2vw, 4.35rem);
+  line-height: 1.03;
   letter-spacing: -0.03em;
   display: flex;
   flex-direction: column;
+  text-shadow: 0 4px 32px rgba(3, 5, 10, 0.95);
 }
 
 .accent-gradient {
@@ -660,28 +648,29 @@ html.is-webgl-fallback .cyberverse-stage {
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
+  filter: drop-shadow(0 0 18px rgba(0, 240, 255, 0.22));
 }
 
 .hero-tagline {
-  margin: 0 0 14px;
+  margin: 0 0 12px;
   font-family: var(--font-display);
-  font-size: clamp(1.05rem, 2vw, 1.28rem);
+  font-size: clamp(1.08rem, 2vw, 1.32rem);
   font-weight: 500;
-  color: #d7ecff;
+  color: #e2f5ff;
 }
 
 .hero-intro {
-  margin: 0 0 24px;
+  margin: 0 0 28px;
   color: var(--text-secondary);
-  font-size: 1rem;
-  max-width: 56ch;
+  font-size: 1.02rem;
+  max-width: 46ch;
 }
 
 .hero-ctas {
   display: flex;
   flex-wrap: wrap;
   gap: 12px;
-  margin-bottom: 22px;
+  margin-bottom: 8px;
 }
 
 .hero-telemetry-strip {
@@ -793,7 +782,15 @@ html.is-webgl-fallback .cyberverse-stage {
 }
 
 .about-panel {
-  padding: 32px;
+  padding: 20px 0 20px 28px;
+  border-radius: 0;
+  border: none;
+  border-left: 1px solid rgba(0, 240, 255, 0.34);
+  background: radial-gradient(ellipse at 35% 50%, rgba(3, 5, 10, 0.58) 0%, transparent 82%);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  box-shadow: none;
+  text-shadow: 0 2px 22px rgba(3, 5, 10, 0.9);
 }
 
 .about-panel__header {
@@ -807,11 +804,12 @@ html.is-webgl-fallback .cyberverse-stage {
   position: relative;
   margin: 0;
   flex-shrink: 0;
-  width: 96px;
-  height: 96px;
+  width: 92px;
+  height: 92px;
   border-radius: 50%;
-  padding: 4px;
+  padding: 3px;
   background: linear-gradient(135deg, var(--cyan), var(--violet));
+  box-shadow: 0 0 28px rgba(0, 240, 255, 0.25);
 }
 
 .holo-portrait img {
@@ -826,7 +824,7 @@ html.is-webgl-fallback .cyberverse-stage {
 .about-panel__title-block h2 {
   margin: 4px 0;
   font-family: var(--font-display);
-  font-size: 1.85rem;
+  font-size: clamp(1.9rem, 3vw, 2.35rem);
 }
 
 .about-meta {
@@ -837,7 +835,14 @@ html.is-webgl-fallback .cyberverse-stage {
 }
 
 .about-bio {
-  margin: 0 0 22px;
+  margin: 0 0 14px;
+  max-width: 48ch;
+  color: #dbe8f8;
+  font-size: 1.04rem;
+}
+
+.about-bio--secondary {
+  margin-bottom: 26px;
   color: var(--text-secondary);
 }
 
@@ -956,31 +961,28 @@ html.is-webgl-fallback .cyberverse-stage {
 }
 
 .skill-inspector {
-  padding: 22px;
+  padding: 18px 0 18px 20px;
+  border-radius: 0;
+  border: none;
+  border-left: 1px solid rgba(0, 240, 255, 0.3);
+  background: radial-gradient(ellipse at 20% 50%, rgba(3, 5, 10, 0.56) 0%, transparent 80%);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  box-shadow: none;
 }
 
 .inspector-badge {
   display: inline-block;
-  padding: 4px 10px;
-  border-radius: 999px;
   font-family: var(--font-mono);
-  font-size: 0.68rem;
-  letter-spacing: 0.1em;
-  background: rgba(0, 240, 255, 0.12);
-  border: 1px solid rgba(0, 240, 255, 0.35);
+  font-size: 0.72rem;
+  letter-spacing: 0.08em;
   color: var(--cyan);
 }
 
 .skill-inspector h3 {
-  margin: 12px 0 6px;
+  margin: 6px 0 12px;
   font-family: var(--font-display);
-  font-size: 1.5rem;
-}
-
-.skill-inspector p {
-  margin: 0 0 16px;
-  color: var(--text-secondary);
-  font-size: 0.92rem;
+  font-size: 1.55rem;
 }
 
 .orbit-legend {
@@ -1010,12 +1012,14 @@ html.is-webgl-fallback .cyberverse-stage {
 .skills-chip-matrix {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 16px;
-  padding: 20px;
-  border-radius: var(--radius-lg);
-  background: rgba(6, 13, 31, 0.68);
-  backdrop-filter: blur(14px);
-  border: 1px solid var(--border-subtle);
+  gap: 18px;
+  padding: 18px 4px 8px;
+  border-radius: 0;
+  background: linear-gradient(180deg, rgba(3, 5, 10, 0.18), rgba(3, 5, 10, 0.68));
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  border: none;
+  border-top: 1px solid rgba(0, 240, 255, 0.22);
 }
 
 .skill-group {
@@ -1134,14 +1138,12 @@ html.is-webgl-fallback .cyberverse-stage {
 
 .project-3d-viewport {
   position: relative;
-  min-height: 290px;
-  border-radius: var(--radius-lg);
-  border: 1px dashed rgba(0, 240, 255, 0.18);
+  min-height: 260px;
   cursor: grab;
   display: flex;
   align-items: flex-end;
   justify-content: flex-end;
-  padding: 12px;
+  padding: 12px 0;
 }
 
 .project-3d-viewport:active {
@@ -1151,10 +1153,10 @@ html.is-webgl-fallback .cyberverse-stage {
 .viewport-controls {
   display: inline-flex;
   gap: 6px;
-  padding: 5px;
+  padding: 4px;
   border-radius: 10px;
-  background: rgba(3, 5, 10, 0.76);
-  border: 1px solid var(--border-subtle);
+  background: rgba(3, 5, 10, 0.65);
+  border: 1px solid rgba(0, 240, 255, 0.16);
 }
 
 .vp-btn {
@@ -1173,10 +1175,24 @@ html.is-webgl-fallback .cyberverse-stage {
 }
 
 .project-hud-deck {
-  padding: 22px 26px;
+  padding: 20px 0 6px;
   display: grid;
   grid-template-columns: 1.2fr 1fr;
   gap: 24px;
+  border-radius: 0;
+  border: none;
+  border-top: 1px solid rgba(0, 240, 255, 0.26);
+  background: linear-gradient(180deg, rgba(3, 5, 10, 0.22) 0%, rgba(3, 5, 10, 0.72) 100%);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  box-shadow: none;
+  transition: opacity 0.22s ease, transform 0.22s ease, filter 0.22s ease;
+}
+
+.project-hud-deck.is-switching {
+  opacity: 0;
+  transform: translate3d(0, 8px, 0);
+  filter: blur(5px);
 }
 
 .project-hud-deck--minimal {
@@ -1200,24 +1216,23 @@ html.is-webgl-fallback .cyberverse-stage {
 }
 
 .proj-code {
-  padding: 3px 9px;
-  border-radius: 6px;
-  background: rgba(0, 240, 255, 0.15);
-  color: var(--cyan);
   font-family: var(--font-mono);
-  font-size: 0.72rem;
+  font-size: 0.78rem;
+  color: var(--cyan);
 }
 
 .proj-title {
   margin: 0;
   font-family: var(--font-display);
-  font-size: 1.55rem;
+  font-size: clamp(1.45rem, 2.5vw, 1.85rem);
+  text-shadow: 0 2px 18px rgba(3, 5, 10, 0.9);
 }
 
 .proj-desc {
   margin: 0;
   color: var(--text-secondary);
-  font-size: 0.98rem;
+  font-size: 1rem;
+  max-width: 52ch;
 }
 
 .proj-highlights {
@@ -1380,27 +1395,42 @@ html.is-webgl-fallback .cyberverse-stage {
   list-style: none;
   padding: 0;
   margin: 0;
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 26px;
 }
 
 .journey-card {
   position: relative;
-  padding: 22px 24px;
-  border-radius: var(--radius-lg);
-  background: var(--bg-glass);
-  backdrop-filter: blur(16px);
-  border: 1px solid rgba(59, 130, 246, 0.28);
+  width: min(460px, 100%);
+  align-self: flex-start;
+  padding: 12px 0 12px 22px;
+  border-left: 1px solid rgba(0, 240, 255, 0.36);
+  background: radial-gradient(ellipse at 25% 50%, rgba(3, 5, 10, 0.56) 0%, transparent 82%);
+  text-shadow: 0 2px 20px rgba(3, 5, 10, 0.92);
+}
+
+.journey-card:nth-child(even) {
+  align-self: flex-end;
+  text-align: right;
+  padding: 12px 22px 12px 0;
+  border-left: none;
+  border-right: 1px solid rgba(139, 92, 246, 0.42);
+  background: radial-gradient(ellipse at 75% 50%, rgba(3, 5, 10, 0.56) 0%, transparent 82%);
 }
 
 .journey-card__top {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 8px;
+  gap: 14px;
+  margin-bottom: 6px;
   font-family: var(--font-mono);
-  font-size: 0.72rem;
+  font-size: 0.74rem;
+}
+
+.journey-card:nth-child(even) .journey-card__top {
+  flex-direction: row-reverse;
 }
 
 .journey-step {
@@ -1408,29 +1438,19 @@ html.is-webgl-fallback .cyberverse-stage {
 }
 
 .journey-tag {
-  padding: 2px 8px;
-  border-radius: 999px;
-  background: rgba(139, 92, 246, 0.16);
-  color: #ddd6fe;
+  color: var(--text-muted);
 }
 
 .journey-card h3 {
-  margin: 0 0 4px;
+  margin: 0 0 6px;
   font-family: var(--font-display);
-  font-size: 1.15rem;
-}
-
-.journey-meta {
-  margin: 0 0 8px;
-  font-family: var(--font-mono);
-  font-size: 0.75rem;
-  color: var(--cyan);
+  font-size: 1.25rem;
 }
 
 .journey-card p:last-child {
   margin: 0;
   color: var(--text-secondary);
-  font-size: 0.9rem;
+  font-size: 0.94rem;
 }
 
 /* =========================================================
@@ -1446,29 +1466,36 @@ html.is-webgl-fallback .cyberverse-stage {
 }
 
 .portal-panel {
-  width: min(780px, 100%);
-  padding: 40px 36px;
+  width: min(760px, 100%);
+  padding: 58px 42px;
   text-align: center;
-  background: rgba(6, 13, 31, 0.54);
+  border-radius: 50%;
+  border: none;
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  background: radial-gradient(ellipse at 50% 50%, rgba(3, 5, 10, 0.88) 0%, rgba(3, 5, 10, 0.62) 48%, transparent 74%);
+  text-shadow: 0 2px 26px rgba(3, 5, 10, 0.96);
 }
 
 .portal-closing-statement {
   margin: 10px auto 12px;
   font-family: var(--font-display);
-  font-size: clamp(1.9rem, 3.6vw, 2.75rem);
+  font-size: clamp(2.1rem, 4vw, 3.1rem);
   font-weight: 700;
   letter-spacing: -0.02em;
   background: linear-gradient(90deg, #ffffff, #00f0ff, #a78bfa);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
+  filter: drop-shadow(0 0 24px rgba(0, 240, 255, 0.2));
 }
 
 .portal-subtitle {
   margin: 0 auto 28px;
-  max-width: 48ch;
+  max-width: 44ch;
   color: var(--text-secondary);
-  font-size: 1rem;
+  font-size: 1.02rem;
 }
 
 .portal-primary-buttons {
@@ -1763,8 +1790,12 @@ html.is-webgl-fallback .cyberverse-stage {
 
   .hero-card,
   .about-panel,
+  .skill-inspector {
+    padding: 16px 0 16px 18px;
+  }
+
   .portal-panel {
-    padding: 22px 18px;
+    padding: 28px 16px;
   }
 
   .about-panel__header {
@@ -1772,8 +1803,17 @@ html.is-webgl-fallback .cyberverse-stage {
     align-items: flex-start;
   }
 
-  .journey-nodes-grid {
-    grid-template-columns: 1fr;
+  .journey-card,
+  .journey-card:nth-child(even) {
+    align-self: flex-start;
+    text-align: left;
+    padding: 10px 0 10px 18px;
+    border-right: none;
+    border-left: 1px solid rgba(0, 240, 255, 0.36);
+  }
+
+  .journey-card:nth-child(even) .journey-card__top {
+    flex-direction: row;
   }
 
   .skills-orbit-overlay {

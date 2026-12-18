@@ -268,6 +268,8 @@ function setupProjectsController(stageRef) {
   }
 
   function renderWorld(idx) {
+    const prevIdx = activeIdx;
+    if (hasRendered && idx === prevIdx) return;
     activeIdx = idx;
     const w = PROJECT_WORLDS[idx] || PROJECT_WORLDS[0];
     stageRef.current?.setActiveProjectWorld(idx);
@@ -286,11 +288,13 @@ function setupProjectsController(stageRef) {
     }
 
     clearTimeout(switchTimer);
-    hudDeck.classList.add('is-switching');
+    hudDeck.classList.remove('is-switching-next', 'is-switching-prev');
+    const dirClass = idx >= prevIdx ? 'is-switching-next' : 'is-switching-prev';
+    hudDeck.classList.add(dirClass);
     switchTimer = setTimeout(() => {
       applyWorldContent(w);
-      hudDeck.classList.remove('is-switching');
-    }, 150);
+      hudDeck.classList.remove('is-switching-next', 'is-switching-prev');
+    }, 145);
   }
 
   tabs.forEach((tab) => {
@@ -643,6 +647,25 @@ function bootstrap() {
 
   spatialShells.forEach(({ shell }) => shell.classList.add('spatial-parallax'));
 
+  const pointerDepthTargets = Array.from(
+    document.querySelectorAll('.hero-card, .about-panel, .portal-panel'),
+  );
+  pointerDepthTargets.forEach((el) => el.classList.add('pointer-depth'));
+
+  const handleDepthPointer = (e) => {
+    if (e.pointerType === 'touch') return;
+    const w = Math.max(window.innerWidth, 1);
+    const h = Math.max(window.innerHeight, 1);
+    const ox = ((0.5 - e.clientX / w) * 10).toFixed(2);
+    const oy = ((0.5 - e.clientY / h) * 6).toFixed(2);
+    document.documentElement.style.setProperty('--ptr-x', `${ox}px`);
+    document.documentElement.style.setProperty('--ptr-y', `${oy}px`);
+  };
+
+  if (!REDUCED_MOTION) {
+    window.addEventListener('pointermove', handleDepthPointer, { passive: true });
+  }
+
   function syncScrollState() {
     const vh = Math.max(window.innerHeight, 1);
     const maxScroll = Math.max(1, document.documentElement.scrollHeight - vh);
@@ -659,9 +682,11 @@ function bootstrap() {
       for (const { sec, shell } of spatialShells) {
         const secCenter = sec.offsetTop + sec.offsetHeight * 0.5;
         const norm = Math.max(-1, Math.min(1, (secCenter - viewCenter) / vh));
-        const shiftY = (norm * -18).toFixed(1);
-        const focusOpacity = Math.max(0.75, Math.min(1, 1 - Math.max(0, Math.abs(norm) - 0.68) * 0.7));
+        const shiftY = (norm * -20).toFixed(1);
+        const depthScale = (1 - Math.abs(norm) * 0.024).toFixed(4);
+        const focusOpacity = Math.max(0.76, Math.min(1, 1 - Math.max(0, Math.abs(norm) - 0.65) * 0.65));
         shell.style.setProperty('--sec-y', `${shiftY}px`);
+        shell.style.setProperty('--sec-scale', depthScale);
         shell.style.setProperty('--sec-opacity', focusOpacity.toFixed(3));
       }
     }
@@ -682,41 +707,134 @@ function bootstrap() {
 
   if (!REDUCED_MOTION) {
     try {
+      // 01. Hero entrance: baseline mask wipe + tracking settle for EBENEZER PAUL
       const heroTl = gsap.timeline({ defaults: { ease: 'power3.out' } });
       heroTl
         .from('.hero-identity-name span', {
-          y: 24,
+          y: 26,
           opacity: 0,
-          filter: 'blur(6px)',
-          stagger: 0.09,
-          duration: 0.72,
-          clearProps: 'filter',
+          clipPath: 'inset(0 0 100% 0)',
+          letterSpacing: '0.02em',
+          stagger: 0.11,
+          duration: 0.82,
+          clearProps: 'clipPath,letterSpacing,transform',
         })
-        .from('.hero-headline', { y: 16, opacity: 0, duration: 0.55 }, '-=0.35')
-        .from('.hero-tagline, .hero-intro', { y: 12, opacity: 0, stagger: 0.08, duration: 0.5 }, '-=0.3')
-        .from('.hero-ctas', { y: 10, opacity: 0, duration: 0.45 }, '-=0.25');
+        .from('.hero-headline', { y: 16, opacity: 0, duration: 0.58, clearProps: 'transform' }, '-=0.44')
+        .from(
+          '.hero-tagline, .hero-intro',
+          { y: 12, opacity: 0, stagger: 0.09, duration: 0.52, clearProps: 'transform' },
+          '-=0.34',
+        )
+        .from('.hero-ctas, .scroll-cue', { y: 10, opacity: 0, stagger: 0.08, duration: 0.48, clearProps: 'transform' }, '-=0.28');
 
-      document.querySelectorAll('.reveal-block').forEach((el) => {
-        gsap.from(el, {
-          y: 22,
+      // 02. About identity sequence synced to Identity Chamber approach
+      gsap
+        .timeline({
+          defaults: { ease: 'power2.out' },
+          scrollTrigger: { trigger: '#about', start: 'top 78%', once: true },
+        })
+        .from('.about-panel .holo-portrait, .about-panel .section-eyebrow', {
+          y: 16,
           opacity: 0,
-          filter: 'blur(4px)',
-          duration: 0.72,
-          ease: 'power2.out',
-          clearProps: 'filter',
-          scrollTrigger: {
-            trigger: el,
-            start: 'top 86%',
-            once: true,
-          },
+          scale: 0.96,
+          stagger: 0.07,
+          duration: 0.55,
+          clearProps: 'transform',
+        })
+        .from(
+          '.about-panel h2, .about-meta',
+          { y: 16, opacity: 0, clipPath: 'inset(0 0 100% 0)', stagger: 0.08, duration: 0.62, clearProps: 'clipPath,transform' },
+          '-=0.35',
+        )
+        .from('.about-bio, .about-actions', { y: 14, opacity: 0, stagger: 0.09, duration: 0.55, clearProps: 'transform' }, '-=0.35');
+
+      // 03. Skills orbital section choreography
+      gsap
+        .timeline({
+          defaults: { ease: 'power2.out' },
+          scrollTrigger: { trigger: '#skills', start: 'top 78%', once: true },
+        })
+        .from('.skills-header .section-eyebrow, .skills-header h2, .skills-header .section-sub', {
+          y: 18,
+          opacity: 0,
+          stagger: 0.08,
+          duration: 0.58,
+          clearProps: 'transform',
+        })
+        .from('.skill-inspector, .skill-group', { y: 16, opacity: 0, stagger: 0.09, duration: 0.55, clearProps: 'transform' }, '-=0.32');
+
+      // 04. Projects 3D worlds choreography
+      gsap
+        .timeline({
+          defaults: { ease: 'power2.out' },
+          scrollTrigger: { trigger: '#projects', start: 'top 78%', once: true },
+        })
+        .from('.projects-topbar .section-eyebrow, .projects-topbar h2', {
+          y: 16,
+          opacity: 0,
+          stagger: 0.06,
+          duration: 0.46,
+          clearProps: 'transform',
+        })
+        .from('.world-tab', { y: 10, opacity: 0, stagger: 0.045, duration: 0.38, clearProps: 'transform' }, '-=0.32')
+        .from('.project-hud-deck', { y: 16, opacity: 0, duration: 0.48, clearProps: 'transform' }, '-=0.34');
+
+      // 05. Journey alternating milestones aligned left/right along the glowing curve
+      gsap.from('.journey-header .section-eyebrow, .journey-header h2', {
+        y: 18,
+        opacity: 0,
+        stagger: 0.08,
+        duration: 0.6,
+        ease: 'power2.out',
+        clearProps: 'transform',
+        scrollTrigger: { trigger: '#journey', start: 'top 80%', once: true },
+      });
+
+      document.querySelectorAll('.journey-card').forEach((card, idx) => {
+        const fromX = idx % 2 === 0 ? -24 : 24;
+        gsap.from(card, {
+          x: fromX,
+          y: 12,
+          opacity: 0,
+          duration: 0.68,
+          ease: 'power3.out',
+          clearProps: 'transform',
+          scrollTrigger: { trigger: card, start: 'top 86%', once: true },
         });
       });
+
+      // 06. Contact emergence out of the Stargate vortex center
+      gsap
+        .timeline({
+          defaults: { ease: 'power3.out' },
+          scrollTrigger: { trigger: '#contact', start: 'top 78%', once: true },
+        })
+        .from('.portal-panel .section-eyebrow, .portal-closing-statement', {
+          y: 18,
+          scale: 0.96,
+          opacity: 0,
+          stagger: 0.08,
+          duration: 0.68,
+          clearProps: 'transform',
+        })
+        .from(
+          '.portal-subtitle, .portal-primary-buttons, .portal-social-strip',
+          { y: 14, opacity: 0, stagger: 0.09, duration: 0.54, clearProps: 'transform' },
+          '-=0.35',
+        );
     } catch {
       // Keep elements visible if GSAP fails
     }
   }
 
   window.addEventListener('pagehide', () => {
+    window.removeEventListener('pointermove', handleDepthPointer);
+    window.removeEventListener('scroll', syncScrollState);
+    try {
+      ScrollTrigger.getAll().forEach((st) => st.kill());
+    } catch {
+      // Ignore cleanup errors if GSAP did not load
+    }
     stageRef.current?.dispose();
   });
 }

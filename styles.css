@@ -430,10 +430,15 @@ html.is-webgl-fallback .cyberverse-stage {
 }
 
 .spatial-parallax {
-  transform: translate3d(0, var(--sec-y, 0px), 0);
+  transform: translate3d(0, var(--sec-y, 0px), 0) scale(var(--sec-scale, 1));
   opacity: var(--sec-opacity, 1);
-  transition: opacity 0.28s ease-out;
+  transition: opacity 0.32s var(--ease-studio);
   will-change: transform, opacity;
+}
+
+.pointer-depth {
+  transform: translate3d(var(--ptr-x, 0px), var(--ptr-y, 0px), 0);
+  transition: transform 0.55s var(--ease-studio);
 }
 
 .section-eyebrow {
@@ -513,11 +518,17 @@ html.is-webgl-fallback .cyberverse-stage {
   font-family: var(--font-display);
   font-size: clamp(3.15rem, 6.4vw, 5.25rem);
   font-weight: 700;
-  line-height: 0.95;
+  line-height: 0.96;
   letter-spacing: -0.04em;
   color: var(--text-primary);
   display: flex;
   flex-direction: column;
+}
+
+.hero-identity-name span {
+  display: inline-block;
+  padding-bottom: 0.04em;
+  will-change: transform, opacity, clip-path;
 }
 
 .hero-identity-surname {
@@ -814,10 +825,15 @@ html.is-webgl-fallback .cyberverse-stage {
   display: flex;
   flex-direction: column;
   gap: 10px;
+}
+
+.skill-group__title,
+.skill-group__row {
   transition: opacity 0.2s ease;
 }
 
-.skill-group.is-dimmed {
+.skill-group.is-dimmed .skill-group__title,
+.skill-group.is-dimmed .skill-group__row {
   opacity: 0.28;
 }
 
@@ -973,12 +989,24 @@ html.is-webgl-fallback .cyberverse-stage {
   background: linear-gradient(180deg, rgba(5, 7, 12, 0.2), rgba(5, 7, 12, 0.76));
   backdrop-filter: blur(6px);
   -webkit-backdrop-filter: blur(6px);
-  transition: opacity 0.22s ease, transform 0.22s ease, filter 0.22s ease;
 }
 
-.project-hud-deck.is-switching {
+.project-hud-deck__summary,
+.project-hud-deck__meta {
+  transition: opacity 0.24s var(--ease-studio), transform 0.24s var(--ease-studio), filter 0.24s var(--ease-studio);
+}
+
+.project-hud-deck.is-switching-next .project-hud-deck__summary,
+.project-hud-deck.is-switching-next .project-hud-deck__meta {
   opacity: 0;
-  transform: translate3d(0, 8px, 0);
+  transform: translate3d(-18px, 0, 0);
+  filter: blur(4px);
+}
+
+.project-hud-deck.is-switching-prev .project-hud-deck__summary,
+.project-hud-deck.is-switching-prev .project-hud-deck__meta {
+  opacity: 0;
+  transform: translate3d(18px, 0, 0);
   filter: blur(4px);
 }
 

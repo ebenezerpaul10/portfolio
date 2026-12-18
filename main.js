@@ -48,7 +48,6 @@ const SoundEngine = {
 function runBootLoader() {
   const loader = document.getElementById('cyberLoader');
   const fill = document.getElementById('cyberLoaderFill');
-  const pct = document.getElementById('cyberLoaderPct');
   if (!loader) return;
 
   if (REDUCED_MOTION) {
@@ -56,38 +55,17 @@ function runBootLoader() {
     return;
   }
 
-  let progress = 18;
+  let progress = 30;
   const tick = () => {
-    progress = Math.min(100, progress + 28);
+    progress = Math.min(100, progress + 35);
     if (fill) fill.style.width = `${progress}%`;
-    if (pct) pct.textContent = `${String(progress).padStart(2, '0')}%`;
     if (progress < 100) {
-      setTimeout(tick, 65);
+      setTimeout(tick, 55);
     } else {
-      setTimeout(() => loader.classList.add('is-done'), 90);
+      setTimeout(() => loader.classList.add('is-done'), 80);
     }
   };
   tick();
-}
-
-function initCustomCursor() {
-  if (REDUCED_MOTION || !window.matchMedia('(hover: hover) and (pointer: fine)').matches) return;
-  const reticle = document.getElementById('cursorReticle');
-  const dot = document.getElementById('cursorDot');
-  if (!reticle || !dot) return;
-
-  window.addEventListener(
-    'pointermove',
-    (e) => {
-      reticle.style.left = `${e.clientX}px`;
-      reticle.style.top = `${e.clientY}px`;
-      dot.style.left = `${e.clientX}px`;
-      dot.style.top = `${e.clientY}px`;
-      const interactive = e.target?.closest?.('a, button, input');
-      reticle.classList.toggle('is-hovering', Boolean(interactive));
-    },
-    { passive: true },
-  );
 }
 
 function renderJourneyMilestones() {
@@ -244,8 +222,8 @@ function setupSkillsController(stageRef) {
           item.visible &&
           item.x > 60 &&
           item.x < window.innerWidth - 60 &&
-          item.y > 90 &&
-          item.y < window.innerHeight - 190;
+          item.y > 195 &&
+          item.y < window.innerHeight - 220;
         pill.style.opacity = insideView ? (dim ? '0.2' : '1') : '0';
         pill.style.pointerEvents = insideView ? 'auto' : 'none';
         if (insideView) {
@@ -563,7 +541,6 @@ function setupTerminalDrawer({ onSelectProjectWorld, onScrollTo }) {
 
 function bootstrap() {
   runBootLoader();
-  initCustomCursor();
   renderJourneyMilestones();
 
   const stageRef = { current: null };
@@ -631,7 +608,7 @@ function bootstrap() {
   soundBtn?.addEventListener('click', () => {
     const on = SoundEngine.toggle();
     soundBtn.setAttribute('aria-pressed', String(on));
-    if (soundText) soundText.textContent = on ? 'SFX: ON' : 'SFX: OFF';
+    if (soundText) soundText.textContent = on ? 'Audio On' : 'Audio Off';
   });
 
   const copyEmailBtn = document.getElementById('copyEmailBtn');
@@ -683,7 +660,7 @@ function bootstrap() {
         const secCenter = sec.offsetTop + sec.offsetHeight * 0.5;
         const norm = Math.max(-1, Math.min(1, (secCenter - viewCenter) / vh));
         const shiftY = (norm * -18).toFixed(1);
-        const focusOpacity = Math.max(0.28, Math.min(1, 1 - Math.max(0, Math.abs(norm) - 0.68) * 1.4));
+        const focusOpacity = Math.max(0.75, Math.min(1, 1 - Math.max(0, Math.abs(norm) - 0.68) * 0.7));
         shell.style.setProperty('--sec-y', `${shiftY}px`);
         shell.style.setProperty('--sec-opacity', focusOpacity.toFixed(3));
       }
@@ -707,10 +684,17 @@ function bootstrap() {
     try {
       const heroTl = gsap.timeline({ defaults: { ease: 'power3.out' } });
       heroTl
-        .from('.hero-identity-name', { y: 14, opacity: 0, filter: 'blur(4px)', duration: 0.55 })
-        .from('.hero-headline', { y: 20, opacity: 0, filter: 'blur(6px)', duration: 0.7 }, '-=0.35')
-        .from('.hero-tagline, .hero-intro', { y: 14, opacity: 0, stagger: 0.1, duration: 0.55 }, '-=0.35')
-        .from('.hero-ctas', { y: 12, opacity: 0, duration: 0.5 }, '-=0.25');
+        .from('.hero-identity-name span', {
+          y: 24,
+          opacity: 0,
+          filter: 'blur(6px)',
+          stagger: 0.09,
+          duration: 0.72,
+          clearProps: 'filter',
+        })
+        .from('.hero-headline', { y: 16, opacity: 0, duration: 0.55 }, '-=0.35')
+        .from('.hero-tagline, .hero-intro', { y: 12, opacity: 0, stagger: 0.08, duration: 0.5 }, '-=0.3')
+        .from('.hero-ctas', { y: 10, opacity: 0, duration: 0.45 }, '-=0.25');
 
       document.querySelectorAll('.reveal-block').forEach((el) => {
         gsap.from(el, {

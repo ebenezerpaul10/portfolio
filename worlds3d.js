@@ -829,6 +829,7 @@ export function buildContactPortal({ isMobile, glowTex }) {
       color: CYBER_COLORS.blue,
       transparent: true,
       opacity: 0.12,
+      depthWrite: false,
       side: THREE.DoubleSide,
     }),
   );

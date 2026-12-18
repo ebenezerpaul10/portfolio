@@ -1,6 +1,5 @@
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import Lenis from 'lenis';
 import {
   PROFILE,
   ABOUT_PILLARS,
@@ -646,16 +645,11 @@ function bootstrap() {
   const mobileMenuBtn = document.getElementById('mobileMenuBtn');
   const mobileDrawer = document.getElementById('mobileNavDrawer');
 
-  let lenis = null;
   if (!REDUCED_MOTION) {
     try {
-      lenis = new Lenis({ duration: 1.1, smoothWheel: true });
       gsap.registerPlugin(ScrollTrigger);
-      lenis.on('scroll', ScrollTrigger.update);
-      gsap.ticker.add((time) => lenis.raf(time * 1000));
-      gsap.ticker.lagSmoothing(0);
     } catch {
-      lenis = null;
+      // Fallback safely if GSAP plugin registration fails
     }
   }
 
@@ -664,11 +658,7 @@ function bootstrap() {
     if (!el) return;
     mobileDrawer?.classList.remove('is-open');
     mobileMenuBtn?.setAttribute('aria-expanded', 'false');
-    if (lenis) {
-      lenis.scrollTo(el, { offset: -20 });
-    } else {
-      el.scrollIntoView({ behavior: REDUCED_MOTION ? 'auto' : 'smooth' });
-    }
+    el.scrollIntoView({ behavior: REDUCED_MOTION ? 'auto' : 'smooth', block: 'start' });
   }
 
   document.querySelectorAll('[data-scroll-to], .nav-link, .mobile-nav-link').forEach((link) => {

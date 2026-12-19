@@ -216,7 +216,7 @@ function setupSkillsController(stageRef) {
     },
     updateProjections(projected, scrollRatio) {
       if (!overlay) return;
-      const inZone = scrollRatio > 0.385 && scrollRatio < 0.53 && window.innerWidth > 760;
+      const inZone = scrollRatio > 0.385 && scrollRatio < 0.53 && window.innerWidth >= 900;
       overlay.classList.toggle('is-active', inZone);
       if (!inZone) return;
 
@@ -231,7 +231,7 @@ function setupSkillsController(stageRef) {
         const pill = pillMap.get(item.name);
         if (!pill) continue;
         const dim = activeFilter !== 'all' && item.categoryId !== activeFilter;
-        const hitsHeader = item.x < 460 && item.y < 245;
+        const hitsHeader = item.x < 440 && item.y < 245;
         const collides = placed.some(
           (prev) => Math.abs(item.x - prev.x) < 92 && Math.abs(item.y - prev.y) < 30,
         );
@@ -241,7 +241,7 @@ function setupSkillsController(stageRef) {
           !collides &&
           item.x > 64 &&
           item.x < window.innerWidth - 64 &&
-          item.y > 200 &&
+          item.y > 205 &&
           item.y < window.innerHeight - 230;
         pill.style.opacity = insideView ? (dim ? '0.2' : '1') : '0';
         pill.style.pointerEvents = insideView ? 'auto' : 'none';
@@ -324,28 +324,49 @@ function setupProjectsController(stageRef) {
     });
   });
 
-  // Drag-to-orbit on 3D project viewport
+  // Drag-to-orbit on 3D project viewport (preserves vertical page touch scrolling)
   const dragArea = document.getElementById('projectViewportDrag');
   if (dragArea) {
     let dragging = false;
+    let isTouchDrag = false;
+    let axisLock = null;
+    let startX = 0;
+    let startY = 0;
     let lastX = 0;
     let lastY = 0;
     dragArea.addEventListener('pointerdown', (e) => {
       if (e.target.closest('button')) return;
       dragging = true;
-      lastX = e.clientX;
-      lastY = e.clientY;
+      isTouchDrag = e.pointerType === 'touch';
+      axisLock = isTouchDrag ? null : 'x';
+      startX = lastX = e.clientX;
+      startY = lastY = e.clientY;
     });
     window.addEventListener('pointermove', (e) => {
       if (!dragging) return;
+      if (isTouchDrag && !axisLock) {
+        const ax = Math.abs(e.clientX - startX);
+        const ay = Math.abs(e.clientY - startY);
+        if (ay > ax && ay > 6) {
+          dragging = false;
+          return;
+        }
+        if (ax >= 6) axisLock = 'x';
+        else return;
+      }
       const dx = (e.clientX - lastX) * 0.005;
-      const dy = (e.clientY - lastY) * 0.005;
+      const dy = isTouchDrag ? 0 : (e.clientY - lastY) * 0.005;
       lastX = e.clientX;
       lastY = e.clientY;
       stageRef.current?.adjustProjectOrbit(dx, -dy, 0);
     });
     window.addEventListener('pointerup', () => {
       dragging = false;
+      axisLock = null;
+    });
+    window.addEventListener('pointercancel', () => {
+      dragging = false;
+      axisLock = null;
     });
   }
 
@@ -744,7 +765,7 @@ function bootstrap() {
 
   function updateZStageMode() {
     const canZStage =
-      window.innerWidth > 760 &&
+      window.innerWidth >= 900 &&
       !REDUCED_MOTION &&
       Boolean(stageRef.current) &&
       !document.documentElement.classList.contains('is-webgl-fallback');
@@ -871,7 +892,8 @@ function bootstrap() {
     if (progressBar) {
       progressBar.style.width = `${(scrollRatio * 100).toFixed(2)}%`;
     }
-    backToTopBtn?.classList.toggle('is-visible', window.scrollY > 420);
+    const showBtt = isZStage ? window.scrollY > 420 : scrollRatio > 0.72;
+    backToTopBtn?.classList.toggle('is-visible', showBtt);
 
     const midY = window.scrollY + vh * 0.42;
     let currentId = 'hero';
@@ -882,6 +904,10 @@ function bootstrap() {
     }
     const navKey = currentId === 'tunnel' ? 'hero' : currentId;
     navLinks.forEach((l) => l.classList.toggle('is-active', l.dataset.nav === navKey));
+    mobileDrawer?.querySelectorAll('.mobile-nav-link').forEach((l) => {
+      const target = (l.getAttribute('href') || '').replace('#', '');
+      l.classList.toggle('is-active', target === navKey);
+    });
   }
 
   window.addEventListener('resize', updateZStageMode);

@@ -117,11 +117,17 @@ export function initCyberverseStage({
     return null;
   }
 
+  const getResponsiveFov = (w, h) => {
+    const aspect = w / Math.max(h, 1);
+    if (aspect >= 1.15) return 50;
+    return THREE.MathUtils.clamp(52 + (1.15 - aspect) * 24, 52, 69);
+  };
+
   let renderer;
   try {
     renderer = new THREE.WebGLRenderer({
       canvas,
-      antialias: window.innerWidth >= 820,
+      antialias: window.innerWidth >= 900,
       alpha: false,
       powerPreference: 'high-performance',
     });
@@ -130,8 +136,8 @@ export function initCyberverseStage({
     return null;
   }
 
-  const isMobile = window.innerWidth < 820;
-  const maxDpr = isMobile ? 1 : 1.75;
+  const isMobile = window.innerWidth < 900;
+  const maxDpr = isMobile ? 1.25 : 1.75;
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, maxDpr));
   renderer.setSize(window.innerWidth, window.innerHeight, false);
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -139,13 +145,13 @@ export function initCyberverseStage({
 
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(CYBER_COLORS.bg);
-  scene.fog = new THREE.FogExp2(CYBER_COLORS.bg, isMobile ? 0.022 : 0.017);
+  scene.fog = new THREE.FogExp2(CYBER_COLORS.bg, isMobile ? 0.019 : 0.017);
 
   const camera = new THREE.PerspectiveCamera(
-    isMobile ? 58 : 50,
+    getResponsiveFov(window.innerWidth, window.innerHeight),
     window.innerWidth / Math.max(window.innerHeight, 1),
     0.1,
-    180,
+    190,
   );
   camera.position.set(0, 0.45, 13.8);
 
@@ -222,10 +228,10 @@ export function initCyberverseStage({
     if (disposed) return;
     const w = window.innerWidth;
     const h = Math.max(window.innerHeight, 1);
-    const mobile = w < 820;
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, mobile ? 1 : 1.75));
+    const mobile = w < 900;
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, mobile ? 1.25 : 1.75));
     renderer.setSize(w, h, false);
-    camera.fov = mobile ? 58 : 50;
+    camera.fov = getResponsiveFov(w, h);
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
   }
@@ -277,7 +283,10 @@ export function initCyberverseStage({
     const elapsed = Math.max(0, (now - startTime) * 0.001);
     const dt = Math.min(0.1, Math.max(0.008, (now - prevTime) * 0.001));
     prevTime = now;
-    const mobile = window.innerWidth < 820;
+    const w = window.innerWidth;
+    const h = Math.max(window.innerHeight, 1);
+    const aspect = w / h;
+    const mobile = w < 900;
     const smoothFactor = reducedMotion ? 1 : 1 - Math.exp(-8.5 * dt);
 
     currentScroll = lerp(currentScroll, targetScroll, smoothFactor);
@@ -289,10 +298,11 @@ export function initCyberverseStage({
     projectOrbit.zoom = lerp(projectOrbit.zoom, targetOrbit.zoom, smoothFactor);
 
     const pose = getWaypointPose(currentScroll, mobile, worldFocusX, projectOrbit);
+    const portraitPullZ = mobile && aspect < 0.95 ? (0.95 - aspect) * 7.8 : 0;
     const parallaxX = reducedMotion ? 0 : pointer.x * (mobile ? 0.25 : 0.72);
     const parallaxY = reducedMotion ? 0 : -pointer.y * (mobile ? 0.18 : 0.45);
 
-    camera.position.set(pose.cx + parallaxX, pose.cy + parallaxY, pose.cz);
+    camera.position.set(pose.cx + parallaxX, pose.cy + parallaxY, pose.cz + portraitPullZ);
     lookCurrent.set(pose.lx, pose.ly, pose.lz);
     camera.lookAt(lookCurrent);
     followLight.position.set(camera.position.x, camera.position.y + 1.5, camera.position.z - 8);

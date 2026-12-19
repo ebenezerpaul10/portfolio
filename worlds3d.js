@@ -1037,43 +1037,34 @@ export function buildProjectsShowcase({ isMobile, glowTex }) {
   w1.add(makeGlowSprite(glowTex, CYBER_COLORS.blue, 5.2, 0.42));
   group.add(w1);
 
-  // --- WORLD 2: CIPHERLOCK (Iconic Full Gyroscope Vault Rings + Core Gem + Solid Key Shards) ---
+  // --- WORLD 2: CIPHERLOCK (Vault Rings + Encrypted Octahedron Core + Key Shards) ---
   const w2 = new THREE.Group();
-  w2.position.set(positionsX[2], -0.35, 0);
-
+  w2.position.set(positionsX[2], 0.1, 0);
   const vaultCore = new THREE.Mesh(
-    new THREE.OctahedronGeometry(0.92, 0),
+    new THREE.OctahedronGeometry(1.1, 0),
     new THREE.MeshStandardMaterial({
       color: CYBER_COLORS.violet,
       emissive: CYBER_COLORS.violet,
-      emissiveIntensity: 1.05,
-      metalness: 0.52,
-      roughness: 0.14,
+      emissiveIntensity: 1.0,
+      metalness: 0.5,
+      roughness: 0.15,
     }),
   );
   w2.add(vaultCore);
-
-  const hypercube = new THREE.LineSegments(
-    new THREE.EdgesGeometry(new THREE.BoxGeometry(1.42, 1.42, 1.42)),
-    new THREE.LineBasicMaterial({ color: CYBER_COLORS.cyan, transparent: true, opacity: 0.58 }),
-  );
-  w2.add(hypercube);
-  w2.add(makeGlowSprite(glowTex, CYBER_COLORS.violet, 5.0, 0.62));
+  w2.add(makeGlowSprite(glowTex, CYBER_COLORS.violet, 5.4, 0.65));
 
   const vaultRings = [0, 1, 2].map((i) => {
     const color = [CYBER_COLORS.violet, CYBER_COLORS.cyan, CYBER_COLORS.blue][i];
-    const r = 1.46 + i * 0.36;
-    const tube = i === 2 ? 0.03 : 0.044;
     const vr = new THREE.Mesh(
-      new THREE.TorusGeometry(r, tube, 10, isMobile ? 42 : 72),
+      new THREE.TorusGeometry(1.9 + i * 0.65, 0.055, 8, isMobile ? 36 : 64),
       new THREE.MeshStandardMaterial({
         color,
         emissive: color,
-        emissiveIntensity: 0.78,
+        emissiveIntensity: 0.7,
         wireframe: i === 2,
       }),
     );
-    vr.rotation.set(i * 0.72, i * 0.54, 0);
+    vr.rotation.set(i * 0.7, i * 0.5, 0);
     w2.add(vr);
     return vr;
   });
@@ -1081,7 +1072,7 @@ export function buildProjectsShowcase({ isMobile, glowTex }) {
   const keyShards = [];
   for (let i = 0; i < 6; i++) {
     const shard = new THREE.Mesh(
-      new THREE.TetrahedronGeometry(0.21, 0),
+      new THREE.TetrahedronGeometry(0.24, 0),
       new THREE.MeshBasicMaterial({ color: i % 2 === 0 ? CYBER_COLORS.cyan : CYBER_COLORS.violet }),
     );
     w2.add(shard);
@@ -1248,14 +1239,12 @@ export function buildProjectsShowcase({ isMobile, glowTex }) {
     // 03 CipherLock
     vaultCore.rotation.y = t * 0.5;
     vaultCore.rotation.x = Math.sin(t * 0.7) * 0.35;
-    hypercube.rotation.y = -t * 0.32;
-    hypercube.rotation.z = t * 0.2;
     vaultRings[0].rotation.x = t * 0.55;
     vaultRings[1].rotation.y = -t * 0.42;
     vaultRings[2].rotation.z = t * 0.32;
     keyShards.forEach((ks, idx) => {
-      const a = ks.angle + t * 0.82;
-      ks.mesh.position.set(Math.cos(a) * 2.75, Math.sin(a * 2) * 0.5, Math.sin(a) * 2.75);
+      const a = ks.angle + t * 0.85;
+      ks.mesh.position.set(Math.cos(a) * 3.3, Math.sin(a * 2) * 0.65, Math.sin(a) * 3.3);
       ks.mesh.rotation.x = t + idx;
     });
 

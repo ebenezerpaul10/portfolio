@@ -540,7 +540,7 @@ export function buildIdentityChamber({ isMobile, glowTex }) {
  */
 export function buildSkillsOrbital(orbits, { isMobile, glowTex }) {
   const group = new THREE.Group();
-  group.position.set(0, -0.1, -102);
+  group.position.set(0, -0.22, -102);
 
   // Nested geodesic astrolabe core + outer gimbal rings + compass tick collar
   const outerLattice = new THREE.Mesh(
@@ -790,7 +790,7 @@ export function buildProjectsShowcase({ isMobile, glowTex }) {
 
   // --- WORLD 0: PACKETPULSE (Radar Topology Table + Endpoint Towers + Curved Traffic Arcs) ---
   const w0 = new THREE.Group();
-  w0.position.set(positionsX[0], -0.45, 0);
+  w0.position.set(positionsX[0], -0.72, 0);
 
   const ppStage = new THREE.Group();
   ppStage.rotation.x = 0.22;
@@ -949,7 +949,7 @@ export function buildProjectsShowcase({ isMobile, glowTex }) {
 
   // --- WORLD 1: SYSHARDENER (Linux Server Blade Chassis + Curved Hex Shield + Dual Audit Lasers) ---
   const w1 = new THREE.Group();
-  w1.position.set(positionsX[1], -0.42, 0);
+  w1.position.set(positionsX[1], -0.58, 0);
 
   const sysFloor = new THREE.GridHelper(4.4, 12, CYBER_COLORS.blue, 0x0c1b36);
   sysFloor.position.y = -1.28;
@@ -1039,7 +1039,7 @@ export function buildProjectsShowcase({ isMobile, glowTex }) {
 
   // --- WORLD 2: CIPHERLOCK (Vault Rings + Encrypted Octahedron Core + Key Shards) ---
   const w2 = new THREE.Group();
-  w2.position.set(positionsX[2], 0.1, 0);
+  w2.position.set(positionsX[2], -0.95, 0);
   const vaultCore = new THREE.Mesh(
     new THREE.OctahedronGeometry(1.1, 0),
     new THREE.MeshStandardMaterial({
@@ -1082,7 +1082,7 @@ export function buildProjectsShowcase({ isMobile, glowTex }) {
 
   // --- WORLD 3: THREATHUNT (Unobstructed Curved Glass SOC Triptych + Console Deck + Incident Arcs) ---
   const w3 = new THREE.Group();
-  w3.position.set(positionsX[3], -0.45, 0);
+  w3.position.set(positionsX[3], -0.68, 0);
 
   [-1, 0, 1].forEach((offset, idx) => {
     const a = offset * 0.52;
@@ -1262,8 +1262,9 @@ export function buildProjectsShowcase({ isMobile, glowTex }) {
       tp.mesh.position.copy(tp.curve.getPoint(u));
     }
 
+    const baseScales = [0.96, 0.96, 0.62, 0.94];
     worlds.forEach((w, idx) => {
-      const s = idx === activeIdx ? 1.05 : 0.86;
+      const s = (baseScales[idx] || 1) * (idx === activeIdx ? 1.05 : 0.86);
       worldScaleTarget.set(s, s, s);
       w.scale.lerp(worldScaleTarget, 0.08);
     });
@@ -1278,10 +1279,10 @@ export function buildProjectsShowcase({ isMobile, glowTex }) {
 export function buildJourneyPath(milestones, { isMobile, glowTex }) {
   const group = new THREE.Group();
   const points = [
-    new THREE.Vector3(-2.6, -0.7, -182),
-    new THREE.Vector3(2.4, 0.45, -191),
-    new THREE.Vector3(-2.4, 0.55, -200),
-    new THREE.Vector3(2.2, 0.0, -209),
+    new THREE.Vector3(-1.55, -0.55, -183),
+    new THREE.Vector3(1.65, 0.35, -191.5),
+    new THREE.Vector3(-1.55, 0.45, -200),
+    new THREE.Vector3(1.55, -0.05, -208.5),
   ];
 
   const curve = new THREE.CatmullRomCurve3(points);

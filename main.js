@@ -102,11 +102,14 @@ function setupSkillsController(stageRef) {
   const overlay = document.getElementById('skillsOrbitOverlay');
   const badge = document.getElementById('inspectorCatBadge');
   const nameEl = document.getElementById('inspectorSkillName');
+  const focusEl = document.getElementById('inspectorSkillFocus');
   const filterBtns = Array.from(document.querySelectorAll('[data-orbit-filter]'));
 
   const allSkills = SKILL_ORBITS.flatMap((orbit) =>
     orbit.skills.map((s) => ({
       name: s.name,
+      role: s.role,
+      focus: s.focus,
       categoryId: orbit.id,
       categoryLabel: orbit.label,
       colorHex: orbit.colorHex,
@@ -122,6 +125,7 @@ function setupSkillsController(stageRef) {
     selectedSkill = skill.name;
     if (badge) badge.textContent = skill.categoryLabel;
     if (nameEl) nameEl.textContent = skill.name;
+    if (focusEl) focusEl.textContent = skill.focus || '';
     stageRef.current?.setSelectedSkill(skill.name);
 
     chipMatrix?.querySelectorAll('.skill-chip').forEach((btn) => {
@@ -135,6 +139,7 @@ function setupSkillsController(stageRef) {
 
   function applyFilter(catId) {
     activeFilter = catId;
+    stageRef.current?.setActiveSkillFilter(catId);
     filterBtns.forEach((b) => b.classList.toggle('is-active', b.dataset.orbitFilter === catId));
     chipMatrix?.querySelectorAll('.skill-group').forEach((groupEl) => {
       const hidden = catId !== 'all' && groupEl.dataset.cat !== catId;
@@ -162,6 +167,7 @@ function setupSkillsController(stageRef) {
         orbit.skills.forEach((sk) => {
           const skillData = {
             name: sk.name,
+            focus: sk.focus,
             categoryId: orbit.id,
             categoryLabel: orbit.label,
             colorHex: orbit.colorHex,
@@ -691,6 +697,9 @@ function bootstrap() {
       const jt = Math.max(0, Math.min(1, (p - 0.805) / 0.095));
       const activeJIdx = Math.min(journeyCards.length - 1, Math.round(jt * (journeyCards.length - 1)));
       journeyCards.forEach((card, idx) => card.classList.toggle('is-current', idx === activeJIdx));
+      stageRef.current?.setActiveJourneyIdx(activeJIdx);
+    } else if (stageRef.current) {
+      stageRef.current.setActiveJourneyIdx(-1);
     }
 
     // Fade studio footer gracefully alongside Contact portal lock
@@ -795,6 +804,11 @@ function bootstrap() {
     } catch {
       copyEmailBtn.textContent = PROFILE.email;
     }
+  });
+
+  document.querySelectorAll('.portal-primary-buttons a').forEach((btn) => {
+    btn.addEventListener('mouseenter', () => stageRef.current?.setPortalBoost(1));
+    btn.addEventListener('mouseleave', () => stageRef.current?.setPortalBoost(0));
   });
 
   const terminalCtrl = setupTerminalDrawer({

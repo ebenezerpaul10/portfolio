@@ -779,10 +779,17 @@ html.is-webgl-fallback .cyberverse-stage {
 }
 
 .skill-inspector h3 {
-  margin: 6px 0 14px;
+  margin: 4px 0 4px;
   font-family: var(--font-display);
-  font-size: 1.5rem;
+  font-size: 1.45rem;
   letter-spacing: -0.02em;
+}
+
+.inspector-focus {
+  margin: 0 0 10px;
+  font-size: 0.84rem;
+  line-height: 1.4;
+  color: var(--text-secondary);
 }
 
 .orbit-legend {
@@ -1281,7 +1288,7 @@ html.is-z-stage .section-shell--projects {
 }
 
 html.is-z-stage .skills-header {
-  max-width: 310px;
+  max-width: 355px;
 }
 
 html.is-z-stage .skills-chip-matrix {

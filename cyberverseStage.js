@@ -192,11 +192,22 @@ export function initCyberverseStage({
   let activeProjectIdx = 0;
   let worldFocusX = projects.positionsX[0];
   let selectedSkillName = SKILL_ORBITS[0].skills[0].name;
+  let activeSkillFilter = 'all';
+  let activeJourneyIdx = -1;
+  let portalBoost = 0;
   let hoveredSkillName = null;
   const pointer = { x: 0, y: 0, ndcX: 0, ndcY: 0, active: false };
   const projectOrbit = { yaw: 0, pitch: 0, zoom: 0 };
   const targetOrbit = { yaw: 0, pitch: 0, zoom: 0 };
   const lookCurrent = new THREE.Vector3(isMobile ? 0 : 1.7, 0, 0);
+  const projectAccentColors = [
+    new THREE.Color(CYBER_COLORS.cyan),
+    new THREE.Color(CYBER_COLORS.blue),
+    new THREE.Color(CYBER_COLORS.violet),
+    new THREE.Color(CYBER_COLORS.amber),
+  ];
+  const baseCyanColor = new THREE.Color(CYBER_COLORS.cyan);
+  const targetFollowColor = new THREE.Color(CYBER_COLORS.cyan);
 
   const raycaster = new THREE.Raycaster();
   const pointerNdc = new THREE.Vector2();
@@ -229,7 +240,7 @@ export function initCyberverseStage({
     pointer.active = true;
 
     // Raycast skill nodes only when close to the Skills chamber
-    if (currentScroll > 0.36 && currentScroll < 0.62) {
+    if (currentScroll > 0.36 && currentScroll < 0.56) {
       pointerNdc.set(pointer.ndcX, pointer.ndcY);
       raycaster.setFromCamera(pointerNdc, camera);
       const hits = raycaster.intersectObjects(skills.interactiveMeshes, false);
@@ -247,7 +258,7 @@ export function initCyberverseStage({
   }
 
   function handleCanvasClick(e) {
-    if (currentScroll <= 0.36 || currentScroll >= 0.62) return;
+    if (currentScroll <= 0.36 || currentScroll >= 0.56) return;
     const w = Math.max(window.innerWidth, 1);
     const h = Math.max(window.innerHeight, 1);
     pointerNdc.set((e.clientX / w) * 2 - 1, -(e.clientY / h) * 2 + 1);
@@ -286,20 +297,36 @@ export function initCyberverseStage({
     camera.lookAt(lookCurrent);
     followLight.position.set(camera.position.x, camera.position.y + 1.5, camera.position.z - 8);
 
+    // Dynamic zone lighting accent + clean proximity culling (no off-stage photobombing)
+    if (currentScroll >= 0.49 && currentScroll <= 0.8) {
+      targetFollowColor.copy(projectAccentColors[activeProjectIdx] || baseCyanColor);
+    } else {
+      targetFollowColor.copy(baseCyanColor);
+    }
+    followLight.color.lerp(targetFollowColor, Math.min(1, smoothFactor * 0.6));
+
+    hero.group.visible = currentScroll < 0.25;
+    tunnel.group.visible = currentScroll > 0.04 && currentScroll < 0.34;
+    identity.group.visible = currentScroll > 0.14 && currentScroll < 0.44;
+    skills.group.visible = currentScroll > 0.34 && currentScroll < 0.56;
+    projects.group.visible = currentScroll > 0.49 && currentScroll < 0.81;
+    journey.group.visible = currentScroll > 0.75 && currentScroll < 0.96;
+    portal.group.visible = currentScroll > 0.87;
+
     const animTime = reducedMotion ? 0.4 : elapsed;
-    hero.update(animTime);
-    tunnel.update(animTime);
-    identity.update(animTime);
-    skills.update(animTime, hoveredSkillName || selectedSkillName);
-    projects.update(animTime, activeProjectIdx);
-    journey.update(animTime);
-    portal.update(animTime);
+    if (hero.group.visible) hero.update(animTime);
+    if (tunnel.group.visible) tunnel.update(animTime);
+    if (identity.group.visible) identity.update(animTime);
+    if (skills.group.visible) skills.update(animTime, hoveredSkillName || selectedSkillName, activeSkillFilter);
+    if (projects.group.visible) projects.update(animTime, activeProjectIdx);
+    if (journey.group.visible) journey.update(animTime, activeJourneyIdx);
+    if (portal.group.visible) portal.update(animTime, portalBoost);
 
     renderer.render(scene, camera);
     onCameraFrame?.(currentScroll, animTime);
 
     // Emit 2D projected coordinates for interactive Skill HUD pills while in Skills zone
-    if (onSkillProjections && currentScroll > 0.37 && currentScroll < 0.6) {
+    if (onSkillProjections && currentScroll > 0.37 && currentScroll < 0.55) {
       const w = window.innerWidth;
       const h = window.innerHeight;
       const projected = skills.skillItems.map((item) => {
@@ -310,6 +337,7 @@ export function initCyberverseStage({
           categoryLabel: item.orbit.label,
           colorHex: item.orbit.colorHex,
           role: item.skill.role,
+          focus: item.skill.focus,
           x: (projVec.x * 0.5 + 0.5) * w,
           y: (-projVec.y * 0.5 + 0.5) * h,
           visible: projVec.z < 1 && projVec.z > -1,
@@ -368,6 +396,18 @@ export function initCyberverseStage({
     },
     setSelectedSkill(name) {
       selectedSkillName = name;
+      if (reducedMotion) stepFrame(performance.now());
+    },
+    setActiveSkillFilter(filterId) {
+      activeSkillFilter = filterId || 'all';
+      if (reducedMotion) stepFrame(performance.now());
+    },
+    setActiveJourneyIdx(idx) {
+      activeJourneyIdx = idx;
+      if (reducedMotion) stepFrame(performance.now());
+    },
+    setPortalBoost(val) {
+      portalBoost = Math.max(0, Math.min(1, val));
       if (reducedMotion) stepFrame(performance.now());
     },
     adjustProjectOrbit(dx, dy, dz = 0) {

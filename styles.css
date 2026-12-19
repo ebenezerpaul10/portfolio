@@ -558,7 +558,7 @@ html.is-webgl-fallback .cyberverse-stage {
 }
 
 .hero-intro {
-  margin: 0 0 30px;
+  margin: 0 0 22px;
   color: var(--text-secondary);
   font-size: 1rem;
   max-width: 44ch;
@@ -572,11 +572,11 @@ html.is-webgl-fallback .cyberverse-stage {
 
 .scroll-cue {
   align-self: center;
-  margin-top: 34px;
+  margin-top: 22px;
   display: inline-flex;
   flex-direction: column;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   transition: transform 0.2s ease;
 }
 
@@ -594,7 +594,7 @@ html.is-webgl-fallback .cyberverse-stage {
 
 .scroll-cue__line {
   width: 1px;
-  height: 28px;
+  height: 24px;
   background: linear-gradient(180deg, var(--accent), transparent);
 }
 
@@ -614,16 +614,16 @@ html.is-webgl-fallback .cyberverse-stage {
 
 .section-shell--about {
   display: grid;
-  grid-template-columns: 0.85fr 1.15fr;
-  gap: 32px;
+  grid-template-columns: 0.94fr 1.06fr;
+  gap: 36px;
   align-items: center;
 }
 
 .about-panel {
   padding: 22px 0 22px 30px;
-  border-left: 1px solid rgba(56, 217, 245, 0.3);
-  background: radial-gradient(ellipse at 35% 50%, rgba(5, 7, 12, 0.62) 0%, transparent 82%);
-  text-shadow: 0 2px 22px rgba(5, 7, 12, 0.92);
+  border-left: 1px solid rgba(56, 217, 245, 0.34);
+  background: radial-gradient(ellipse at 35% 50%, rgba(5, 7, 12, 0.76) 0%, rgba(5, 7, 12, 0.36) 56%, transparent 84%);
+  text-shadow: 0 2px 22px rgba(5, 7, 12, 0.95);
 }
 
 .about-panel__header {
@@ -1227,6 +1227,131 @@ html.is-webgl-fallback .cyberverse-stage {
 
 .inline-copy-btn:hover {
   text-decoration: underline;
+}
+
+/* =========================================================
+   CAMERA-LOCKED Z-STAGE CHOREOGRAPHY (DESKTOP & TABLET)
+   ========================================================= */
+html.is-z-stage .story-section {
+  padding: 0;
+  min-height: 0;
+  display: block;
+}
+
+html.is-z-stage .story-section--hero { height: 96vh; }
+html.is-z-stage .story-section--tunnel { height: 84vh; }
+html.is-z-stage .story-section--about { height: 90vh; }
+html.is-z-stage .story-section--skills { height: 96vh; }
+html.is-z-stage .story-section--projects { height: 144vh; }
+html.is-z-stage .story-section--journey { height: 90vh; }
+html.is-z-stage .story-section--contact { height: 100vh; }
+
+html.is-z-stage .section-shell {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  max-width: 1240px;
+  padding: 76px 24px 28px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  z-index: 3;
+  transform: translate3d(var(--ch-x, 0px), var(--ch-y, 0px), 0) scale(var(--ch-scale, 1));
+  opacity: var(--ch-opacity, 0);
+  filter: blur(var(--ch-blur, 0px));
+  will-change: transform, opacity, filter;
+}
+
+html.is-z-stage .section-shell.is-inert {
+  visibility: hidden;
+  pointer-events: none;
+}
+
+html.is-z-stage .section-shell--about {
+  display: grid;
+  grid-template-columns: 0.94fr 1.06fr;
+  align-items: center;
+}
+
+html.is-z-stage .section-shell--skills,
+html.is-z-stage .section-shell--projects {
+  justify-content: space-between;
+  padding-bottom: 24px;
+}
+
+html.is-z-stage .skills-header {
+  max-width: 310px;
+}
+
+html.is-z-stage .skills-chip-matrix {
+  padding: 14px 0 4px;
+  gap: 16px;
+}
+
+html.is-z-stage .section-shell--contact {
+  align-items: center;
+  padding-bottom: 64px;
+}
+
+html.is-z-stage .journey-header {
+  margin-bottom: 16px;
+}
+
+html.is-z-stage .journey-nodes-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 345px));
+  justify-content: space-between;
+  align-items: start;
+  row-gap: clamp(28px, 6vh, 64px);
+  column-gap: 32px;
+}
+
+html.is-z-stage .journey-card {
+  width: 100%;
+  padding: 10px 14px 10px 20px;
+  opacity: 0.56;
+  transform: scale(0.98);
+  background: radial-gradient(ellipse at 25% 50%, rgba(5, 7, 12, 0.82) 0%, rgba(5, 7, 12, 0.36) 62%, transparent 90%);
+  transition: opacity 0.38s var(--ease-studio), transform 0.38s var(--ease-studio), border-color 0.38s ease;
+}
+
+html.is-z-stage .journey-card.is-current {
+  opacity: 1;
+  transform: scale(1);
+  border-color: var(--accent);
+}
+
+html.is-z-stage .journey-card:nth-child(even) {
+  padding: 10px 20px 10px 14px;
+  background: radial-gradient(ellipse at 75% 50%, rgba(5, 7, 12, 0.82) 0%, rgba(5, 7, 12, 0.36) 62%, transparent 90%);
+}
+
+html.is-z-stage .site-footer {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  z-index: 3;
+  padding: 14px 24px 18px;
+  opacity: var(--footer-op, 0);
+  pointer-events: none;
+  transition: opacity 0.32s var(--ease-studio);
+}
+
+@media (max-width: 1020px) {
+  html.is-z-stage .section-shell--about {
+    grid-template-columns: 1fr;
+  }
+
+  html.is-z-stage .journey-nodes-grid {
+    grid-template-columns: 1fr;
+    row-gap: 10px;
+  }
+
+  html.is-z-stage .journey-card {
+    width: min(440px, 100%);
+  }
 }
 
 /* =========================================================

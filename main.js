@@ -210,23 +210,37 @@ function setupSkillsController(stageRef) {
     },
     updateProjections(projected, scrollRatio) {
       if (!overlay) return;
-      const inZone = scrollRatio > 0.37 && scrollRatio < 0.6 && window.innerWidth > 760;
+      const inZone = scrollRatio > 0.385 && scrollRatio < 0.53 && window.innerWidth > 760;
       overlay.classList.toggle('is-active', inZone);
       if (!inZone) return;
 
-      for (const item of projected) {
+      const sorted = [...projected].sort((a, b) => {
+        if (a.name === selectedSkill) return -1;
+        if (b.name === selectedSkill) return 1;
+        return 0;
+      });
+      const placed = [];
+
+      for (const item of sorted) {
         const pill = pillMap.get(item.name);
         if (!pill) continue;
         const dim = activeFilter !== 'all' && item.categoryId !== activeFilter;
+        const hitsHeader = item.x < 460 && item.y < 245;
+        const collides = placed.some(
+          (prev) => Math.abs(item.x - prev.x) < 92 && Math.abs(item.y - prev.y) < 30,
+        );
         const insideView =
           item.visible &&
-          item.x > 60 &&
-          item.x < window.innerWidth - 60 &&
-          item.y > 195 &&
-          item.y < window.innerHeight - 220;
+          !hitsHeader &&
+          !collides &&
+          item.x > 64 &&
+          item.x < window.innerWidth - 64 &&
+          item.y > 200 &&
+          item.y < window.innerHeight - 230;
         pill.style.opacity = insideView ? (dim ? '0.2' : '1') : '0';
         pill.style.pointerEvents = insideView ? 'auto' : 'none';
         if (insideView) {
+          placed.push(item);
           pill.style.left = `${item.x.toFixed(1)}px`;
           pill.style.top = `${item.y.toFixed(1)}px`;
         }
@@ -549,6 +563,140 @@ function bootstrap() {
 
   const stageRef = { current: null };
   let scrollRatio = 0;
+  let cameraProgress = 0;
+  let isZStage = false;
+
+  const progressBar = document.getElementById('scrollProgressBar');
+  const backToTopBtn = document.getElementById('backToTopBtn');
+  const navLinks = Array.from(document.querySelectorAll('.nav-link'));
+  const sections = Array.from(document.querySelectorAll('[data-section]'));
+  const mobileMenuBtn = document.getElementById('mobileMenuBtn');
+  const mobileDrawer = document.getElementById('mobileNavDrawer');
+  const journeyCards = Array.from(document.querySelectorAll('.journey-card'));
+
+  const smoothstep = (t) => {
+    const c = Math.max(0, Math.min(1, t));
+    return c * c * (3 - 2 * c);
+  };
+  const lerpVal = (a, b, t) => a + (b - a) * t;
+
+  const chamberMap = new Map();
+  sections.forEach((sec) => {
+    const id = sec.dataset.section || sec.id;
+    const shell = sec.querySelector('.section-shell');
+    if (shell && id !== 'tunnel') {
+      chamberMap.set(id, { sec, shell, entered: id === 'hero' });
+    }
+  });
+
+  // Chamber Z-flight envelopes aligned to cyberverseStage camera waypoints [0, 0.16, 0.30, 0.45, 0.61, 0.85, 1.00]
+  const CHAMBER_SPECS = {
+    hero: { inStart: -0.2, lockStart: 0.0, lockEnd: 0.055, outEnd: 0.155, dirX: 1, dirY: 0 },
+    about: { inStart: 0.18, lockStart: 0.26, lockEnd: 0.33, outEnd: 0.385, dirX: 1, dirY: 0 },
+    skills: { inStart: 0.395, lockStart: 0.435, lockEnd: 0.485, outEnd: 0.525, dirX: 0, dirY: 1 },
+    projects: { inStart: 0.535, lockStart: 0.57, lockEnd: 0.74, outEnd: 0.78, dirX: 0, dirY: 1 },
+    journey: { inStart: 0.79, lockStart: 0.825, lockEnd: 0.89, outEnd: 0.925, dirX: 0, dirY: 1 },
+    contact: { inStart: 0.935, lockStart: 0.97, lockEnd: 1.2, outEnd: 1.3, dirX: 0, dirY: 0 },
+  };
+
+  function playChamberChildAccent(id) {
+    if (REDUCED_MOTION) return;
+    try {
+      if (id === 'about') {
+        gsap.fromTo(
+          '.about-panel .about-bio, .about-actions',
+          { y: 12, opacity: 0.2 },
+          { y: 0, opacity: 1, stagger: 0.08, duration: 0.5, ease: 'power2.out', clearProps: 'transform,opacity' },
+        );
+      } else if (id === 'skills') {
+        gsap.fromTo(
+          '.skill-inspector, .skill-group',
+          { y: 12, opacity: 0.2 },
+          { y: 0, opacity: 1, stagger: 0.07, duration: 0.48, ease: 'power2.out', clearProps: 'transform,opacity' },
+        );
+      } else if (id === 'projects') {
+        gsap.fromTo(
+          '.world-tab',
+          { y: 8, opacity: 0.3 },
+          { y: 0, opacity: 1, stagger: 0.04, duration: 0.38, ease: 'power2.out', clearProps: 'transform,opacity' },
+        );
+      }
+    } catch {
+      // Ignore if GSAP unavailable
+    }
+  }
+
+  function syncZChambers(p) {
+    cameraProgress = p;
+    if (!isZStage) return;
+
+    chamberMap.forEach((entry, id) => {
+      const spec = CHAMBER_SPECS[id];
+      if (!spec) return;
+      const { shell } = entry;
+
+      let opacity = 0;
+      let scale = 1;
+      let blur = 0;
+      let x = 0;
+      let y = 0;
+
+      if (p < spec.inStart) {
+        opacity = 0;
+        scale = 0.84;
+        blur = 8;
+        x = spec.dirX * 32;
+        y = spec.dirY * 18;
+      } else if (p < spec.lockStart) {
+        const t = smoothstep((p - spec.inStart) / Math.max(0.001, spec.lockStart - spec.inStart));
+        opacity = t;
+        scale = lerpVal(0.84, 1, t);
+        blur = lerpVal(8, 0, t);
+        x = lerpVal(spec.dirX * 32, 0, t);
+        y = lerpVal(spec.dirY * 18, 0, t);
+      } else if (p <= spec.lockEnd) {
+        opacity = 1;
+        scale = 1;
+        blur = 0;
+        x = 0;
+        y = 0;
+      } else if (p < spec.outEnd) {
+        const t = smoothstep((p - spec.lockEnd) / Math.max(0.001, spec.outEnd - spec.lockEnd));
+        opacity = 1 - t;
+        scale = lerpVal(1, 1.18, t);
+        blur = lerpVal(0, 9, t);
+        x = lerpVal(0, -spec.dirX * 34, t);
+        y = lerpVal(0, -spec.dirY * 14, t);
+      } else {
+        opacity = 0;
+        scale = 1.18;
+        blur = 9;
+      }
+
+      shell.style.setProperty('--ch-opacity', opacity.toFixed(3));
+      shell.style.setProperty('--ch-scale', scale.toFixed(4));
+      shell.style.setProperty('--ch-blur', `${blur.toFixed(1)}px`);
+      shell.style.setProperty('--ch-x', `${x.toFixed(1)}px`);
+      shell.style.setProperty('--ch-y', `${y.toFixed(1)}px`);
+      shell.classList.toggle('is-inert', opacity <= 0.02);
+
+      if (opacity > 0.3 && !entry.entered) {
+        entry.entered = true;
+        playChamberChildAccent(id);
+      }
+    });
+
+    // Progressive milestone illumination synced to Journey curve travel
+    if (journeyCards.length > 0 && p >= 0.785 && p <= 0.93) {
+      const jt = Math.max(0, Math.min(1, (p - 0.805) / 0.095));
+      const activeJIdx = Math.min(journeyCards.length - 1, Math.round(jt * (journeyCards.length - 1)));
+      journeyCards.forEach((card, idx) => card.classList.toggle('is-current', idx === activeJIdx));
+    }
+
+    // Fade studio footer gracefully alongside Contact portal lock
+    const footerOp = p >= 0.945 ? Math.min(1, (p - 0.945) / 0.04) : 0;
+    document.documentElement.style.setProperty('--footer-op', footerOp.toFixed(2));
+  }
 
   const skillsCtrl = setupSkillsController(stageRef);
   const projectsCtrl = setupProjectsController(stageRef);
@@ -559,18 +707,39 @@ function bootstrap() {
     reducedMotion: REDUCED_MOTION,
     onSkillHover: skillsCtrl.onSkillHover,
     onSkillSelect: skillsCtrl.onSkillSelect,
-    onSkillProjections: (projected) => skillsCtrl.updateProjections(projected, scrollRatio),
+    onSkillProjections: (projected) => skillsCtrl.updateProjections(projected, cameraProgress),
+    onCameraFrame: (camP) => syncZChambers(camP),
     onWebGLUnavailable: () => {
       document.documentElement.classList.add('is-webgl-fallback');
     },
   });
 
-  const progressBar = document.getElementById('scrollProgressBar');
-  const backToTopBtn = document.getElementById('backToTopBtn');
-  const navLinks = Array.from(document.querySelectorAll('.nav-link'));
-  const sections = Array.from(document.querySelectorAll('[data-section]'));
-  const mobileMenuBtn = document.getElementById('mobileMenuBtn');
-  const mobileDrawer = document.getElementById('mobileNavDrawer');
+  function updateZStageMode() {
+    const canZStage =
+      window.innerWidth > 760 &&
+      !REDUCED_MOTION &&
+      Boolean(stageRef.current) &&
+      !document.documentElement.classList.contains('is-webgl-fallback');
+
+    if (canZStage === isZStage) return;
+    isZStage = canZStage;
+    document.documentElement.classList.toggle('is-z-stage', isZStage);
+
+    if (isZStage) {
+      syncZChambers(cameraProgress);
+    } else {
+      chamberMap.forEach(({ shell }) => {
+        shell.classList.remove('is-inert');
+        shell.style.removeProperty('--ch-opacity');
+        shell.style.removeProperty('--ch-scale');
+        shell.style.removeProperty('--ch-blur');
+        shell.style.removeProperty('--ch-x');
+        shell.style.removeProperty('--ch-y');
+      });
+      journeyCards.forEach((c) => c.classList.remove('is-current'));
+      document.documentElement.style.removeProperty('--footer-op');
+    }
+  }
 
   if (!REDUCED_MOTION) {
     try {
@@ -641,12 +810,6 @@ function bootstrap() {
     }
   });
 
-  const spatialShells = sections
-    .map((sec) => ({ sec, shell: sec.querySelector('.section-shell') }))
-    .filter((entry) => Boolean(entry.shell));
-
-  spatialShells.forEach(({ shell }) => shell.classList.add('spatial-parallax'));
-
   const pointerDepthTargets = Array.from(
     document.querySelectorAll('.hero-card, .about-panel, .portal-panel'),
   );
@@ -677,20 +840,6 @@ function bootstrap() {
     }
     backToTopBtn?.classList.toggle('is-visible', window.scrollY > 420);
 
-    const viewCenter = window.scrollY + vh * 0.5;
-    if (!REDUCED_MOTION) {
-      for (const { sec, shell } of spatialShells) {
-        const secCenter = sec.offsetTop + sec.offsetHeight * 0.5;
-        const norm = Math.max(-1, Math.min(1, (secCenter - viewCenter) / vh));
-        const shiftY = (norm * -20).toFixed(1);
-        const depthScale = (1 - Math.abs(norm) * 0.024).toFixed(4);
-        const focusOpacity = Math.max(0.76, Math.min(1, 1 - Math.max(0, Math.abs(norm) - 0.65) * 0.65));
-        shell.style.setProperty('--sec-y', `${shiftY}px`);
-        shell.style.setProperty('--sec-scale', depthScale);
-        shell.style.setProperty('--sec-opacity', focusOpacity.toFixed(3));
-      }
-    }
-
     const midY = window.scrollY + vh * 0.42;
     let currentId = 'hero';
     for (const sec of sections) {
@@ -702,126 +851,49 @@ function bootstrap() {
     navLinks.forEach((l) => l.classList.toggle('is-active', l.dataset.nav === navKey));
   }
 
+  window.addEventListener('resize', updateZStageMode);
   window.addEventListener('scroll', syncScrollState, { passive: true });
+  updateZStageMode();
   syncScrollState();
 
   if (!REDUCED_MOTION) {
     try {
-      // 01. Hero entrance: baseline mask wipe + tracking settle for EBENEZER PAUL
+      // Hero opening reveal synced immediately on load
       const heroTl = gsap.timeline({ defaults: { ease: 'power3.out' } });
       heroTl
         .from('.hero-identity-name span', {
-          y: 26,
+          y: 20,
           opacity: 0,
           clipPath: 'inset(0 0 100% 0)',
-          letterSpacing: '0.02em',
-          stagger: 0.11,
-          duration: 0.82,
-          clearProps: 'clipPath,letterSpacing,transform',
+          stagger: 0.08,
+          duration: 0.56,
+          clearProps: 'clipPath,transform',
         })
-        .from('.hero-headline', { y: 16, opacity: 0, duration: 0.58, clearProps: 'transform' }, '-=0.44')
+        .from('.hero-headline', { y: 12, opacity: 0, duration: 0.4, clearProps: 'transform' }, '-=0.34')
         .from(
           '.hero-tagline, .hero-intro',
-          { y: 12, opacity: 0, stagger: 0.09, duration: 0.52, clearProps: 'transform' },
-          '-=0.34',
+          { y: 10, opacity: 0, stagger: 0.06, duration: 0.38, clearProps: 'transform' },
+          '-=0.26',
         )
-        .from('.hero-ctas, .scroll-cue', { y: 10, opacity: 0, stagger: 0.08, duration: 0.48, clearProps: 'transform' }, '-=0.28');
+        .from('.hero-ctas, .scroll-cue', { y: 8, opacity: 0, stagger: 0.06, duration: 0.36, clearProps: 'transform' }, '-=0.22');
 
-      // 02. About identity sequence synced to Identity Chamber approach
-      gsap
-        .timeline({
-          defaults: { ease: 'power2.out' },
-          scrollTrigger: { trigger: '#about', start: 'top 78%', once: true },
-        })
-        .from('.about-panel .holo-portrait, .about-panel .section-eyebrow', {
-          y: 16,
-          opacity: 0,
-          scale: 0.96,
-          stagger: 0.07,
-          duration: 0.55,
-          clearProps: 'transform',
-        })
-        .from(
-          '.about-panel h2, .about-meta',
-          { y: 16, opacity: 0, clipPath: 'inset(0 0 100% 0)', stagger: 0.08, duration: 0.62, clearProps: 'clipPath,transform' },
-          '-=0.35',
-        )
-        .from('.about-bio, .about-actions', { y: 14, opacity: 0, stagger: 0.09, duration: 0.55, clearProps: 'transform' }, '-=0.35');
-
-      // 03. Skills orbital section choreography
-      gsap
-        .timeline({
-          defaults: { ease: 'power2.out' },
-          scrollTrigger: { trigger: '#skills', start: 'top 78%', once: true },
-        })
-        .from('.skills-header .section-eyebrow, .skills-header h2, .skills-header .section-sub', {
-          y: 18,
-          opacity: 0,
-          stagger: 0.08,
-          duration: 0.58,
-          clearProps: 'transform',
-        })
-        .from('.skill-inspector, .skill-group', { y: 16, opacity: 0, stagger: 0.09, duration: 0.55, clearProps: 'transform' }, '-=0.32');
-
-      // 04. Projects 3D worlds choreography
-      gsap
-        .timeline({
-          defaults: { ease: 'power2.out' },
-          scrollTrigger: { trigger: '#projects', start: 'top 78%', once: true },
-        })
-        .from('.projects-topbar .section-eyebrow, .projects-topbar h2', {
-          y: 16,
-          opacity: 0,
-          stagger: 0.06,
-          duration: 0.46,
-          clearProps: 'transform',
-        })
-        .from('.world-tab', { y: 10, opacity: 0, stagger: 0.045, duration: 0.38, clearProps: 'transform' }, '-=0.32')
-        .from('.project-hud-deck', { y: 16, opacity: 0, duration: 0.48, clearProps: 'transform' }, '-=0.34');
-
-      // 05. Journey alternating milestones aligned left/right along the glowing curve
-      gsap.from('.journey-header .section-eyebrow, .journey-header h2', {
-        y: 18,
-        opacity: 0,
-        stagger: 0.08,
-        duration: 0.6,
-        ease: 'power2.out',
-        clearProps: 'transform',
-        scrollTrigger: { trigger: '#journey', start: 'top 80%', once: true },
-      });
-
-      document.querySelectorAll('.journey-card').forEach((card, idx) => {
-        const fromX = idx % 2 === 0 ? -24 : 24;
-        gsap.from(card, {
-          x: fromX,
-          y: 12,
-          opacity: 0,
-          duration: 0.68,
-          ease: 'power3.out',
-          clearProps: 'transform',
-          scrollTrigger: { trigger: card, start: 'top 86%', once: true },
+      // Mobile / fallback ScrollTrigger reveals when not in desktop Z-stage mode
+      if (!isZStage) {
+        document.querySelectorAll('.reveal-block').forEach((el) => {
+          gsap.from(el, {
+            y: 18,
+            opacity: 0,
+            duration: 0.58,
+            ease: 'power2.out',
+            clearProps: 'transform',
+            scrollTrigger: {
+              trigger: el,
+              start: 'top 86%',
+              once: true,
+            },
+          });
         });
-      });
-
-      // 06. Contact emergence out of the Stargate vortex center
-      gsap
-        .timeline({
-          defaults: { ease: 'power3.out' },
-          scrollTrigger: { trigger: '#contact', start: 'top 78%', once: true },
-        })
-        .from('.portal-panel .section-eyebrow, .portal-closing-statement', {
-          y: 18,
-          scale: 0.96,
-          opacity: 0,
-          stagger: 0.08,
-          duration: 0.68,
-          clearProps: 'transform',
-        })
-        .from(
-          '.portal-subtitle, .portal-primary-buttons, .portal-social-strip',
-          { y: 14, opacity: 0, stagger: 0.09, duration: 0.54, clearProps: 'transform' },
-          '-=0.35',
-        );
+      }
     } catch {
       // Keep elements visible if GSAP fails
     }
@@ -830,6 +902,7 @@ function bootstrap() {
   window.addEventListener('pagehide', () => {
     window.removeEventListener('pointermove', handleDepthPointer);
     window.removeEventListener('scroll', syncScrollState);
+    window.removeEventListener('resize', updateZStageMode);
     try {
       ScrollTrigger.getAll().forEach((st) => st.kill());
     } catch {

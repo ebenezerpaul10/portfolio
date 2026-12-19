@@ -109,6 +109,7 @@ export function initCyberverseStage({
   onSkillHover,
   onSkillSelect,
   onSkillProjections,
+  onCameraFrame,
   onWebGLUnavailable,
 }) {
   if (!canvas) {
@@ -295,6 +296,7 @@ export function initCyberverseStage({
     portal.update(animTime);
 
     renderer.render(scene, camera);
+    onCameraFrame?.(currentScroll, animTime);
 
     // Emit 2D projected coordinates for interactive Skill HUD pills while in Skills zone
     if (onSkillProjections && currentScroll > 0.37 && currentScroll < 0.6) {

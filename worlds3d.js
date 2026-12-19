@@ -1039,7 +1039,7 @@ export function buildProjectsShowcase({ isMobile, glowTex }) {
 
   // --- WORLD 2: CIPHERLOCK (Vault Rings + Encrypted Octahedron Core + Key Shards) ---
   const w2 = new THREE.Group();
-  w2.position.set(positionsX[2], -0.95, 0);
+  w2.position.set(positionsX[2], -0.82, 0);
   const vaultCore = new THREE.Mesh(
     new THREE.OctahedronGeometry(1.1, 0),
     new THREE.MeshStandardMaterial({
@@ -1262,7 +1262,7 @@ export function buildProjectsShowcase({ isMobile, glowTex }) {
       tp.mesh.position.copy(tp.curve.getPoint(u));
     }
 
-    const baseScales = [0.96, 0.96, 0.62, 0.94];
+    const baseScales = [0.96, 1.16, 0.86, 1.18];
     worlds.forEach((w, idx) => {
       const s = (baseScales[idx] || 1) * (idx === activeIdx ? 1.05 : 0.86);
       worldScaleTarget.set(s, s, s);

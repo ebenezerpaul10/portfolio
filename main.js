@@ -632,6 +632,24 @@ function bootstrap() {
     }
   }
 
+  let hoveredJourneyIdx = -1;
+  journeyCards.forEach((card, idx) => {
+    card.setAttribute('tabindex', '0');
+    const focusMilestone = () => {
+      hoveredJourneyIdx = idx;
+      journeyCards.forEach((c, cIdx) => c.classList.toggle('is-current', cIdx === idx));
+      stageRef.current?.setActiveJourneyIdx(idx);
+    };
+    const clearMilestone = () => {
+      hoveredJourneyIdx = -1;
+      syncZChambers(cameraProgress);
+    };
+    card.addEventListener('mouseenter', focusMilestone);
+    card.addEventListener('mouseleave', clearMilestone);
+    card.addEventListener('focusin', focusMilestone);
+    card.addEventListener('focusout', clearMilestone);
+  });
+
   function syncZChambers(p) {
     cameraProgress = p;
     if (!isZStage) return;
@@ -692,10 +710,11 @@ function bootstrap() {
       }
     });
 
-    // Progressive milestone illumination synced to Journey curve travel
-    if (journeyCards.length > 0 && p >= 0.785 && p <= 0.93) {
-      const jt = Math.max(0, Math.min(1, (p - 0.805) / 0.095));
-      const activeJIdx = Math.min(journeyCards.length - 1, Math.round(jt * (journeyCards.length - 1)));
+    // Progressive chronological milestone illumination starting cleanly at 01 on arrival (p = 0.85)
+    if (journeyCards.length > 0 && p >= 0.78 && p <= 0.935) {
+      const jt = Math.max(0, Math.min(1, (p - 0.855) / 0.062));
+      const autoJIdx = Math.min(journeyCards.length - 1, Math.round(jt * (journeyCards.length - 1)));
+      const activeJIdx = hoveredJourneyIdx >= 0 ? hoveredJourneyIdx : autoJIdx;
       journeyCards.forEach((card, idx) => card.classList.toggle('is-current', idx === activeJIdx));
       stageRef.current?.setActiveJourneyIdx(activeJIdx);
     } else if (stageRef.current) {

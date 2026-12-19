@@ -247,11 +247,13 @@ function createPortalHorizonMaterial() {
         float angle = atan(p.y, p.x);
         float wave = 0.5 + 0.5 * sin(dist * 18.0 - uTime * (2.2 + uBoost * 1.4));
         float spiral = 0.5 + 0.5 * sin(angle * 3.0 + dist * 9.0 - uTime * 1.4);
-        float rim = smoothstep(0.45, 0.96, dist) * (1.0 - smoothstep(0.95, 1.0, dist));
-        float centerClear = smoothstep(0.18, 0.85, dist);
+        float rim = smoothstep(0.38, 0.95, dist) * (1.0 - smoothstep(0.95, 1.0, dist));
+        float centerVeil = (1.0 - smoothstep(0.0, 0.78, dist)) * 0.28;
         vec3 col = mix(uCyan, uViolet, 0.35 + 0.45 * spiral);
-        float alpha = (rim * (0.28 + 0.16 * uBoost)) + (wave * 0.08 * centerClear * (1.0 - dist));
-        gl_FragColor = vec4(col, clamp(alpha, 0.0, 0.55));
+        vec3 darkCenter = vec3(0.012, 0.02, 0.045);
+        vec3 outCol = mix(darkCenter, col, smoothstep(0.18, 0.82, dist));
+        float alpha = (rim * (0.28 + 0.16 * uBoost)) + (wave * 0.07 * (1.0 - dist)) + centerVeil;
+        gl_FragColor = vec4(outCol, clamp(alpha, 0.0, 0.52));
       }
     `,
     transparent: true,
@@ -1035,169 +1037,182 @@ export function buildProjectsShowcase({ isMobile, glowTex }) {
   w1.add(makeGlowSprite(glowTex, CYBER_COLORS.blue, 5.2, 0.42));
   group.add(w1);
 
-  // --- WORLD 2: CIPHERLOCK (Quantum Cryptographic Iris Vault + 12 Key Monoliths + Segmented Rings) ---
+  // --- WORLD 2: CIPHERLOCK (Iconic Full Gyroscope Vault Rings + Core Gem + Solid Key Shards) ---
   const w2 = new THREE.Group();
   w2.position.set(positionsX[2], -0.35, 0);
 
   const vaultCore = new THREE.Mesh(
-    new THREE.OctahedronGeometry(0.78, 0),
+    new THREE.OctahedronGeometry(0.92, 0),
     new THREE.MeshStandardMaterial({
       color: CYBER_COLORS.violet,
       emissive: CYBER_COLORS.violet,
-      emissiveIntensity: 1.15,
-      metalness: 0.6,
+      emissiveIntensity: 1.05,
+      metalness: 0.52,
       roughness: 0.14,
-      transparent: true,
-      opacity: 0.92,
     }),
   );
   w2.add(vaultCore);
 
   const hypercube = new THREE.LineSegments(
-    new THREE.EdgesGeometry(new THREE.BoxGeometry(1.36, 1.36, 1.36)),
-    new THREE.LineBasicMaterial({ color: CYBER_COLORS.cyan, transparent: true, opacity: 0.7 }),
+    new THREE.EdgesGeometry(new THREE.BoxGeometry(1.42, 1.42, 1.42)),
+    new THREE.LineBasicMaterial({ color: CYBER_COLORS.cyan, transparent: true, opacity: 0.58 }),
   );
   w2.add(hypercube);
-  w2.add(makeGlowSprite(glowTex, CYBER_COLORS.violet, 4.8, 0.62));
+  w2.add(makeGlowSprite(glowTex, CYBER_COLORS.violet, 5.0, 0.62));
 
-  // 4 segmented counter-rotating iris tumblers cleanly inside viewport envelope (max radius 2.25)
-  const tumblerSpecs = [
-    { r: 1.38, tube: 0.036, arc: Math.PI * 1.48, col: CYBER_COLORS.cyan, rx: 0.35, ry: 0.2 },
-    { r: 1.66, tube: 0.038, arc: Math.PI * 1.35, col: CYBER_COLORS.violet, rx: -0.5, ry: 0.7 },
-    { r: 1.94, tube: 0.03, arc: Math.PI * 1.6, col: CYBER_COLORS.blue, rx: 1.1, ry: -0.4 },
-    { r: 2.2, tube: 0.022, arc: Math.PI * 1.25, col: CYBER_COLORS.cyan, rx: -0.2, ry: 1.1 },
-  ];
-  const vaultTumblers = tumblerSpecs.map((sp) => {
-    const mesh = new THREE.Mesh(
-      new THREE.TorusGeometry(sp.r, sp.tube, 8, isMobile ? 42 : 68, sp.arc),
+  const vaultRings = [0, 1, 2].map((i) => {
+    const color = [CYBER_COLORS.violet, CYBER_COLORS.cyan, CYBER_COLORS.blue][i];
+    const r = 1.46 + i * 0.36;
+    const tube = i === 2 ? 0.03 : 0.044;
+    const vr = new THREE.Mesh(
+      new THREE.TorusGeometry(r, tube, 10, isMobile ? 42 : 72),
       new THREE.MeshStandardMaterial({
-        color: sp.col,
-        emissive: sp.col,
-        emissiveIntensity: 0.85,
-        metalness: 0.5,
-        roughness: 0.2,
+        color,
+        emissive: color,
+        emissiveIntensity: 0.78,
+        wireframe: i === 2,
       }),
     );
-    mesh.rotation.set(sp.rx, sp.ry, 0);
-    w2.add(mesh);
-    return mesh;
+    vr.rotation.set(i * 0.72, i * 0.54, 0);
+    w2.add(vr);
+    return vr;
   });
-
-  // 12 perimeter Monolith Key Pillars arranged symmetrically around the iris
-  const monoliths = [];
-  for (let i = 0; i < 12; i++) {
-    const a = (i / 12) * Math.PI * 2;
-    const mono = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.065, 0.065, 0.62, 6),
-      new THREE.MeshStandardMaterial({
-        color: 0x0b1630,
-        emissive: i % 2 === 0 ? CYBER_COLORS.cyan : CYBER_COLORS.violet,
-        emissiveIntensity: 0.65,
-        metalness: 0.55,
-        roughness: 0.25,
-      }),
-    );
-    mono.position.set(Math.cos(a) * 2.55, -0.35, Math.sin(a) * 2.55);
-    w2.add(mono);
-    monoliths.push({ mesh: mono, a, phase: i * 0.52 });
-  }
 
   const keyShards = [];
   for (let i = 0; i < 6; i++) {
     const shard = new THREE.Mesh(
-      new THREE.OctahedronGeometry(0.14, 0),
-      new THREE.MeshBasicMaterial({ color: i % 2 === 0 ? CYBER_COLORS.cyan : CYBER_COLORS.violet, wireframe: true }),
+      new THREE.TetrahedronGeometry(0.21, 0),
+      new THREE.MeshBasicMaterial({ color: i % 2 === 0 ? CYBER_COLORS.cyan : CYBER_COLORS.violet }),
     );
     w2.add(shard);
     keyShards.push({ mesh: shard, angle: (i / 6) * Math.PI * 2 });
   }
   group.add(w2);
 
-  // --- WORLD 3: THREATHUNT (Curved Glass SOC Triptych + Translucent Spectrum Needles + Correlation Hub) ---
+  // --- WORLD 3: THREATHUNT (Unobstructed Curved Glass SOC Triptych + Console Deck + Incident Arcs) ---
   const w3 = new THREE.Group();
-  w3.position.set(positionsX[3], -0.42, 0);
+  w3.position.set(positionsX[3], -0.45, 0);
 
   [-1, 0, 1].forEach((offset, idx) => {
-    const a = offset * 0.54;
+    const a = offset * 0.52;
     const panelGroup = new THREE.Group();
-    panelGroup.position.set(Math.sin(a) * 2.65, 0.25, -Math.cos(a) * 1.15);
+    panelGroup.position.set(Math.sin(a) * 2.75, 0.52, -Math.cos(a) * 1.15);
     panelGroup.rotation.y = -a;
 
     const screenMesh = new THREE.Mesh(
-      new THREE.PlaneGeometry(1.72, 2.02),
+      new THREE.PlaneGeometry(1.76, 1.98),
       new THREE.MeshBasicMaterial({
         map: socTextures[idx],
         transparent: true,
-        opacity: 0.92,
+        opacity: 0.94,
         side: THREE.DoubleSide,
       }),
     );
     panelGroup.add(screenMesh);
 
     const frame = new THREE.LineSegments(
-      new THREE.EdgesGeometry(new THREE.PlaneGeometry(1.76, 2.06)),
-      new THREE.LineBasicMaterial({ color: idx === 1 ? CYBER_COLORS.cyan : CYBER_COLORS.blue, transparent: true, opacity: 0.72 }),
+      new THREE.EdgesGeometry(new THREE.PlaneGeometry(1.8, 2.02)),
+      new THREE.LineBasicMaterial({ color: idx === 1 ? CYBER_COLORS.cyan : CYBER_COLORS.blue, transparent: true, opacity: 0.76 }),
     );
     panelGroup.add(frame);
     w3.add(panelGroup);
   });
 
-  // 14 Slender Translucent Spectrum Needles + floating peak-hold caps
+  // Curved Console Arc Deck & Low-Profile Equalizer Meters below monitors
+  const consoleDeck = new THREE.Mesh(
+    new THREE.RingGeometry(1.65, 2.68, 48, 1, Math.PI * 0.12, Math.PI * 0.76),
+    new THREE.MeshBasicMaterial({
+      color: CYBER_COLORS.navy,
+      transparent: true,
+      opacity: 0.55,
+      side: THREE.DoubleSide,
+    }),
+  );
+  consoleDeck.rotation.x = Math.PI * 0.44;
+  consoleDeck.position.set(0, -1.28, -0.35);
+  w3.add(consoleDeck);
+
+  const consoleRim = new THREE.Mesh(
+    new THREE.RingGeometry(2.65, 2.69, 48, 1, Math.PI * 0.12, Math.PI * 0.76),
+    new THREE.MeshBasicMaterial({ color: CYBER_COLORS.cyan, transparent: true, opacity: 0.48, side: THREE.DoubleSide }),
+  );
+  consoleRim.rotation.copy(consoleDeck.rotation);
+  consoleRim.position.copy(consoleDeck.position);
+  w3.add(consoleRim);
+
   const socBars = [];
   const socCaps = [];
-  for (let i = 0; i < 14; i++) {
+  for (let i = 0; i < 15; i++) {
     const col = i % 5 === 0 ? CYBER_COLORS.crimson : i % 3 === 0 ? CYBER_COLORS.amber : CYBER_COLORS.cyan;
-    const bx = -2.25 + i * 0.345;
-    const bz = 0.58 + Math.abs(i - 6.5) * 0.04;
+    const tArc = i / 14;
+    const a = -0.92 + tArc * 1.84;
+    const bx = Math.sin(a) * 2.28;
+    const bz = Math.cos(a) * 1.15 - 0.55;
+
     const bar = new THREE.Mesh(
-      new THREE.BoxGeometry(0.11, 1.0, 0.11),
-      new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.72 }),
+      new THREE.BoxGeometry(0.1, 1.0, 0.1),
+      new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.78 }),
     );
-    bar.position.set(bx, -1.22, bz);
+    bar.position.set(bx, -1.16, bz);
     w3.add(bar);
-    socBars.push(bar);
+    socBars.push({ mesh: bar, bx, bz });
 
     const cap = new THREE.Mesh(
-      new THREE.BoxGeometry(0.13, 0.036, 0.13),
-      new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.9 }),
+      new THREE.BoxGeometry(0.12, 0.032, 0.12),
+      new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.92 }),
     );
-    cap.position.set(bx, -0.5, bz);
+    cap.position.set(bx, -0.78, bz);
     w3.add(cap);
     socCaps.push(cap);
   }
 
+  // Sleek Threat Correlation Hub positioned forward/below center display (zero screen occlusion)
   const threatHub = new THREE.Mesh(
-    new THREE.IcosahedronGeometry(0.62, 1),
+    new THREE.IcosahedronGeometry(0.36, 1),
     new THREE.MeshStandardMaterial({
       color: CYBER_COLORS.cyan,
       emissive: CYBER_COLORS.amber,
-      emissiveIntensity: 0.78,
+      emissiveIntensity: 0.9,
       wireframe: true,
     }),
   );
-  threatHub.position.set(0, 0.36, 0.36);
+  threatHub.position.set(0, -0.62, 0.78);
   w3.add(threatHub);
 
-  // Correlation filaments from ThreatHub down to anomalous needle peaks
-  [-2.25, -0.525, 1.2].forEach((tx, idx) => {
-    const arcCurve = new THREE.QuadraticBezierCurve3(
-      threatHub.position.clone(),
-      new THREE.Vector3(tx * 0.5, 0.12, 0.55),
-      new THREE.Vector3(tx, -0.85, 0.65),
-    );
+  const hubReticle = new THREE.Mesh(
+    new THREE.RingGeometry(0.5, 0.55, 36),
+    new THREE.MeshBasicMaterial({ color: CYBER_COLORS.cyan, transparent: true, opacity: 0.65, side: THREE.DoubleSide }),
+  );
+  hubReticle.position.copy(threatHub.position);
+  hubReticle.rotation.x = Math.PI * 0.42;
+  w3.add(hubReticle);
+
+  const threatPackets = [];
+  [-1.82, 0.0, 1.82].forEach((tx, idx) => {
+    const startPt = new THREE.Vector3(tx, -1.12, idx === 1 ? 0.58 : 0.08);
+    const endPt = threatHub.position.clone();
+    const midPt = startPt.clone().lerp(endPt, 0.5);
+    midPt.y += 0.36;
+    const arcCurve = new THREE.QuadraticBezierCurve3(startPt, midPt, endPt);
     w3.add(
       new THREE.Line(
-        new THREE.BufferGeometry().setFromPoints(arcCurve.getPoints(16)),
+        new THREE.BufferGeometry().setFromPoints(arcCurve.getPoints(18)),
         new THREE.LineBasicMaterial({
           color: idx === 1 ? CYBER_COLORS.crimson : CYBER_COLORS.amber,
           transparent: true,
-          opacity: 0.55,
+          opacity: 0.58,
         }),
       ),
     );
+    const alertPkt = new THREE.Mesh(
+      new THREE.SphereGeometry(0.06, 8, 8),
+      new THREE.MeshBasicMaterial({ color: idx === 1 ? CYBER_COLORS.crimson : CYBER_COLORS.amber }),
+    );
+    w3.add(alertPkt);
+    threatPackets.push({ curve: arcCurve, mesh: alertPkt, speed: 0.65 + idx * 0.14, offset: idx * 0.33 });
   });
 
-  w3.add(makeGlowSprite(glowTex, CYBER_COLORS.cyan, 4.4, 0.44));
+  w3.add(makeGlowSprite(glowTex, CYBER_COLORS.cyan, 4.4, 0.42));
   group.add(w3);
 
   const worlds = [w0, w1, w2, w3];
@@ -1231,33 +1246,32 @@ export function buildProjectsShowcase({ isMobile, glowTex }) {
     });
 
     // 03 CipherLock
-    vaultCore.rotation.y = t * 0.55;
+    vaultCore.rotation.y = t * 0.5;
     vaultCore.rotation.x = Math.sin(t * 0.7) * 0.35;
-    hypercube.rotation.y = -t * 0.35;
-    hypercube.rotation.z = t * 0.22;
-    vaultTumblers[0].rotation.z = t * 0.65;
-    vaultTumblers[1].rotation.z = -t * 0.48;
-    vaultTumblers[2].rotation.x += 0.006;
-    vaultTumblers[3].rotation.y -= 0.007;
-    monoliths.forEach((m) => {
-      m.mesh.position.y = -0.5 + Math.sin(t * 1.8 + m.phase) * 0.26;
-    });
+    hypercube.rotation.y = -t * 0.32;
+    hypercube.rotation.z = t * 0.2;
+    vaultRings[0].rotation.x = t * 0.55;
+    vaultRings[1].rotation.y = -t * 0.42;
+    vaultRings[2].rotation.z = t * 0.32;
     keyShards.forEach((ks, idx) => {
       const a = ks.angle + t * 0.82;
-      ks.mesh.position.set(Math.cos(a) * 2.85, Math.sin(a * 2) * 0.48, Math.sin(a) * 2.85);
+      ks.mesh.position.set(Math.cos(a) * 2.75, Math.sin(a * 2) * 0.5, Math.sin(a) * 2.75);
       ks.mesh.rotation.x = t + idx;
-      ks.mesh.rotation.y = t * 0.8;
     });
 
     // 04 ThreatHunt
-    threatHub.rotation.y = -t * 0.45;
-    threatHub.rotation.x = Math.sin(t * 0.6) * 0.2;
-    socBars.forEach((bar, idx) => {
-      const h = 0.28 + Math.abs(Math.sin(t * 2.5 + idx * 0.52)) * 1.05;
-      bar.scale.y = h;
-      bar.position.y = -1.35 + h * 0.5;
-      socCaps[idx].position.y = -1.35 + h + 0.08;
+    threatHub.rotation.y = -t * 0.55;
+    hubReticle.rotation.z = t * 0.85;
+    socBars.forEach((entry, idx) => {
+      const h = 0.16 + Math.abs(Math.sin(t * 2.7 + idx * 0.55)) * 0.42;
+      entry.mesh.scale.y = h;
+      entry.mesh.position.y = -1.24 + h * 0.5;
+      socCaps[idx].position.y = -1.24 + h + 0.05;
     });
+    for (const tp of threatPackets) {
+      const u = (((t * tp.speed + tp.offset) % 1) + 1) % 1;
+      tp.mesh.position.copy(tp.curve.getPoint(u));
+    }
 
     worlds.forEach((w, idx) => {
       const s = idx === activeIdx ? 1.05 : 0.86;

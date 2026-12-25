@@ -465,6 +465,7 @@ html.is-webgl-fallback .cyberverse-stage {
   font-family: var(--font-sans);
   font-size: 0.9rem;
   font-weight: 500;
+  white-space: nowrap;
   cursor: pointer;
   transition: transform 0.2s var(--ease-studio), border-color 0.2s ease, background-color 0.2s ease, color 0.2s ease;
 }
@@ -717,7 +718,7 @@ html.is-webgl-fallback .cyberverse-stage {
   top: 0;
   left: 0;
   pointer-events: auto;
-  transform: translate3d(-50%, -135%, 0);
+  transform: translate3d(-50%, -168%, 0);
   padding: 3px 9px;
   border-radius: 5px;
   border: 1px solid rgba(255, 255, 255, 0.14);
@@ -1242,28 +1243,36 @@ html.is-webgl-fallback .cyberverse-stage {
 }
 
 /* =========================================================
-   CAMERA-LOCKED Z-STAGE CHOREOGRAPHY (DESKTOP & TABLET)
+   UNIVERSAL CAMERA-LOCKED Z-STAGE (ALL DEVICES >= 520px TALL)
    ========================================================= */
+.skills-3d-spacer,
+.journey-3d-spacer,
+.journey-mobile-rail {
+  display: none;
+}
+
 html.is-z-stage .story-section {
   padding: 0;
   min-height: 0;
   display: block;
 }
 
-html.is-z-stage .story-section--hero { height: 96vh; }
-html.is-z-stage .story-section--tunnel { height: 84vh; }
-html.is-z-stage .story-section--about { height: 90vh; }
-html.is-z-stage .story-section--skills { height: 96vh; }
-html.is-z-stage .story-section--projects { height: 144vh; }
-html.is-z-stage .story-section--journey { height: 90vh; }
-html.is-z-stage .story-section--contact { height: 100vh; }
+html.is-z-stage .story-section--hero { height: 96vh; height: 96svh; }
+html.is-z-stage .story-section--tunnel { height: 84vh; height: 84svh; }
+html.is-z-stage .story-section--about { height: 92vh; height: 92svh; }
+html.is-z-stage .story-section--skills { height: 98vh; height: 98svh; }
+html.is-z-stage .story-section--projects { height: 146vh; height: 146svh; }
+html.is-z-stage .story-section--journey { height: 102vh; height: 102svh; }
+html.is-z-stage .story-section--contact { height: 100vh; height: 100svh; }
 
 html.is-z-stage .section-shell {
   position: fixed;
   inset: 0;
   width: 100%;
+  height: 100vh;
+  height: 100dvh;
   max-width: 1240px;
-  padding: 76px 24px 28px;
+  padding: calc(68px + env(safe-area-inset-top, 0px)) max(24px, env(safe-area-inset-right, 0px)) calc(24px + env(safe-area-inset-bottom, 0px)) max(24px, env(safe-area-inset-left, 0px));
   margin: 0 auto;
   display: flex;
   flex-direction: column;
@@ -1280,16 +1289,49 @@ html.is-z-stage .section-shell.is-inert {
   pointer-events: none;
 }
 
+html.is-z-stage .section-shell--hero {
+  justify-content: center;
+  min-height: 0;
+}
+
+html.is-z-stage .hero-card {
+  max-width: 540px;
+}
+
+html.is-z-stage .scroll-cue {
+  position: absolute;
+  bottom: calc(20px + env(safe-area-inset-bottom, 0px));
+  left: 50%;
+  transform: translateX(-50%);
+  margin-top: 0;
+}
+
+html.is-z-stage .scroll-cue:hover {
+  transform: translateX(-50%) translateY(2px);
+}
+
 html.is-z-stage .section-shell--about {
   display: grid;
-  grid-template-columns: 0.94fr 1.06fr;
+  grid-template-columns: 1.02fr 0.98fr;
   align-items: center;
+  gap: 28px;
+}
+
+html.is-z-stage .about-panel {
+  padding: 24px 26px;
+  border-radius: 14px;
+  border: 1px solid rgba(56, 217, 245, 0.14);
+  border-left: 2px solid rgba(56, 217, 245, 0.48);
+  background: rgba(5, 8, 15, 0.62);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
 }
 
 html.is-z-stage .section-shell--skills,
 html.is-z-stage .section-shell--projects {
   justify-content: space-between;
-  padding-bottom: 24px;
+  gap: 12px;
+  padding-bottom: calc(20px + env(safe-area-inset-bottom, 0px));
 }
 
 html.is-z-stage .skills-header {
@@ -1301,42 +1343,57 @@ html.is-z-stage .skills-chip-matrix {
   gap: 16px;
 }
 
+html.is-z-stage .project-3d-viewport {
+  flex: 1 1 auto;
+  min-height: 150px;
+  touch-action: pan-y;
+}
+
 html.is-z-stage .section-shell--contact {
   align-items: center;
-  padding-bottom: 64px;
+  justify-content: center;
+  padding-bottom: calc(64px + env(safe-area-inset-bottom, 0px));
 }
 
 html.is-z-stage .journey-header {
-  margin-bottom: 16px;
+  margin-bottom: 18px;
 }
 
 html.is-z-stage .journey-nodes-grid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 345px));
+  grid-template-columns: repeat(2, minmax(0, 355px));
   justify-content: space-between;
   align-items: start;
-  row-gap: clamp(28px, 6vh, 64px);
+  row-gap: clamp(24px, 5vh, 56px);
   column-gap: 32px;
 }
 
 html.is-z-stage .journey-card {
   width: 100%;
-  padding: 10px 14px 10px 20px;
-  opacity: 0.56;
-  transform: scale(0.98);
-  background: radial-gradient(ellipse at 25% 50%, rgba(5, 7, 12, 0.82) 0%, rgba(5, 7, 12, 0.36) 62%, transparent 90%);
-  transition: opacity 0.38s var(--ease-studio), transform 0.38s var(--ease-studio), border-color 0.38s ease;
+  padding: 14px 18px 14px 20px;
+  opacity: 0.78;
+  transform: scale(0.985);
+  border-radius: 10px;
+  background: rgba(5, 8, 15, 0.62);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  transition: opacity 0.32s var(--ease-studio), transform 0.32s var(--ease-studio), border-color 0.32s ease, background-color 0.32s ease;
 }
 
 html.is-z-stage .journey-card.is-current {
   opacity: 1;
   transform: scale(1);
   border-color: var(--accent);
+  background: rgba(8, 14, 28, 0.8);
 }
 
 html.is-z-stage .journey-card:nth-child(even) {
-  padding: 10px 20px 10px 14px;
-  background: radial-gradient(ellipse at 75% 50%, rgba(5, 7, 12, 0.82) 0%, rgba(5, 7, 12, 0.36) 62%, transparent 90%);
+  padding: 14px 20px 14px 18px;
+  background: rgba(5, 8, 15, 0.62);
+}
+
+html.is-z-stage .journey-card:nth-child(even).is-current {
+  background: rgba(8, 14, 28, 0.8);
 }
 
 html.is-z-stage .site-footer {
@@ -1345,25 +1402,12 @@ html.is-z-stage .site-footer {
   left: 0;
   right: 0;
   z-index: 3;
-  padding: 14px 24px 18px;
+  padding: 12px max(24px, env(safe-area-inset-right, 0px)) calc(14px + env(safe-area-inset-bottom, 0px)) max(24px, env(safe-area-inset-left, 0px));
   opacity: var(--footer-op, 0);
   pointer-events: none;
+  background: linear-gradient(180deg, transparent, rgba(5, 7, 12, 0.82));
+  border-top-color: rgba(255, 255, 255, 0.06);
   transition: opacity 0.32s var(--ease-studio);
-}
-
-@media (max-width: 1020px) {
-  html.is-z-stage .section-shell--about {
-    grid-template-columns: 1fr;
-  }
-
-  html.is-z-stage .journey-nodes-grid {
-    grid-template-columns: 1fr;
-    row-gap: 10px;
-  }
-
-  html.is-z-stage .journey-card {
-    width: min(440px, 100%);
-  }
 }
 
 /* =========================================================
@@ -1560,9 +1604,12 @@ html.is-z-stage .site-footer {
   outline: none;
 }
 
+/* =========================================================
+   RESPONSIVE BREAKPOINTS — TABLETS, FOLDABLES, PHONES
+   ========================================================= */
 @media (max-width: 1080px) {
   html.is-z-stage .journey-nodes-grid {
-    grid-template-columns: repeat(2, minmax(0, 290px));
+    grid-template-columns: repeat(2, minmax(0, 300px));
     column-gap: 20px;
   }
 }
@@ -1583,153 +1630,379 @@ html.is-z-stage .site-footer {
 }
 
 @media (max-width: 899px) {
-  .story-section {
-    padding: 88px 20px 44px;
-    min-height: auto;
+  /* Universal mobile/tablet Z-stage: 3D scene occupies clean open upper/center stage */
+  html.is-z-stage .section-shell {
+    padding: calc(64px + env(safe-area-inset-top, 0px)) max(18px, env(safe-area-inset-right, 0px)) calc(18px + env(safe-area-inset-bottom, 0px)) max(18px, env(safe-area-inset-left, 0px));
   }
 
-  .story-section--hero {
-    min-height: 100vh;
-    min-height: 100dvh;
-    align-items: center;
-    padding-top: 86px;
-    padding-bottom: 36px;
+  html.is-z-stage .section-shell--hero {
+    justify-content: flex-end;
+    padding-bottom: calc(56px + env(safe-area-inset-bottom, 0px));
   }
 
-  .section-shell--hero {
-    min-height: 0;
+  html.is-z-stage .hero-card {
+    max-width: 560px;
+    width: 100%;
+    padding: 18px 20px;
+    border-radius: 14px;
+    border: 1px solid rgba(56, 217, 245, 0.14);
+    border-left: 2px solid rgba(56, 217, 245, 0.5);
+    background: rgba(5, 8, 15, 0.66);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
   }
 
-  .story-section--tunnel {
-    min-height: 24vh;
-    padding: 0;
+  html.is-z-stage .scroll-cue {
+    bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+    flex-direction: row;
+    gap: 8px;
   }
 
-  .story-section--about {
-    padding-top: 155px;
+  html.is-z-stage .scroll-cue__line {
+    width: 18px;
+    height: 1px;
+    background: linear-gradient(90deg, var(--accent), transparent);
   }
 
-  .section-shell--about {
+  html.is-z-stage .section-shell--about {
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    align-items: stretch;
+  }
+
+  html.is-z-stage .about-spacer {
+    display: block;
+    flex: 1 1 auto;
+    min-height: 120px;
+  }
+
+  html.is-z-stage .about-panel {
+    width: 100%;
+    padding: 18px 18px;
+  }
+
+  html.is-z-stage .section-shell--skills {
+    justify-content: flex-start;
+    gap: 8px;
+  }
+
+  html.is-z-stage .skills-header {
+    max-width: 100%;
+  }
+
+  html.is-z-stage .skills-header h2 {
+    margin: 2px 0 4px;
+    font-size: clamp(1.45rem, 4.8vw, 1.9rem);
+  }
+
+  html.is-z-stage .skills-header .section-sub {
+    font-size: 0.82rem;
+  }
+
+  html.is-z-stage .skills-3d-spacer {
+    display: block;
+    flex: 1 1 auto;
+    min-height: 140px;
+  }
+
+  html.is-z-stage .skills-workspace {
+    margin-top: 0;
     grid-template-columns: 1fr;
+    gap: 10px;
   }
 
-  .about-spacer {
+  html.is-z-stage .skill-inspector {
+    padding: 12px 14px;
+    border-radius: 12px;
+    border: 1px solid rgba(56, 217, 245, 0.16);
+    border-left: 2px solid rgba(56, 217, 245, 0.5);
+    background: rgba(5, 8, 15, 0.78);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+  }
+
+  html.is-z-stage .skill-inspector h3 {
+    font-size: 1.15rem;
+    margin: 2px 0;
+  }
+
+  html.is-z-stage .inspector-focus {
+    font-size: 0.78rem;
+    margin-bottom: 8px;
+  }
+
+  html.is-z-stage .skills-chip-matrix {
+    display: flex;
+    flex-direction: row;
+    gap: 10px;
+    overflow-x: auto;
+    padding: 10px 12px;
+    border-radius: 12px;
+    border: 1px solid rgba(56, 217, 245, 0.14);
+    background: rgba(5, 8, 15, 0.78);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  html.is-z-stage .skills-chip-matrix::-webkit-scrollbar {
     display: none;
   }
 
-  .hero-card {
-    background: radial-gradient(ellipse at 35% 50%, rgba(5, 7, 12, 0.56) 0%, rgba(5, 7, 12, 0.22) 64%, transparent 90%);
-    border-left: 1px solid rgba(56, 217, 245, 0.36);
-    padding: 16px 0 16px 18px;
+  html.is-z-stage .skill-group {
+    flex: 0 0 auto;
+    min-width: max-content;
+    gap: 6px;
   }
 
-  .about-panel,
-  .skill-inspector,
-  .skills-chip-matrix,
-  .project-hud-deck,
-  .journey-card,
-  .journey-card:nth-child(even) {
+  html.is-z-stage .skill-group__row {
+    flex-wrap: nowrap;
+  }
+
+  html.is-z-stage .skill-group__title {
+    font-size: 0.72rem;
+    color: var(--text-muted);
+    letter-spacing: 0.04em;
+  }
+
+  html.is-z-stage .skill-chip {
+    padding: 5px 10px;
+    font-size: 0.76rem;
+    white-space: nowrap;
+  }
+
+  html.is-z-stage .section-shell--projects {
+    justify-content: space-between;
+    gap: 10px;
+  }
+
+  html.is-z-stage .projects-topbar {
+    gap: 8px;
+  }
+
+  html.is-z-stage .projects-topbar h2 {
+    font-size: clamp(1.4rem, 4.8vw, 1.85rem);
+  }
+
+  html.is-z-stage .project-3d-viewport {
+    flex: 1 1 auto;
+    min-height: 155px;
+    padding: 4px 0;
+  }
+
+  html.is-z-stage .vp-btn {
+    padding: 6px 10px;
+    min-height: 32px;
+    font-size: 0.74rem;
+  }
+
+  html.is-z-stage .project-hud-deck {
+    grid-template-columns: 1fr;
+    gap: 12px;
+    padding: 14px 16px;
+    border-radius: 14px;
+    border: 1px solid rgba(56, 217, 245, 0.16);
+    border-left: 2px solid rgba(56, 217, 245, 0.5);
+    background: rgba(5, 8, 15, 0.8);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+  }
+
+  html.is-z-stage .project-hud-deck__meta {
+    align-items: flex-start;
+    gap: 10px;
+  }
+
+  html.is-z-stage .proj-title {
+    font-size: 1.25rem;
+  }
+
+  html.is-z-stage .proj-desc {
+    font-size: 0.88rem;
+  }
+
+  html.is-z-stage .section-shell--journey {
+    justify-content: flex-start;
+    gap: 10px;
+  }
+
+  html.is-z-stage .journey-header {
+    margin-bottom: 0;
+  }
+
+  html.is-z-stage .journey-header h2 {
+    font-size: clamp(1.45rem, 4.8vw, 1.9rem);
+    margin: 2px 0 0;
+  }
+
+  html.is-z-stage .journey-3d-spacer {
+    display: block;
+    flex: 1 1 auto;
+    min-height: 140px;
+  }
+
+  html.is-z-stage .journey-mobile-rail {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .journey-rail-btn {
+    padding: 7px 6px;
+    border-radius: 8px;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    background: rgba(5, 8, 15, 0.72);
+    font-family: var(--font-mono);
+    font-size: 0.76rem;
+    color: var(--text-muted);
+    cursor: pointer;
+    transition: border-color 0.2s ease, background-color 0.2s ease, color 0.2s ease;
+  }
+
+  .journey-rail-btn.is-current {
+    border-color: var(--accent);
+    background: rgba(56, 217, 245, 0.18);
+    color: var(--text-primary);
+  }
+
+  html.is-z-stage .journey-nodes-grid {
+    display: block;
+  }
+
+  html.is-z-stage .journey-card,
+  html.is-z-stage .journey-card:nth-child(even) {
+    display: none;
+    width: 100%;
+    text-align: left;
+    padding: 16px 18px;
+    border-radius: 14px;
+    border: 1px solid rgba(56, 217, 245, 0.22);
+    border-left: 2px solid var(--accent);
+    background: rgba(5, 8, 15, 0.82);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+  }
+
+  html.is-z-stage .journey-card.is-current,
+  html.is-z-stage .journey-card:nth-child(even).is-current {
+    display: block;
+    opacity: 1;
+    transform: none;
+  }
+
+  html.is-z-stage .journey-card:nth-child(even) .journey-card__top {
+    flex-direction: row;
+  }
+
+  html.is-z-stage .section-shell--contact {
+    padding-bottom: calc(86px + env(safe-area-inset-bottom, 0px));
+  }
+
+  html.is-z-stage .portal-panel {
+    padding: 24px 18px;
+    border-radius: 18px;
+    background: radial-gradient(ellipse at center, rgba(4, 7, 15, 0.78) 0%, rgba(4, 7, 15, 0.48) 58%, transparent 88%);
+  }
+
+  html.is-z-stage .site-footer {
+    padding: 10px 76px calc(12px + env(safe-area-inset-bottom, 0px)) 18px;
+  }
+
+  /* Non-Z-stage fallback (< 520px tall, reduced-motion, or no WebGL) */
+  html:not(.is-z-stage) .story-section {
+    padding: 84px 20px 44px;
+    min-height: auto;
+  }
+
+  html:not(.is-z-stage) .story-section--hero {
+    min-height: 100dvh;
+    align-items: center;
+  }
+
+  html:not(.is-z-stage) .section-shell--hero {
+    min-height: 0;
+  }
+
+  html:not(.is-z-stage) .story-section--tunnel {
+    min-height: 22vh;
+    padding: 0;
+  }
+
+  html:not(.is-z-stage) .section-shell--about {
+    grid-template-columns: 1fr;
+  }
+
+  html:not(.is-z-stage) .about-spacer {
+    display: none;
+  }
+
+  html:not(.is-z-stage) .about-panel,
+  html:not(.is-z-stage) .skill-inspector,
+  html:not(.is-z-stage) .skills-chip-matrix,
+  html:not(.is-z-stage) .project-hud-deck,
+  html:not(.is-z-stage) .journey-card,
+  html:not(.is-z-stage) .journey-card:nth-child(even) {
     background: rgba(5, 8, 15, 0.8);
     backdrop-filter: blur(12px);
     -webkit-backdrop-filter: blur(12px);
     border: 1px solid rgba(56, 217, 245, 0.16);
     border-left: 2px solid rgba(56, 217, 245, 0.45);
     border-radius: 14px;
-    padding: 18px 18px;
+    padding: 18px;
   }
 
-  .skills-orbit-overlay {
-    display: none;
-  }
-
-  .skills-workspace {
-    margin-top: 248px;
+  html:not(.is-z-stage) .skills-workspace {
     grid-template-columns: 1fr;
     gap: 14px;
   }
 
-  .skills-chip-matrix {
+  html:not(.is-z-stage) .skills-chip-matrix {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 16px;
   }
 
-  .project-3d-viewport {
-    min-height: 315px;
-    touch-action: pan-y;
+  html:not(.is-z-stage) .project-3d-viewport {
+    min-height: 240px;
   }
 
-  .project-hud-deck {
+  html:not(.is-z-stage) .project-hud-deck {
     grid-template-columns: 1fr;
-    gap: 16px;
   }
 
-  .project-hud-deck__meta {
+  html:not(.is-z-stage) .project-hud-deck__meta {
     align-items: flex-start;
   }
 
-  .journey-header {
-    margin-bottom: 20px;
-  }
-
-  .journey-nodes-grid {
+  html:not(.is-z-stage) .journey-nodes-grid {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 14px;
   }
 
-  .journey-card,
-  .journey-card:nth-child(even) {
+  html:not(.is-z-stage) .journey-card,
+  html:not(.is-z-stage) .journey-card:nth-child(even) {
     width: 100%;
     text-align: left;
     border-right: 1px solid rgba(56, 217, 245, 0.16);
-    border-left: 2px solid rgba(56, 217, 245, 0.45);
   }
 
-  .journey-card:nth-child(even) .journey-card__top {
+  html:not(.is-z-stage) .journey-card:nth-child(even) .journey-card__top {
     flex-direction: row;
-  }
-
-  .story-section--contact {
-    min-height: 82vh;
-    min-height: 82dvh;
-    padding-bottom: 52px;
-  }
-
-  .portal-panel {
-    padding: 28px 16px;
-  }
-
-  .site-footer {
-    padding: 18px 86px 24px 20px;
   }
 
   .back-to-top {
     right: 14px;
-    bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+    bottom: calc(12px + env(safe-area-inset-bottom, 0px));
     padding: 6px 10px;
     font-size: 0.72rem;
   }
 }
 
 @media (max-width: 639px) {
-  .story-section {
-    padding: 78px 16px 38px;
-  }
-
-  .story-section--about {
-    padding-top: 132px;
-  }
-
-  .skills-workspace {
-    margin-top: 188px;
-  }
-
-  .site-footer {
-    padding: 16px 80px 22px 16px;
-  }
-
   .header-inner {
-    padding: 10px 16px;
+    padding: 10px 14px;
   }
 
   .header-action-link--muted {
@@ -1737,109 +2010,133 @@ html.is-z-stage .site-footer {
   }
 
   .hero-identity-name {
-    font-size: clamp(2.45rem, 11vw, 3.3rem);
-    margin-bottom: 12px;
+    font-size: clamp(2.25rem, 10.2vw, 3.1rem);
+    margin-bottom: 10px;
+  }
+
+  .hero-headline {
+    font-size: clamp(0.96rem, 3.8vw, 1.15rem);
+    margin-bottom: 6px;
+  }
+
+  .hero-tagline {
+    font-size: 0.88rem;
+    margin-bottom: 6px;
+  }
+
+  .hero-intro {
+    font-size: 0.88rem;
+    margin-bottom: 16px;
   }
 
   .hero-ctas {
     display: grid;
     grid-template-columns: 1fr 1fr;
-    gap: 10px;
+    gap: 8px;
   }
 
   .hero-ctas .btn-cyber {
     width: 100%;
-    padding-inline: 10px;
-    font-size: 0.84rem;
-  }
-
-  .scroll-cue {
-    margin-top: 16px;
+    padding: 10px 10px;
+    font-size: 0.8rem;
+    gap: 5px;
   }
 
   .about-panel__header {
-    flex-direction: row;
-    align-items: center;
-    gap: 14px;
+    gap: 12px;
+    margin-bottom: 12px;
   }
 
   .holo-portrait {
-    width: 68px;
-    height: 68px;
+    width: 60px;
+    height: 60px;
+  }
+
+  .about-panel__title-block h2 {
+    font-size: 1.45rem;
+  }
+
+  .about-bio {
+    font-size: 0.9rem;
+    margin-bottom: 8px;
+  }
+
+  .about-bio--secondary {
+    margin-bottom: 16px;
   }
 
   .about-actions {
     display: grid;
     grid-template-columns: 1fr 1fr;
-    gap: 10px;
+    gap: 8px;
   }
 
   .about-actions .btn-cyber {
     width: 100%;
-    padding-inline: 10px;
-    font-size: 0.84rem;
-  }
-
-  .skills-chip-matrix {
-    grid-template-columns: 1fr;
-    gap: 14px;
+    padding: 10px 10px;
+    font-size: 0.8rem;
   }
 
   .world-switcher {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 6px 12px;
+    gap: 2px 12px;
     width: 100%;
   }
 
   .world-tab {
-    min-height: 40px;
-    font-size: 0.84rem;
-  }
-
-  .project-3d-viewport {
-    min-height: 265px;
+    min-height: 36px;
+    padding: 5px 2px;
+    font-size: 0.82rem;
   }
 
   .proj-actions {
     display: grid;
     grid-template-columns: 1fr 1fr;
     width: 100%;
-    gap: 10px;
+    gap: 8px;
   }
 
   .proj-actions .btn-cyber {
     width: 100%;
-    padding-inline: 10px;
-    font-size: 0.84rem;
+    padding: 9px 10px;
+    font-size: 0.8rem;
   }
 
-  .journey-nodes-grid {
-    grid-template-columns: 1fr;
-    gap: 12px;
+  .portal-closing-statement {
+    font-size: clamp(1.9rem, 8.5vw, 2.5rem);
   }
 
-  .story-section--contact {
-    padding-bottom: 84px;
+  .portal-subtitle {
+    font-size: 0.9rem;
+    margin-bottom: 20px;
   }
 
   .portal-primary-buttons {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 10px;
+    gap: 8px;
     width: 100%;
     max-width: 340px;
-    margin: 0 auto 22px;
+    margin: 0 auto 18px;
   }
 
   .portal-primary-buttons .btn-cyber {
     width: 100%;
+    padding: 10px 12px;
+    font-size: 0.84rem;
   }
 
   .portal-social-strip {
     width: 100%;
-    gap: 8px 10px;
-    font-size: 0.72rem;
+    gap: 6px 8px;
+    font-size: 0.7rem;
+    padding-top: 12px;
+  }
+
+  html:not(.is-z-stage) .skills-chip-matrix,
+  html:not(.is-z-stage) .journey-nodes-grid {
+    grid-template-columns: 1fr;
   }
 
   .modal-backdrop,
@@ -1861,9 +2158,10 @@ html.is-z-stage .site-footer {
   }
 }
 
+/* Short-height desktop/laptop safety */
 @media (min-width: 900px) and (max-height: 700px) {
   html.is-z-stage .section-shell {
-    padding-top: 66px;
+    padding-top: 64px;
     padding-bottom: 18px;
   }
 
@@ -1877,7 +2175,27 @@ html.is-z-stage .site-footer {
   }
 
   html.is-z-stage .scroll-cue {
-    margin-top: 14px;
+    bottom: 12px;
+  }
+}
+
+/* Compact short mobile height (e.g. iPhone SE 375x667) */
+@media (max-width: 899px) and (max-height: 700px) {
+  html.is-z-stage .hero-identity-name {
+    font-size: clamp(2rem, 9vw, 2.5rem);
+  }
+
+  html.is-z-stage .about-panel {
+    padding: 14px 16px;
+  }
+
+  html.is-z-stage .about-bio--secondary {
+    display: none;
+  }
+
+  html.is-z-stage .skills-3d-spacer,
+  html.is-z-stage .journey-3d-spacer {
+    min-height: 110px;
   }
 }
 

@@ -3,6 +3,7 @@ import { SKILL_ORBITS, JOURNEY_MILESTONES } from './portfolioData.js';
 import {
   CYBER_COLORS,
   createGlowTexture,
+  createStarTexture,
   buildHeroCitadel,
   buildDigitalTunnel,
   buildIdentityChamber,
@@ -17,54 +18,130 @@ function lerp(a, b, t) {
   return a + (b - a) * t;
 }
 
-function getWaypointPose(progress, isMobile, worldFocusX, projectOrbit) {
+function getViewportSize() {
+  const vv = window.visualViewport;
+  const w = Math.max(320, vv ? vv.width : window.innerWidth);
+  const h = Math.max(320, vv ? vv.height : window.innerHeight);
+  return { w, h, aspect: w / h };
+}
+
+function getResponsiveFov(w, h) {
+  const aspect = w / Math.max(h, 1);
+  if (aspect >= 1.25) return 48;
+  return THREE.MathUtils.clamp(48 + (1.25 - aspect) * 20, 48, 62);
+}
+
+/**
+ * Computes minimum distance from a bounding sphere of `radius` so it fits comfortably
+ * inside both the vertical and horizontal frustum for any aspect ratio.
+ */
+function fitDistance(radius, fovDeg, aspect, fillRatio = 0.78) {
+  const vFov = THREE.MathUtils.degToRad(fovDeg);
+  const halfTanV = Math.tan(vFov / 2);
+  const halfTanH = halfTanV * Math.max(aspect, 0.35);
+  const distV = radius / (halfTanV * fillRatio);
+  const distH = radius / (halfTanH * fillRatio);
+  return Math.max(distV, distH);
+}
+
+/**
+ * Computes camera pose along the Z-axis narrative for any viewport size and aspect ratio.
+ */
+function getWaypointPose(progress, metrics, worldFocusX, projectOrbit, activeJourneyIdx) {
+  const { isCompact, fov, aspect } = metrics;
+
+  // Hero framing: right-offset on wide screens, upper-stage centered on portrait/compact
+  const heroDist = isCompact
+    ? fitDistance(5.2, fov, aspect, 0.78)
+    : Math.max(13.8, fitDistance(5.4, fov, aspect, 0.74));
+  const heroCamX = isCompact ? 0 : 0.45;
+  const heroCamY = isCompact ? 0.55 : 0.4;
+  const heroLookX = isCompact ? 0 : 1.95;
+  const heroLookY = isCompact ? -0.35 : -0.05;
+
+  // About / Identity framing: left-offset on wide screens so right panel never clips the diamond
+  const aboutDist = isCompact
+    ? fitDistance(4.2, fov, aspect, 0.76)
+    : Math.max(11.6, fitDistance(4.4, fov, aspect, 0.65));
+  const aboutCamX = isCompact ? 0 : 1.9;
+  const aboutLookX = isCompact ? 0 : -1.45;
+  const aboutLookY = isCompact ? -0.3 : 0.0;
+
+  // Skills framing: fits all 3 orbital rings cleanly inside open viewport space
+  const skillsDist = isCompact
+    ? fitDistance(6.15, fov, aspect, 0.86)
+    : Math.max(14.8, fitDistance(6.05, fov, aspect, 0.74));
+  const skillsLookY = isCompact ? -0.95 : -0.3;
+
+  // Projects framing: auto-fits active 3D diorama cleanly between tabs and HUD deck
+  const projDist = isCompact
+    ? fitDistance(4.2, fov, aspect, 0.82)
+    : Math.max(9.6, fitDistance(4.1, fov, aspect, 0.76));
+  const scrollGlideYaw =
+    progress >= 0.54 && progress <= 0.74
+      ? ((progress - 0.54) / 0.2 - 0.5) * (isCompact ? 0.24 : 0.34)
+      : 0;
+  const totalYaw = projectOrbit.yaw + scrollGlideYaw;
+  const projLookY = isCompact ? -0.65 : -0.55;
+
+  // Journey framing: subtly glides along the S-curve towards active milestone beacon
+  const jt = THREE.MathUtils.clamp((progress - 0.81) / 0.095, 0, 1);
+  const journeyZ = lerp(-170.5, -184.5, jt);
+  const journeyDistPad = isCompact ? fitDistance(3.6, fov, aspect, 0.82) - 9.0 : 0;
+  const journeyFocusX = activeJourneyIdx >= 0 ? (activeJourneyIdx % 2 === 0 ? -0.5 : 0.5) : 0;
+  const journeyLookY = isCompact ? -0.55 : 0.05;
+
+  // Contact Portal framing: guarantees full stargate rings remain completely visible on EVERY device
+  const portalDist = fitDistance(7.8, fov, aspect, isCompact ? 0.9 : 0.88);
+  const portalCamZ = -242 + Math.max(13.5, portalDist);
+
   const waypoints = [
     {
       p: 0.0,
-      cam: [0, 0.45, 13.8],
-      look: [isMobile ? 0 : 1.7, 0.0, 0],
+      cam: [heroCamX, heroCamY, heroDist],
+      look: [heroLookX, heroLookY, 0],
     },
     {
       p: 0.16,
       cam: [0, 0.05, -24],
-      look: [0, 0, -45],
+      look: [0, 0, -46],
     },
     {
       p: 0.3,
-      cam: [isMobile ? 0 : 2.1, 0.15, -50.5],
-      look: [isMobile ? 0 : -2.2, 0, -58],
+      cam: [aboutCamX, isCompact ? 0.45 : 0.15, -58 + aboutDist],
+      look: [aboutLookX, aboutLookY, -58],
     },
     {
       p: 0.45,
-      cam: [0, 0.9, -89.2],
-      look: [0, -0.2, -102],
+      cam: [0, isCompact ? 0.85 : 0.95, -102 + skillsDist],
+      look: [0, skillsLookY, -102],
     },
     {
       p: 0.55,
       cam: [
-        worldFocusX + projectOrbit.yaw * 4.5,
-        0.15 + projectOrbit.pitch * 3.0,
-        -143.0 + projectOrbit.zoom,
+        worldFocusX + totalYaw * 4.5,
+        (isCompact ? 0.6 : 0.3) + projectOrbit.pitch * 3.0,
+        -152 + projDist + projectOrbit.zoom,
       ],
-      look: [worldFocusX, -0.85, -152],
+      look: [worldFocusX, projLookY, -152],
     },
     {
       p: 0.73,
       cam: [
-        worldFocusX + projectOrbit.yaw * 4.5,
-        0.15 + projectOrbit.pitch * 3.0,
-        -143.0 + projectOrbit.zoom,
+        worldFocusX + totalYaw * 4.5,
+        (isCompact ? 0.6 : 0.3) + projectOrbit.pitch * 3.0,
+        -152 + projDist + projectOrbit.zoom,
       ],
-      look: [worldFocusX, -0.85, -152],
+      look: [worldFocusX, projLookY, -152],
     },
     {
-      p: 0.85,
-      cam: [0, 0.75, -172.5],
-      look: [0, 0.1, -197],
+      p: 0.84,
+      cam: [journeyFocusX * 0.4, isCompact ? 0.8 : 0.65, journeyZ + journeyDistPad],
+      look: [journeyFocusX * 0.25, journeyLookY, -197],
     },
     {
       p: 1.0,
-      cam: [0, 0.2, -231.0],
+      cam: [0, 0.2, portalCamZ],
       look: [0, 0.2, -242],
     },
   ];
@@ -76,7 +153,6 @@ function getWaypointPose(progress, isMobile, worldFocusX, projectOrbit) {
     if (clamped >= a.p && clamped <= b.p) {
       const span = b.p - a.p || 1;
       const localT = (clamped - a.p) / span;
-      // Smoothstep easing between segments
       const e = localT * localT * (3 - 2 * localT);
       return {
         cx: lerp(a.cam[0], b.cam[0], e),
@@ -100,8 +176,8 @@ function getWaypointPose(progress, isMobile, worldFocusX, projectOrbit) {
 }
 
 /**
- * Initializes the single unified Cyberverse WebGL canvas and manages camera flight,
- * raycasting, HUD skill projection, adaptive quality, and disposal.
+ * Initializes the single unified Cyberverse WebGL canvas and manages adaptive camera framing,
+ * raycasting, HUD skill projection, fog/lighting choreography, and clean disposal.
  */
 export function initCyberverseStage({
   canvas,
@@ -117,17 +193,14 @@ export function initCyberverseStage({
     return null;
   }
 
-  const getResponsiveFov = (w, h) => {
-    const aspect = w / Math.max(h, 1);
-    if (aspect >= 1.15) return 50;
-    return THREE.MathUtils.clamp(52 + (1.15 - aspect) * 24, 52, 69);
-  };
+  const initVP = getViewportSize();
+  const initCompact = initVP.w < 900 || initVP.aspect < 0.98;
 
   let renderer;
   try {
     renderer = new THREE.WebGLRenderer({
       canvas,
-      antialias: window.innerWidth >= 900,
+      antialias: true,
       alpha: false,
       powerPreference: 'high-performance',
     });
@@ -136,50 +209,50 @@ export function initCyberverseStage({
     return null;
   }
 
-  const isMobile = window.innerWidth < 900;
-  const maxDpr = isMobile ? 1.25 : 1.75;
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, maxDpr));
-  renderer.setSize(window.innerWidth, window.innerHeight, false);
+  let currentDprCap = initCompact ? 1.5 : 1.85;
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, currentDprCap));
+  renderer.setSize(initVP.w, initVP.h, false);
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.1;
+  renderer.toneMappingExposure = 1.12;
 
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color(CYBER_COLORS.bg);
-  scene.fog = new THREE.FogExp2(CYBER_COLORS.bg, isMobile ? 0.019 : 0.017);
+  const baseBgColor = new THREE.Color(CYBER_COLORS.bg);
+  scene.background = baseBgColor.clone();
+  scene.fog = new THREE.FogExp2(CYBER_COLORS.bg, initCompact ? 0.015 : 0.014);
 
   const camera = new THREE.PerspectiveCamera(
-    getResponsiveFov(window.innerWidth, window.innerHeight),
-    window.innerWidth / Math.max(window.innerHeight, 1),
+    getResponsiveFov(initVP.w, initVP.h),
+    initVP.aspect,
     0.1,
-    190,
+    220,
   );
-  camera.position.set(0, 0.45, 13.8);
 
   // Atmospheric volumetric lighting
-  const ambient = new THREE.AmbientLight(0x1f3a6b, 1.35);
+  const ambient = new THREE.AmbientLight(0x213e74, 1.4);
   scene.add(ambient);
 
-  const keyLight = new THREE.DirectionalLight(CYBER_COLORS.cyan, 1.5);
+  const keyLight = new THREE.DirectionalLight(CYBER_COLORS.cyan, 1.55);
   keyLight.position.set(8, 14, 16);
   scene.add(keyLight);
 
-  const rimLight = new THREE.DirectionalLight(CYBER_COLORS.violet, 1.1);
+  const rimLight = new THREE.DirectionalLight(CYBER_COLORS.violet, 1.15);
   rimLight.position.set(-10, -8, -12);
   scene.add(rimLight);
 
-  const followLight = new THREE.PointLight(CYBER_COLORS.cyan, 2.2, 42);
+  const followLight = new THREE.PointLight(CYBER_COLORS.cyan, 2.4, 46);
   scene.add(followLight);
 
   const glowTex = createGlowTexture();
+  const starTex = createStarTexture();
 
   // Build all 7 interconnected 3D environments along -Z
-  const hero = buildHeroCitadel({ isMobile, glowTex });
-  const tunnel = buildDigitalTunnel({ isMobile });
-  const identity = buildIdentityChamber({ isMobile, glowTex });
-  const skills = buildSkillsOrbital(SKILL_ORBITS, { isMobile, glowTex });
-  const projects = buildProjectsShowcase({ isMobile, glowTex });
-  const journey = buildJourneyPath(JOURNEY_MILESTONES, { isMobile, glowTex });
-  const portal = buildContactPortal({ isMobile, glowTex });
+  const hero = buildHeroCitadel({ isMobile: initCompact, glowTex, starTex });
+  const tunnel = buildDigitalTunnel({ isMobile: initCompact });
+  const identity = buildIdentityChamber({ isMobile: initCompact, glowTex });
+  const skills = buildSkillsOrbital(SKILL_ORBITS, { isMobile: initCompact, glowTex });
+  const projects = buildProjectsShowcase({ isMobile: initCompact, glowTex });
+  const journey = buildJourneyPath(JOURNEY_MILESTONES, { isMobile: initCompact, glowTex });
+  const portal = buildContactPortal({ isMobile: initCompact, glowTex, starTex });
 
   scene.add(
     hero.group,
@@ -192,6 +265,26 @@ export function initCyberverseStage({
     portal.group,
   );
 
+  let metrics = {
+    w: initVP.w,
+    h: initVP.h,
+    aspect: initVP.aspect,
+    fov: camera.fov,
+    isCompact: initCompact,
+  };
+
+  function applyWorldPlacement() {
+    const c = metrics.isCompact;
+    hero.group.position.set(c ? 0 : 3.65, c ? 1.55 : -0.1, 0);
+    hero.group.scale.setScalar(c ? 0.88 : 1.0);
+    identity.group.position.set(c ? 0 : -4.15, c ? 1.35 : -0.05, -58);
+    identity.group.scale.setScalar(c ? 0.88 : 1.0);
+    skills.group.position.set(0, c ? 0.25 : -0.22, -102);
+    skills.group.scale.setScalar(c ? 0.92 : 1.0);
+    journey.group.position.set(0, c ? 0.55 : 0.0, 0);
+  }
+  applyWorldPlacement();
+
   // Runtime state
   let targetScroll = 0;
   let currentScroll = 0;
@@ -202,10 +295,12 @@ export function initCyberverseStage({
   let activeJourneyIdx = -1;
   let portalBoost = 0;
   let hoveredSkillName = null;
+  let lastEmittedSkillsActive = false;
+
   const pointer = { x: 0, y: 0, ndcX: 0, ndcY: 0, active: false };
   const projectOrbit = { yaw: 0, pitch: 0, zoom: 0 };
   const targetOrbit = { yaw: 0, pitch: 0, zoom: 0 };
-  const lookCurrent = new THREE.Vector3(isMobile ? 0 : 1.7, 0, 0);
+  const lookCurrent = new THREE.Vector3(0, 0, 0);
   const projectAccentColors = [
     new THREE.Color(CYBER_COLORS.cyan),
     new THREE.Color(CYBER_COLORS.blue),
@@ -214,6 +309,16 @@ export function initCyberverseStage({
   ];
   const baseCyanColor = new THREE.Color(CYBER_COLORS.cyan);
   const targetFollowColor = new THREE.Color(CYBER_COLORS.cyan);
+  const fogColors = {
+    default: new THREE.Color(0x03050a),
+    skills: new THREE.Color(0x040712),
+    project0: new THREE.Color(0x030812),
+    project1: new THREE.Color(0x040816),
+    project2: new THREE.Color(0x090517),
+    project3: new THREE.Color(0x0b0812),
+    portal: new THREE.Color(0x040614),
+  };
+  const targetFogColor = fogColors.default.clone();
 
   const raycaster = new THREE.Raycaster();
   const pointerNdc = new THREE.Vector2();
@@ -223,30 +328,36 @@ export function initCyberverseStage({
   let disposed = false;
   const startTime = performance.now();
   let prevTime = startTime;
+  let slowFrameCount = 0;
+  let tapStart = null;
 
   function handleResize() {
     if (disposed) return;
-    const w = window.innerWidth;
-    const h = Math.max(window.innerHeight, 1);
-    const mobile = w < 900;
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, mobile ? 1.25 : 1.75));
-    renderer.setSize(w, h, false);
-    camera.fov = getResponsiveFov(w, h);
-    camera.aspect = w / h;
+    const vp = getViewportSize();
+    const isCompact = vp.w < 900 || vp.aspect < 0.98;
+    currentDprCap = isCompact ? 1.5 : 1.85;
+    camera.fov = getResponsiveFov(vp.w, vp.h);
+    camera.aspect = vp.aspect;
     camera.updateProjectionMatrix();
+    metrics = { w: vp.w, h: vp.h, aspect: vp.aspect, fov: camera.fov, isCompact };
+
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, currentDprCap));
+    renderer.setSize(vp.w, vp.h, false);
+    scene.fog.density = isCompact ? 0.015 : 0.014;
+    applyWorldPlacement();
+    if (reducedMotion) stepFrame(performance.now());
   }
 
   function handlePointerMove(e) {
-    const w = Math.max(window.innerWidth, 1);
-    const h = Math.max(window.innerHeight, 1);
+    if (e.pointerType === 'touch') return;
+    const { w, h } = metrics;
     pointer.x = (e.clientX / w - 0.5) * 2;
     pointer.y = (e.clientY / h - 0.5) * 2;
     pointer.ndcX = (e.clientX / w) * 2 - 1;
     pointer.ndcY = -(e.clientY / h) * 2 + 1;
     pointer.active = true;
 
-    // Raycast skill nodes only when close to the Skills chamber
-    if (currentScroll > 0.36 && currentScroll < 0.56) {
+    if (currentScroll > 0.36 && currentScroll < 0.55) {
       pointerNdc.set(pointer.ndcX, pointer.ndcY);
       raycaster.setFromCamera(pointerNdc, camera);
       const hits = raycaster.intersectObjects(skills.interactiveMeshes, false);
@@ -263,11 +374,10 @@ export function initCyberverseStage({
     }
   }
 
-  function handleCanvasClick(e) {
-    if (currentScroll <= 0.36 || currentScroll >= 0.56) return;
-    const w = Math.max(window.innerWidth, 1);
-    const h = Math.max(window.innerHeight, 1);
-    pointerNdc.set((e.clientX / w) * 2 - 1, -(e.clientY / h) * 2 + 1);
+  function pickSkillAt(clientX, clientY) {
+    if (currentScroll <= 0.36 || currentScroll >= 0.55) return;
+    const { w, h } = metrics;
+    pointerNdc.set((clientX / w) * 2 - 1, -(clientY / h) * 2 + 1);
     raycaster.setFromCamera(pointerNdc, camera);
     const hits = raycaster.intersectObjects(skills.interactiveMeshes, false);
     if (hits.length > 0) {
@@ -277,19 +387,43 @@ export function initCyberverseStage({
     }
   }
 
+  function handlePointerDown(e) {
+    tapStart = { x: e.clientX, y: e.clientY, t: performance.now() };
+  }
+
+  function handlePointerUp(e) {
+    if (!tapStart) return;
+    const dist = Math.hypot(e.clientX - tapStart.x, e.clientY - tapStart.y);
+    const elapsed = performance.now() - tapStart.t;
+    tapStart = null;
+    if (dist < 10 && elapsed < 380) {
+      pickSkillAt(e.clientX, e.clientY);
+    }
+  }
+
   function stepFrame(now) {
     if (disposed) return;
 
     const elapsed = Math.max(0, (now - startTime) * 0.001);
-    const dt = Math.min(0.1, Math.max(0.008, (now - prevTime) * 0.001));
+    const rawDt = Math.max(0.004, (now - prevTime) * 0.001);
+    const dt = Math.min(0.1, rawDt);
     prevTime = now;
-    const w = window.innerWidth;
-    const h = Math.max(window.innerHeight, 1);
-    const aspect = w / h;
-    const mobile = w < 900;
-    const smoothFactor = reducedMotion ? 1 : 1 - Math.exp(-8.5 * dt);
 
+    // Gentle adaptive DPR downgrade only on sustained very slow frames (keeps ALL 3D intact)
+    if (!reducedMotion && rawDt > 0.048 && currentDprCap > 1.0) {
+      slowFrameCount++;
+      if (slowFrameCount > 24) {
+        currentDprCap = Math.max(1.0, currentDprCap - 0.25);
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, currentDprCap));
+        slowFrameCount = 0;
+      }
+    } else if (rawDt < 0.024) {
+      slowFrameCount = 0;
+    }
+
+    const smoothFactor = reducedMotion ? 1 : 1 - Math.exp(-8.8 * dt);
     currentScroll = lerp(currentScroll, targetScroll, smoothFactor);
+
     const targetWorldX = projects.positionsX[activeProjectIdx] ?? projects.positionsX[0];
     worldFocusX = lerp(worldFocusX, targetWorldX, smoothFactor);
 
@@ -297,37 +431,49 @@ export function initCyberverseStage({
     projectOrbit.pitch = lerp(projectOrbit.pitch, targetOrbit.pitch, smoothFactor);
     projectOrbit.zoom = lerp(projectOrbit.zoom, targetOrbit.zoom, smoothFactor);
 
-    const pose = getWaypointPose(currentScroll, mobile, worldFocusX, projectOrbit);
-    const portraitPullZ = mobile && aspect < 0.95 ? (0.95 - aspect) * 7.8 : 0;
-    const parallaxX = reducedMotion ? 0 : pointer.x * (mobile ? 0.25 : 0.72);
-    const parallaxY = reducedMotion ? 0 : -pointer.y * (mobile ? 0.18 : 0.45);
+    const pose = getWaypointPose(currentScroll, metrics, worldFocusX, projectOrbit, activeJourneyIdx);
+    const parallaxX = reducedMotion ? 0 : pointer.x * (metrics.isCompact ? 0.16 : 0.68);
+    const parallaxY = reducedMotion ? 0 : -pointer.y * (metrics.isCompact ? 0.12 : 0.42);
 
-    camera.position.set(pose.cx + parallaxX, pose.cy + parallaxY, pose.cz + portraitPullZ);
+    camera.position.set(pose.cx + parallaxX, pose.cy + parallaxY, pose.cz);
     lookCurrent.set(pose.lx, pose.ly, pose.lz);
     camera.lookAt(lookCurrent);
     followLight.position.set(camera.position.x, camera.position.y + 1.5, camera.position.z - 8);
 
-    // Dynamic zone lighting accent + clean proximity culling (no off-stage photobombing)
+    // Dynamic zone lighting accent & subtle atmospheric fog tint
     if (currentScroll >= 0.49 && currentScroll <= 0.8) {
       targetFollowColor.copy(projectAccentColors[activeProjectIdx] || baseCyanColor);
+      targetFogColor.copy(fogColors[`project${activeProjectIdx}`] || fogColors.default);
+    } else if (currentScroll >= 0.37 && currentScroll < 0.49) {
+      targetFollowColor.copy(baseCyanColor);
+      targetFogColor.copy(fogColors.skills);
+    } else if (currentScroll > 0.88) {
+      targetFollowColor.copy(baseCyanColor);
+      targetFogColor.copy(fogColors.portal);
     } else {
       targetFollowColor.copy(baseCyanColor);
+      targetFogColor.copy(fogColors.default);
     }
-    followLight.color.lerp(targetFollowColor, Math.min(1, smoothFactor * 0.6));
+    followLight.color.lerp(targetFollowColor, Math.min(1, smoothFactor * 0.65));
+    scene.fog.color.lerp(targetFogColor, Math.min(1, smoothFactor * 0.55));
+    scene.background.lerp(targetFogColor, Math.min(1, smoothFactor * 0.55));
 
+    // Proximity culling so scenes stay clean and fast
     hero.group.visible = currentScroll < 0.25;
     tunnel.group.visible = currentScroll > 0.04 && currentScroll < 0.34;
     identity.group.visible = currentScroll > 0.14 && currentScroll < 0.44;
     skills.group.visible = currentScroll > 0.34 && currentScroll < 0.56;
-    projects.group.visible = currentScroll > 0.49 && currentScroll < 0.81;
-    journey.group.visible = currentScroll > 0.75 && currentScroll < 0.96;
-    portal.group.visible = currentScroll > 0.87;
+    projects.group.visible = currentScroll > 0.48 && currentScroll < 0.81;
+    journey.group.visible = currentScroll > 0.74 && currentScroll < 0.96;
+    portal.group.visible = currentScroll > 0.86;
 
     const animTime = reducedMotion ? 0.4 : elapsed;
     if (hero.group.visible) hero.update(animTime);
     if (tunnel.group.visible) tunnel.update(animTime);
     if (identity.group.visible) identity.update(animTime);
-    if (skills.group.visible) skills.update(animTime, hoveredSkillName || selectedSkillName, activeSkillFilter);
+    if (skills.group.visible) {
+      skills.update(animTime, hoveredSkillName || selectedSkillName, activeSkillFilter);
+    }
     if (projects.group.visible) projects.update(animTime, activeProjectIdx);
     if (journey.group.visible) journey.update(animTime, activeJourneyIdx);
     if (portal.group.visible) portal.update(animTime, portalBoost);
@@ -335,25 +481,31 @@ export function initCyberverseStage({
     renderer.render(scene, camera);
     onCameraFrame?.(currentScroll, animTime);
 
-    // Emit 2D projected coordinates for interactive Skill HUD pills while in Skills zone
-    if (onSkillProjections && currentScroll > 0.37 && currentScroll < 0.55) {
-      const w = window.innerWidth;
-      const h = window.innerHeight;
-      const projected = skills.skillItems.map((item) => {
-        projVec.copy(item.worldPos).project(camera);
-        return {
-          name: item.skill.name,
-          categoryId: item.orbit.id,
-          categoryLabel: item.orbit.label,
-          colorHex: item.orbit.colorHex,
-          role: item.skill.role,
-          focus: item.skill.focus,
-          x: (projVec.x * 0.5 + 0.5) * w,
-          y: (-projVec.y * 0.5 + 0.5) * h,
-          visible: projVec.z < 1 && projVec.z > -1,
-        };
-      });
-      onSkillProjections(projected);
+    // Emit 2D projected coordinates for Skills pills — ALWAYS send false when leaving so pills never get stuck
+    if (onSkillProjections) {
+      const inSkillsZone = currentScroll > 0.39 && currentScroll < 0.525;
+      if (inSkillsZone) {
+        const { w, h } = metrics;
+        const projected = skills.skillItems.map((item) => {
+          projVec.copy(item.worldPos).project(camera);
+          return {
+            name: item.skill.name,
+            categoryId: item.orbit.id,
+            categoryLabel: item.orbit.label,
+            colorHex: item.orbit.colorHex,
+            role: item.skill.role,
+            focus: item.skill.focus,
+            x: (projVec.x * 0.5 + 0.5) * w,
+            y: (-projVec.y * 0.5 + 0.5) * h,
+            visible: projVec.z < 1 && projVec.z > -1,
+          };
+        });
+        onSkillProjections(projected, true);
+        lastEmittedSkillsActive = true;
+      } else if (lastEmittedSkillsActive) {
+        onSkillProjections([], false);
+        lastEmittedSkillsActive = false;
+      }
     }
   }
 
@@ -378,13 +530,17 @@ export function initCyberverseStage({
         rafId = 0;
       }
     } else if (!reducedMotion) {
+      prevTime = performance.now();
       startLoop();
     }
   }
 
   window.addEventListener('resize', handleResize);
+  window.addEventListener('orientationchange', handleResize);
+  window.visualViewport?.addEventListener('resize', handleResize);
   window.addEventListener('pointermove', handlePointerMove, { passive: true });
-  canvas.addEventListener('click', handleCanvasClick);
+  window.addEventListener('pointerdown', handlePointerDown, { passive: true });
+  window.addEventListener('pointerup', handlePointerUp, { passive: true });
   document.addEventListener('visibilitychange', handleVisibilityChange);
 
   // Initial render (especially critical if reducedMotion is enabled)
@@ -394,9 +550,12 @@ export function initCyberverseStage({
   }
 
   return {
-    setScrollProgress(p) {
+    setScrollProgress(p, snap = false) {
       targetScroll = Math.max(0, Math.min(1, p));
-      if (reducedMotion) stepFrame(performance.now());
+      if (snap || reducedMotion) {
+        currentScroll = targetScroll;
+        stepFrame(performance.now());
+      }
     },
     setActiveProjectWorld(idx) {
       activeProjectIdx = Math.max(0, Math.min(projects.positionsX.length - 1, idx));
@@ -421,9 +580,9 @@ export function initCyberverseStage({
       if (reducedMotion) stepFrame(performance.now());
     },
     adjustProjectOrbit(dx, dy, dz = 0) {
-      targetOrbit.yaw = Math.max(-0.85, Math.min(0.85, targetOrbit.yaw + dx));
-      targetOrbit.pitch = Math.max(-0.5, Math.min(0.5, targetOrbit.pitch + dy));
-      targetOrbit.zoom = Math.max(-3.5, Math.min(2.5, targetOrbit.zoom + dz));
+      targetOrbit.yaw = Math.max(-0.95, Math.min(0.95, targetOrbit.yaw + dx));
+      targetOrbit.pitch = Math.max(-0.52, Math.min(0.52, targetOrbit.pitch + dy));
+      targetOrbit.zoom = Math.max(-3.2, Math.min(2.8, targetOrbit.zoom + dz));
       if (reducedMotion) stepFrame(performance.now());
     },
     resetProjectOrbit() {
@@ -439,11 +598,15 @@ export function initCyberverseStage({
       disposed = true;
       if (rafId) cancelAnimationFrame(rafId);
       window.removeEventListener('resize', handleResize);
+      window.removeEventListener('orientationchange', handleResize);
+      window.visualViewport?.removeEventListener('resize', handleResize);
       window.removeEventListener('pointermove', handlePointerMove);
-      canvas.removeEventListener('click', handleCanvasClick);
+      window.removeEventListener('pointerdown', handlePointerDown);
+      window.removeEventListener('pointerup', handlePointerUp);
       document.removeEventListener('visibilitychange', handleVisibilityChange);
       disposeObject3D(scene);
       glowTex.dispose();
+      starTex.dispose();
       renderer.dispose();
     },
   };

@@ -70,31 +70,48 @@ function runBootLoader() {
 
 function renderJourneyMilestones() {
   const list = document.getElementById('journeyTimelineList');
-  if (!list) return;
-  list.replaceChildren(
-    ...JOURNEY_MILESTONES.map((m) => {
-      const li = document.createElement('li');
-      li.className = 'journey-card reveal-block';
+  const rail = document.getElementById('journeyMobileRail');
+  if (list) {
+    list.replaceChildren(
+      ...JOURNEY_MILESTONES.map((m, idx) => {
+        const li = document.createElement('li');
+        li.className = `journey-card reveal-block${idx === 0 ? ' is-current' : ''}`;
+        li.dataset.jIdx = String(idx);
 
-      const top = document.createElement('div');
-      top.className = 'journey-card__top';
-      const step = document.createElement('span');
-      step.className = 'journey-step';
-      step.textContent = m.step;
-      const date = document.createElement('span');
-      date.className = 'journey-tag';
-      date.textContent = m.date;
-      top.append(step, date);
+        const top = document.createElement('div');
+        top.className = 'journey-card__top';
+        const step = document.createElement('span');
+        step.className = 'journey-step';
+        step.textContent = m.step;
+        const date = document.createElement('span');
+        date.className = 'journey-tag';
+        date.textContent = m.date;
+        top.append(step, date);
 
-      const h3 = document.createElement('h3');
-      h3.textContent = m.title;
-      const desc = document.createElement('p');
-      desc.textContent = m.description;
+        const h3 = document.createElement('h3');
+        h3.textContent = m.title;
+        const desc = document.createElement('p');
+        desc.textContent = m.description;
 
-      li.append(top, h3, desc);
-      return li;
-    }),
-  );
+        li.append(top, h3, desc);
+        return li;
+      }),
+    );
+  }
+  if (rail) {
+    rail.replaceChildren(
+      ...JOURNEY_MILESTONES.map((m, idx) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.role = 'tab';
+        btn.className = `journey-rail-btn${idx === 0 ? ' is-current' : ''}`;
+        btn.dataset.jIdx = String(idx);
+        btn.setAttribute('aria-selected', String(idx === 0));
+        btn.textContent = m.step;
+        return btn;
+      }),
+    );
+  }
 }
 
 function setupSkillsController(stageRef) {
@@ -214,11 +231,24 @@ function setupSkillsController(stageRef) {
     onSkillSelect(data) {
       if (data) selectSkill(data);
     },
-    updateProjections(projected, scrollRatio) {
+    updateProjections(projected, inZone, scrollRatio) {
       if (!overlay) return;
-      const inZone = scrollRatio > 0.385 && scrollRatio < 0.53 && window.innerWidth >= 900;
-      overlay.classList.toggle('is-active', inZone);
-      if (!inZone) return;
+      const active = Boolean(inZone && scrollRatio > 0.39 && scrollRatio < 0.525);
+      overlay.classList.toggle('is-active', active);
+      if (!active) {
+        pillMap.forEach((pill) => {
+          pill.style.opacity = '0';
+          pill.style.pointerEvents = 'none';
+        });
+        return;
+      }
+
+      const vw = window.innerWidth;
+      const vh = window.innerHeight;
+      const isCompact = vw < 900;
+      const cx = vw * 0.5;
+      const cy = vh * (isCompact ? 0.36 : 0.45);
+      const coreAvoidR = isCompact ? 0 : 88;
 
       const sorted = [...projected].sort((a, b) => {
         if (a.name === selectedSkill) return -1;
@@ -230,19 +260,40 @@ function setupSkillsController(stageRef) {
       for (const item of sorted) {
         const pill = pillMap.get(item.name);
         if (!pill) continue;
+
+        if (isCompact) {
+          // On compact/mobile viewports, float only the selected crystal label so it stays crisp and uncluttered
+          const showMobilePill =
+            item.visible &&
+            item.name === selectedSkill &&
+            item.x > 46 &&
+            item.x < vw - 46 &&
+            item.y > 125 &&
+            item.y < vh * 0.58;
+          pill.style.opacity = showMobilePill ? '1' : '0';
+          pill.style.pointerEvents = 'none';
+          if (showMobilePill) {
+            pill.style.left = `${item.x.toFixed(1)}px`;
+            pill.style.top = `${item.y.toFixed(1)}px`;
+          }
+          continue;
+        }
+
         const dim = activeFilter !== 'all' && item.categoryId !== activeFilter;
-        const hitsHeader = item.x < 440 && item.y < 245;
+        const hitsHeader = item.x < 390 && item.y < 230;
+        const hitsCore = Math.hypot(item.x - cx, item.y - cy) < coreAvoidR && item.name !== selectedSkill;
         const collides = placed.some(
-          (prev) => Math.abs(item.x - prev.x) < 92 && Math.abs(item.y - prev.y) < 30,
+          (prev) => Math.abs(item.x - prev.x) < 104 && Math.abs(item.y - prev.y) < 34,
         );
         const insideView =
           item.visible &&
           !hitsHeader &&
+          !hitsCore &&
           !collides &&
-          item.x > 64 &&
-          item.x < window.innerWidth - 64 &&
-          item.y > 205 &&
-          item.y < window.innerHeight - 230;
+          item.x > 72 &&
+          item.x < vw - 72 &&
+          item.y > 130 &&
+          item.y < vh - 210;
         pill.style.opacity = insideView ? (dim ? '0.2' : '1') : '0';
         pill.style.pointerEvents = insideView ? 'auto' : 'none';
         if (insideView) {
@@ -317,10 +368,20 @@ function setupProjectsController(stageRef) {
     }, 145);
   }
 
-  tabs.forEach((tab) => {
+  tabs.forEach((tab, tabIdx) => {
     tab.addEventListener('click', () => {
       renderWorld(Number(tab.dataset.worldIdx || 0));
       SoundEngine.blip(600, 0.045);
+    });
+    tab.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+        e.preventDefault();
+        const delta = e.key === 'ArrowRight' ? 1 : -1;
+        const nextIdx = (tabIdx + delta + tabs.length) % tabs.length;
+        renderWorld(nextIdx);
+        tabs[nextIdx]?.focus();
+        SoundEngine.blip(600, 0.045);
+      }
     });
   });
 
@@ -653,13 +714,25 @@ function bootstrap() {
     }
   }
 
+  const journeyRailBtns = Array.from(document.querySelectorAll('.journey-rail-btn'));
   let hoveredJourneyIdx = -1;
+  let manualJourneyIdx = -1;
+
+  function setJourneyHighlight(idx) {
+    journeyCards.forEach((c, cIdx) => c.classList.toggle('is-current', cIdx === idx));
+    journeyRailBtns.forEach((b, bIdx) => {
+      const match = bIdx === idx;
+      b.classList.toggle('is-current', match);
+      b.setAttribute('aria-selected', String(match));
+    });
+    stageRef.current?.setActiveJourneyIdx(idx);
+  }
+
   journeyCards.forEach((card, idx) => {
     card.setAttribute('tabindex', '0');
     const focusMilestone = () => {
       hoveredJourneyIdx = idx;
-      journeyCards.forEach((c, cIdx) => c.classList.toggle('is-current', cIdx === idx));
-      stageRef.current?.setActiveJourneyIdx(idx);
+      setJourneyHighlight(idx);
     };
     const clearMilestone = () => {
       hoveredJourneyIdx = -1;
@@ -671,8 +744,20 @@ function bootstrap() {
     card.addEventListener('focusout', clearMilestone);
   });
 
+  journeyRailBtns.forEach((btn, idx) => {
+    btn.addEventListener('click', () => {
+      manualJourneyIdx = idx;
+      setJourneyHighlight(idx);
+      SoundEngine.blip(620, 0.04);
+    });
+  });
+
   function syncZChambers(p) {
     cameraProgress = p;
+    // Defensive guard: never leave floating Skills pills stuck outside the Skills zone
+    if (p <= 0.39 || p >= 0.525) {
+      skillsCtrl.updateProjections([], false, p);
+    }
     if (!isZStage) return;
 
     chamberMap.forEach((entry, id) => {
@@ -688,17 +773,17 @@ function bootstrap() {
 
       if (p < spec.inStart) {
         opacity = 0;
-        scale = 0.84;
-        blur = 8;
-        x = spec.dirX * 32;
-        y = spec.dirY * 18;
+        scale = 0.86;
+        blur = 6;
+        x = spec.dirX * 26;
+        y = spec.dirY * 14;
       } else if (p < spec.lockStart) {
         const t = smoothstep((p - spec.inStart) / Math.max(0.001, spec.lockStart - spec.inStart));
         opacity = t;
-        scale = lerpVal(0.84, 1, t);
-        blur = lerpVal(8, 0, t);
-        x = lerpVal(spec.dirX * 32, 0, t);
-        y = lerpVal(spec.dirY * 18, 0, t);
+        scale = lerpVal(0.86, 1, t);
+        blur = lerpVal(6, 0, t);
+        x = lerpVal(spec.dirX * 26, 0, t);
+        y = lerpVal(spec.dirY * 14, 0, t);
       } else if (p <= spec.lockEnd) {
         opacity = 1;
         scale = 1;
@@ -708,14 +793,14 @@ function bootstrap() {
       } else if (p < spec.outEnd) {
         const t = smoothstep((p - spec.lockEnd) / Math.max(0.001, spec.outEnd - spec.lockEnd));
         opacity = 1 - t;
-        scale = lerpVal(1, 1.18, t);
-        blur = lerpVal(0, 9, t);
-        x = lerpVal(0, -spec.dirX * 34, t);
-        y = lerpVal(0, -spec.dirY * 14, t);
+        scale = lerpVal(1, 1.14, t);
+        blur = lerpVal(0, 7, t);
+        x = lerpVal(0, -spec.dirX * 28, t);
+        y = lerpVal(0, -spec.dirY * 12, t);
       } else {
         opacity = 0;
-        scale = 1.18;
-        blur = 9;
+        scale = 1.14;
+        blur = 7;
       }
 
       shell.style.setProperty('--ch-opacity', opacity.toFixed(3));
@@ -731,14 +816,19 @@ function bootstrap() {
       }
     });
 
-    // Progressive chronological milestone illumination starting cleanly at 01 on arrival (p = 0.85)
+    // Progressive chronological milestone illumination starting cleanly at 01 on arrival
     if (journeyCards.length > 0 && p >= 0.78 && p <= 0.935) {
-      const jt = Math.max(0, Math.min(1, (p - 0.855) / 0.062));
+      const jt = Math.max(0, Math.min(1, (p - 0.846) / 0.058));
       const autoJIdx = Math.min(journeyCards.length - 1, Math.round(jt * (journeyCards.length - 1)));
-      const activeJIdx = hoveredJourneyIdx >= 0 ? hoveredJourneyIdx : autoJIdx;
-      journeyCards.forEach((card, idx) => card.classList.toggle('is-current', idx === activeJIdx));
-      stageRef.current?.setActiveJourneyIdx(activeJIdx);
+      const activeJIdx =
+        hoveredJourneyIdx >= 0
+          ? hoveredJourneyIdx
+          : manualJourneyIdx >= 0
+            ? manualJourneyIdx
+            : autoJIdx;
+      setJourneyHighlight(activeJIdx);
     } else if (stageRef.current) {
+      manualJourneyIdx = -1;
       stageRef.current.setActiveJourneyIdx(-1);
     }
 
@@ -756,7 +846,7 @@ function bootstrap() {
     reducedMotion: REDUCED_MOTION,
     onSkillHover: skillsCtrl.onSkillHover,
     onSkillSelect: skillsCtrl.onSkillSelect,
-    onSkillProjections: (projected) => skillsCtrl.updateProjections(projected, cameraProgress),
+    onSkillProjections: (projected, inZone) => skillsCtrl.updateProjections(projected, inZone, cameraProgress),
     onCameraFrame: (camP) => syncZChambers(camP),
     onWebGLUnavailable: () => {
       document.documentElement.classList.add('is-webgl-fallback');
@@ -764,13 +854,18 @@ function bootstrap() {
   });
 
   function updateZStageMode() {
+    // Enable the full scroll-driven 3D Z-stage across ALL devices (phones, tablets, desktops)
+    // Only fall back on ultra-short viewports (e.g. landscape phones), reduced-motion, or no WebGL
     const canZStage =
-      window.innerWidth >= 900 &&
+      window.innerHeight >= 520 &&
       !REDUCED_MOTION &&
       Boolean(stageRef.current) &&
       !document.documentElement.classList.contains('is-webgl-fallback');
 
-    if (canZStage === isZStage) return;
+    if (canZStage === isZStage) {
+      if (isZStage) syncZChambers(cameraProgress);
+      return;
+    }
     isZStage = canZStage;
     document.documentElement.classList.toggle('is-z-stage', isZStage);
 
@@ -798,11 +893,30 @@ function bootstrap() {
     }
   }
 
+  const Z_STAGE_ANCHORS = {
+    hero: 0.0,
+    tunnel: 0.16,
+    about: 0.295,
+    skills: 0.455,
+    projects: 0.625,
+    journey: 0.845,
+    contact: 1.0,
+  };
+
   function scrollToTarget(selector) {
+    const id = selector.replace(/^#/, '');
     const el = document.querySelector(selector);
     if (!el) return;
     mobileDrawer?.classList.remove('is-open');
     mobileMenuBtn?.setAttribute('aria-expanded', 'false');
+
+    if (isZStage && id in Z_STAGE_ANCHORS) {
+      const vh = Math.max(window.innerHeight, 1);
+      const maxScroll = Math.max(1, document.documentElement.scrollHeight - vh);
+      const targetY = Math.round(Z_STAGE_ANCHORS[id] * maxScroll);
+      window.scrollTo({ top: targetY, behavior: REDUCED_MOTION ? 'auto' : 'smooth' });
+      return;
+    }
     el.scrollIntoView({ behavior: REDUCED_MOTION ? 'auto' : 'smooth', block: 'start' });
   }
 
@@ -892,17 +1006,29 @@ function bootstrap() {
     if (progressBar) {
       progressBar.style.width = `${(scrollRatio * 100).toFixed(2)}%`;
     }
-    const showBtt = isZStage ? window.scrollY > 420 : scrollRatio > 0.72;
+    const isCompactViewport = window.innerWidth < 900;
+    const showBtt = isCompactViewport ? scrollRatio > 0.94 : isZStage ? window.scrollY > 420 : scrollRatio > 0.72;
     backToTopBtn?.classList.toggle('is-visible', showBtt);
 
-    const midY = window.scrollY + vh * 0.42;
-    let currentId = 'hero';
-    for (const sec of sections) {
-      if (sec.offsetTop <= midY) {
-        currentId = sec.dataset.section || sec.id;
+    let navKey = 'hero';
+    if (isZStage) {
+      if (scrollRatio >= 0.935) navKey = 'contact';
+      else if (scrollRatio >= 0.785) navKey = 'journey';
+      else if (scrollRatio >= 0.53) navKey = 'projects';
+      else if (scrollRatio >= 0.39) navKey = 'skills';
+      else if (scrollRatio >= 0.18) navKey = 'about';
+      else navKey = 'hero';
+    } else {
+      const midY = window.scrollY + vh * 0.42;
+      let currentId = 'hero';
+      for (const sec of sections) {
+        if (sec.offsetTop <= midY) {
+          currentId = sec.dataset.section || sec.id;
+        }
       }
+      navKey = currentId === 'tunnel' ? 'hero' : currentId;
     }
-    const navKey = currentId === 'tunnel' ? 'hero' : currentId;
+
     navLinks.forEach((l) => l.classList.toggle('is-active', l.dataset.nav === navKey));
     mobileDrawer?.querySelectorAll('.mobile-nav-link').forEach((l) => {
       const target = (l.getAttribute('href') || '').replace('#', '');
@@ -910,7 +1036,14 @@ function bootstrap() {
     });
   }
 
-  window.addEventListener('resize', updateZStageMode);
+  const handleViewportSync = () => {
+    updateZStageMode();
+    syncScrollState();
+  };
+
+  window.addEventListener('resize', handleViewportSync);
+  window.addEventListener('orientationchange', handleViewportSync);
+  window.visualViewport?.addEventListener('resize', handleViewportSync);
   window.addEventListener('scroll', syncScrollState, { passive: true });
   updateZStageMode();
   syncScrollState();
@@ -936,7 +1069,7 @@ function bootstrap() {
         )
         .from('.hero-ctas, .scroll-cue', { y: 8, opacity: 0, stagger: 0.06, duration: 0.36, clearProps: 'transform' }, '-=0.22');
 
-      // Mobile / fallback ScrollTrigger reveals when not in desktop Z-stage mode
+      // Fallback ScrollTrigger reveals when not in Z-stage mode
       if (!isZStage) {
         document.querySelectorAll('.reveal-block').forEach((el) => {
           gsap.from(el, {
@@ -961,7 +1094,9 @@ function bootstrap() {
   window.addEventListener('pagehide', () => {
     window.removeEventListener('pointermove', handleDepthPointer);
     window.removeEventListener('scroll', syncScrollState);
-    window.removeEventListener('resize', updateZStageMode);
+    window.removeEventListener('resize', handleViewportSync);
+    window.removeEventListener('orientationchange', handleViewportSync);
+    window.visualViewport?.removeEventListener('resize', handleViewportSync);
     try {
       ScrollTrigger.getAll().forEach((st) => st.kill());
     } catch {

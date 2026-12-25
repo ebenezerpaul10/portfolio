@@ -413,6 +413,251 @@ html.is-webgl-fallback .cyberverse-stage {
 }
 
 /* =========================================================
+   CHAPTER DOT RAIL & FLOATING SCROLL HELPER
+   ========================================================= */
+.scroll-rail {
+  position: fixed;
+  right: max(16px, env(safe-area-inset-right, 0px));
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 860;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 12px;
+  padding: 10px 4px;
+}
+
+.scroll-rail__dot {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 16px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+}
+
+.scroll-rail__dot::after {
+  content: '';
+  display: block;
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.28);
+  transition: height 0.26s var(--ease-studio), background-color 0.22s ease, box-shadow 0.22s ease, transform 0.22s ease;
+}
+
+.scroll-rail__dot:hover::after {
+  background: rgba(255, 255, 255, 0.72);
+  transform: scale(1.2);
+}
+
+.scroll-rail__dot.is-active::after {
+  height: 22px;
+  width: 5px;
+  background: var(--accent);
+  box-shadow: 0 0 12px rgba(56, 217, 245, 0.7);
+}
+
+.scroll-rail__label {
+  position: absolute;
+  right: 26px;
+  top: 50%;
+  transform: translateY(-50%) translateX(6px);
+  padding: 3px 8px;
+  border-radius: 6px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(5, 8, 15, 0.88);
+  backdrop-filter: blur(10px);
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  letter-spacing: 0.04em;
+  color: var(--text-primary);
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s ease, transform 0.22s var(--ease-studio);
+}
+
+.scroll-rail__dot:hover .scroll-rail__label,
+.scroll-rail__dot:focus-visible .scroll-rail__label {
+  opacity: 1;
+  transform: translateY(-50%) translateX(0);
+}
+
+.scroll-helper {
+  position: fixed;
+  left: 50%;
+  bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+  transform: translateX(-50%);
+  z-index: 865;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 6px;
+  max-width: calc(100vw - 24px);
+  border-radius: 999px;
+  border: 1px solid rgba(56, 217, 245, 0.24);
+  background: rgba(5, 8, 15, 0.78);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  transition: bottom 0.32s var(--ease-studio), border-color 0.25s ease, opacity 0.28s ease;
+}
+
+.scroll-helper.is-at-end {
+  bottom: calc(54px + env(safe-area-inset-bottom, 0px));
+}
+
+.scroll-helper__btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 32px;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  background: rgba(255, 255, 255, 0.05);
+  font-family: var(--font-sans);
+  font-size: 0.78rem;
+  font-weight: 500;
+  color: var(--text-primary);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, transform 0.18s ease, opacity 0.2s ease;
+}
+
+.scroll-helper__btn--prev {
+  width: 32px;
+  padding: 0;
+  color: var(--text-secondary);
+}
+
+.scroll-helper__btn--prev:disabled {
+  opacity: 0.32;
+  cursor: default;
+}
+
+.scroll-helper__btn--prev:not(:disabled):hover {
+  background: rgba(255, 255, 255, 0.11);
+  border-color: rgba(255, 255, 255, 0.2);
+  color: var(--text-primary);
+}
+
+.scroll-helper__btn--next {
+  padding: 0 14px;
+  border-color: rgba(56, 217, 245, 0.42);
+  background: rgba(56, 217, 245, 0.14);
+}
+
+.scroll-helper__btn--next:hover {
+  border-color: var(--accent);
+  background: rgba(56, 217, 245, 0.26);
+}
+
+.scroll-helper__btn--next:active,
+.scroll-helper__btn--prev:not(:disabled):active {
+  transform: scale(0.95);
+}
+
+.scroll-helper__next-arrow {
+  display: inline-block;
+  color: var(--accent);
+  animation: helperNudge 2.1s ease-in-out infinite;
+}
+
+.scroll-helper.is-at-end .scroll-helper__next-arrow {
+  animation: none;
+}
+
+@keyframes helperNudge {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(2.5px); }
+}
+
+.scroll-helper__status {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 8px 4px;
+  min-width: 112px;
+  justify-content: center;
+}
+
+.scroll-helper__count {
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  color: var(--accent);
+  letter-spacing: 0.04em;
+}
+
+.scroll-helper__name {
+  font-family: var(--font-display);
+  font-size: 0.78rem;
+  font-weight: 500;
+  color: var(--text-secondary);
+}
+
+.scroll-helper__meter {
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  bottom: 0;
+  height: 2px;
+  border-radius: 99px;
+  background: rgba(255, 255, 255, 0.08);
+  overflow: hidden;
+}
+
+.scroll-helper__meter-fill {
+  display: block;
+  width: 0%;
+  height: 100%;
+  border-radius: 99px;
+  background: linear-gradient(90deg, var(--accent), var(--accent-blue));
+}
+
+/* Hide redundant static cue & floating back-to-top in Z-stage where Scroll Helper handles both */
+html.is-z-stage .back-to-top,
+html.is-z-stage .scroll-cue {
+  display: none;
+}
+
+@media (max-width: 899px) {
+  .scroll-rail {
+    display: none;
+  }
+
+  .scroll-helper {
+    gap: 6px;
+    padding: 4px 5px;
+  }
+
+  .scroll-helper__status {
+    min-width: 92px;
+    gap: 6px;
+    padding: 0 6px 4px;
+  }
+
+  .scroll-helper__name {
+    font-size: 0.74rem;
+  }
+
+  .scroll-helper__btn--next {
+    padding: 0 12px;
+    font-size: 0.76rem;
+  }
+
+  .scroll-helper.is-at-end {
+    bottom: calc(64px + env(safe-area-inset-bottom, 0px));
+  }
+}
+
+/* =========================================================
    SHARED SECTION ARCHITECTURE & BUTTON SYSTEM
    ========================================================= */
 .cyberverse-main {
@@ -1272,7 +1517,7 @@ html.is-z-stage .section-shell {
   height: 100vh;
   height: 100dvh;
   max-width: 1240px;
-  padding: calc(68px + env(safe-area-inset-top, 0px)) max(24px, env(safe-area-inset-right, 0px)) calc(24px + env(safe-area-inset-bottom, 0px)) max(24px, env(safe-area-inset-left, 0px));
+  padding: calc(68px + env(safe-area-inset-top, 0px)) max(24px, env(safe-area-inset-right, 0px)) calc(68px + env(safe-area-inset-bottom, 0px)) max(24px, env(safe-area-inset-left, 0px));
   margin: 0 auto;
   display: flex;
   flex-direction: column;
@@ -1331,7 +1576,7 @@ html.is-z-stage .section-shell--skills,
 html.is-z-stage .section-shell--projects {
   justify-content: space-between;
   gap: 12px;
-  padding-bottom: calc(20px + env(safe-area-inset-bottom, 0px));
+  padding-bottom: calc(64px + env(safe-area-inset-bottom, 0px));
 }
 
 html.is-z-stage .skills-header {
@@ -1352,7 +1597,7 @@ html.is-z-stage .project-3d-viewport {
 html.is-z-stage .section-shell--contact {
   align-items: center;
   justify-content: center;
-  padding-bottom: calc(64px + env(safe-area-inset-bottom, 0px));
+  padding-bottom: calc(108px + env(safe-area-inset-bottom, 0px));
 }
 
 html.is-z-stage .journey-header {
@@ -1632,12 +1877,12 @@ html.is-z-stage .site-footer {
 @media (max-width: 899px) {
   /* Universal mobile/tablet Z-stage: 3D scene occupies clean open upper/center stage */
   html.is-z-stage .section-shell {
-    padding: calc(64px + env(safe-area-inset-top, 0px)) max(18px, env(safe-area-inset-right, 0px)) calc(18px + env(safe-area-inset-bottom, 0px)) max(18px, env(safe-area-inset-left, 0px));
+    padding: calc(62px + env(safe-area-inset-top, 0px)) max(18px, env(safe-area-inset-right, 0px)) calc(62px + env(safe-area-inset-bottom, 0px)) max(18px, env(safe-area-inset-left, 0px));
   }
 
   html.is-z-stage .section-shell--hero {
     justify-content: flex-end;
-    padding-bottom: calc(56px + env(safe-area-inset-bottom, 0px));
+    padding-bottom: calc(66px + env(safe-area-inset-bottom, 0px));
   }
 
   html.is-z-stage .hero-card {
@@ -1897,7 +2142,7 @@ html.is-z-stage .site-footer {
   }
 
   html.is-z-stage .section-shell--contact {
-    padding-bottom: calc(86px + env(safe-area-inset-bottom, 0px));
+    padding-bottom: calc(118px + env(safe-area-inset-bottom, 0px));
   }
 
   html.is-z-stage .portal-panel {
@@ -1907,7 +2152,14 @@ html.is-z-stage .site-footer {
   }
 
   html.is-z-stage .site-footer {
-    padding: 10px 76px calc(12px + env(safe-area-inset-bottom, 0px)) 18px;
+    padding: 10px 18px calc(12px + env(safe-area-inset-bottom, 0px)) 18px;
+  }
+
+  html.is-z-stage .site-footer__inner {
+    justify-content: center;
+    text-align: center;
+    gap: 2px 12px;
+    font-size: 0.72rem;
   }
 
   /* Non-Z-stage fallback (< 520px tall, reduced-motion, or no WebGL) */

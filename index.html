@@ -86,7 +86,7 @@
     @font-face { font-family: 'JetBrains Mono'; font-style: normal; font-weight: 400 600; font-display: optional; src: url(https://fonts.gstatic.com/s/jetbrainsmono/v24/tDbv2o-flEEny0FZhsfKu5WU4zr3E_BX0PnT8RD8yKwBNntkaToggR7BYRbKPxDcwg.woff2) format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
   </style>
 
-  <link rel="stylesheet" href="./styles.css" />
+  <link rel="stylesheet" href="./styles.css?v=20261225b" />
 
   <script type="importmap">
     {
@@ -97,7 +97,7 @@
       }
     }
   </script>
-  <link rel="modulepreload" href="./main.js" />
+  <link rel="modulepreload" href="./main.js?v=20261225b" />
 </head>
 <body>
   <a href="#mainContent" class="skip-link">Skip to main content</a>
@@ -197,6 +197,46 @@
     <span>Top</span>
   </button>
 
+  <!-- Chapter Dot Rail (desktop & tablet) -->
+  <nav class="scroll-rail" id="scrollRail" aria-label="Chapter navigation">
+    <button type="button" class="scroll-rail__dot is-active" data-chapter-idx="0" aria-label="Jump to Overview">
+      <span class="scroll-rail__label">Overview</span>
+    </button>
+    <button type="button" class="scroll-rail__dot" data-chapter-idx="1" aria-label="Jump to About">
+      <span class="scroll-rail__label">About</span>
+    </button>
+    <button type="button" class="scroll-rail__dot" data-chapter-idx="2" aria-label="Jump to Skills">
+      <span class="scroll-rail__label">Skills</span>
+    </button>
+    <button type="button" class="scroll-rail__dot" data-chapter-idx="3" aria-label="Jump to Projects">
+      <span class="scroll-rail__label">Projects</span>
+    </button>
+    <button type="button" class="scroll-rail__dot" data-chapter-idx="4" aria-label="Jump to Journey">
+      <span class="scroll-rail__label">Journey</span>
+    </button>
+    <button type="button" class="scroll-rail__dot" data-chapter-idx="5" aria-label="Jump to Contact">
+      <span class="scroll-rail__label">Contact</span>
+    </button>
+  </nav>
+
+  <!-- Floating Scroll Helper Dock -->
+  <div class="scroll-helper" id="scrollHelper" role="navigation" aria-label="Section scroll helper">
+    <button type="button" class="scroll-helper__btn scroll-helper__btn--prev" id="scrollPrevBtn" aria-label="Previous section" disabled>
+      <span aria-hidden="true">&uarr;</span>
+    </button>
+    <div class="scroll-helper__status">
+      <span class="scroll-helper__count" id="scrollHelperCount">01/06</span>
+      <span class="scroll-helper__name" id="scrollHelperName">Overview</span>
+      <span class="scroll-helper__meter" aria-hidden="true">
+        <span class="scroll-helper__meter-fill" id="scrollHelperFill"></span>
+      </span>
+    </div>
+    <button type="button" class="scroll-helper__btn scroll-helper__btn--next" id="scrollNextBtn" aria-label="Scroll to next section">
+      <span class="scroll-helper__next-label" id="scrollHelperNext">About</span>
+      <span class="scroll-helper__next-arrow" id="scrollHelperArrow" aria-hidden="true">&darr;</span>
+    </button>
+  </div>
+
   <!-- Scroll-Driven 3D Narrative -->
   <main id="mainContent" class="cyberverse-main">
     <!-- =========================================================
@@ -228,7 +268,7 @@
           </div>
         </div>
 
-        <a href="#tunnel" class="scroll-cue" data-scroll-to="#tunnel" aria-label="Scroll to continue">
+        <a href="#about" class="scroll-cue" data-scroll-to="#about" aria-label="Scroll to About">
           <span class="scroll-cue__label">Scroll</span>
           <span class="scroll-cue__line" aria-hidden="true"></span>
         </a>
@@ -517,6 +557,6 @@
     </div>
   </div>
 
-  <script type="module" src="./main.js"></script>
+  <script type="module" src="./main.js?v=20261225b"></script>
 </body>
 </html>

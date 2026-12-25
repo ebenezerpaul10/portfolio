@@ -893,15 +893,128 @@ function bootstrap() {
     }
   }
 
+  const CHAPTERS = [
+    { id: 'hero', label: 'Overview', ratio: 0.0 },
+    { id: 'about', label: 'About', ratio: 0.295 },
+    { id: 'skills', label: 'Skills', ratio: 0.455 },
+    { id: 'projects', label: 'Projects', ratio: 0.625 },
+    { id: 'journey', label: 'Journey', ratio: 0.845 },
+    { id: 'contact', label: 'Contact', ratio: 1.0 },
+  ];
+
+  // Transition gaps where neither chamber is locked — gentle snap settles users cleanly onto a world
+  const TRANSITION_GAPS = [
+    { start: 0.075, end: 0.245, prev: 0.0, next: 0.295 },
+    { start: 0.34, end: 0.42, prev: 0.295, next: 0.455 },
+    { start: 0.495, end: 0.56, prev: 0.455, next: 0.625 },
+    { start: 0.745, end: 0.81, prev: 0.625, next: 0.845 },
+    { start: 0.9, end: 0.955, prev: 0.845, next: 1.0 },
+  ];
+
   const Z_STAGE_ANCHORS = {
     hero: 0.0,
-    tunnel: 0.16,
+    tunnel: 0.295,
     about: 0.295,
     skills: 0.455,
     projects: 0.625,
     journey: 0.845,
     contact: 1.0,
   };
+
+  const scrollHelperEl = document.getElementById('scrollHelper');
+  const scrollPrevBtn = document.getElementById('scrollPrevBtn');
+  const scrollNextBtn = document.getElementById('scrollNextBtn');
+  const scrollHelperCount = document.getElementById('scrollHelperCount');
+  const scrollHelperName = document.getElementById('scrollHelperName');
+  const scrollHelperNext = document.getElementById('scrollHelperNext');
+  const scrollHelperArrow = document.getElementById('scrollHelperArrow');
+  const scrollHelperFill = document.getElementById('scrollHelperFill');
+  const scrollRailEl = document.getElementById('scrollRail');
+  const scrollRailDots = Array.from(document.querySelectorAll('.scroll-rail__dot'));
+
+  let activeChapterIdx = 0;
+  let flightRafId = 0;
+  let snapTimerId = 0;
+  let isProgrammaticScroll = false;
+
+  function cancelAutoScroll() {
+    if (flightRafId) {
+      cancelAnimationFrame(flightRafId);
+      flightRafId = 0;
+    }
+    if (snapTimerId) {
+      clearTimeout(snapTimerId);
+      snapTimerId = 0;
+    }
+    isProgrammaticScroll = false;
+  }
+
+  function animateScrollToRatio(targetRatio, durationMs = null, easing = 'inOut') {
+    cancelAutoScroll();
+    const vh = Math.max(window.innerHeight, 1);
+    const maxScroll = Math.max(1, document.documentElement.scrollHeight - vh);
+    const clampedTarget = Math.max(0, Math.min(1, targetRatio));
+    const startY = window.scrollY;
+    const endY = Math.round(clampedTarget * maxScroll);
+    const dist = Math.abs(endY - startY);
+
+    if (dist < 2 || REDUCED_MOTION) {
+      window.scrollTo({ top: endY, behavior: 'auto' });
+      return;
+    }
+
+    const ratioDist = dist / maxScroll;
+    const duration =
+      durationMs ?? Math.round(Math.max(680, Math.min(1480, 620 + ratioDist * 1450)));
+    const startTs = performance.now();
+    isProgrammaticScroll = true;
+
+    const easeFn =
+      easing === 'out'
+        ? (t) => 1 - Math.pow(1 - t, 3)
+        : (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+
+    const step = (now) => {
+      const t = Math.min(1, (now - startTs) / duration);
+      const y = startY + (endY - startY) * easeFn(t);
+      window.scrollTo({ top: y, behavior: 'auto' });
+      if (t < 1 && isProgrammaticScroll) {
+        flightRafId = requestAnimationFrame(step);
+      } else {
+        flightRafId = 0;
+        isProgrammaticScroll = false;
+      }
+    };
+    flightRafId = requestAnimationFrame(step);
+  }
+
+  function scheduleMagneticSnap() {
+    if (!isZStage || REDUCED_MOTION || isProgrammaticScroll) return;
+    if (snapTimerId) clearTimeout(snapTimerId);
+    snapTimerId = setTimeout(() => {
+      snapTimerId = 0;
+      if (!isZStage || isProgrammaticScroll) return;
+      const p = scrollRatio;
+      const gap = TRANSITION_GAPS.find((g) => p > g.start && p < g.end);
+      if (!gap) return;
+      const mid = (gap.start + gap.end) * 0.5;
+      const target = p >= mid ? gap.next : gap.prev;
+      animateScrollToRatio(target, 480, 'out');
+    }, 300);
+  }
+
+  function scrollToChapter(idx) {
+    const clampedIdx = Math.max(0, Math.min(CHAPTERS.length - 1, idx));
+    mobileDrawer?.classList.remove('is-open');
+    mobileMenuBtn?.setAttribute('aria-expanded', 'false');
+    if (isZStage) {
+      animateScrollToRatio(CHAPTERS[clampedIdx].ratio);
+    } else {
+      const el = document.getElementById(CHAPTERS[clampedIdx].id);
+      el?.scrollIntoView({ behavior: REDUCED_MOTION ? 'auto' : 'smooth', block: 'start' });
+    }
+    SoundEngine.blip(580 + clampedIdx * 24, 0.04);
+  }
 
   function scrollToTarget(selector) {
     const id = selector.replace(/^#/, '');
@@ -911,14 +1024,42 @@ function bootstrap() {
     mobileMenuBtn?.setAttribute('aria-expanded', 'false');
 
     if (isZStage && id in Z_STAGE_ANCHORS) {
-      const vh = Math.max(window.innerHeight, 1);
-      const maxScroll = Math.max(1, document.documentElement.scrollHeight - vh);
-      const targetY = Math.round(Z_STAGE_ANCHORS[id] * maxScroll);
-      window.scrollTo({ top: targetY, behavior: REDUCED_MOTION ? 'auto' : 'smooth' });
+      animateScrollToRatio(Z_STAGE_ANCHORS[id]);
       return;
     }
     el.scrollIntoView({ behavior: REDUCED_MOTION ? 'auto' : 'smooth', block: 'start' });
   }
+
+  scrollPrevBtn?.addEventListener('click', () => {
+    if (activeChapterIdx > 0) scrollToChapter(activeChapterIdx - 1);
+  });
+
+  scrollNextBtn?.addEventListener('click', () => {
+    if (activeChapterIdx >= CHAPTERS.length - 1) {
+      scrollToChapter(0);
+    } else {
+      scrollToChapter(activeChapterIdx + 1);
+    }
+  });
+
+  scrollRailDots.forEach((dot) => {
+    dot.addEventListener('click', () => {
+      scrollToChapter(Number(dot.dataset.chapterIdx || 0));
+    });
+  });
+
+  // Immediately yield control back to the user on any manual scroll/touch gesture
+  const onUserScrollGesture = (e) => {
+    if (e.target && typeof e.target.closest === 'function') {
+      if (e.target.closest('#scrollHelper, #scrollRail, .nav-link, .mobile-nav-link, [data-scroll-to]')) {
+        return;
+      }
+    }
+    cancelAutoScroll();
+  };
+  window.addEventListener('wheel', onUserScrollGesture, { passive: true });
+  window.addEventListener('touchstart', onUserScrollGesture, { passive: true });
+  window.addEventListener('pointerdown', onUserScrollGesture, { passive: true });
 
   document.querySelectorAll('[data-scroll-to], .nav-link, .mobile-nav-link').forEach((link) => {
     link.addEventListener('click', (e) => {
@@ -997,6 +1138,31 @@ function bootstrap() {
     window.addEventListener('pointermove', handleDepthPointer, { passive: true });
   }
 
+  function updateScrollHelperUI(navKey) {
+    const idx = Math.max(0, CHAPTERS.findIndex((c) => c.id === navKey));
+    activeChapterIdx = idx;
+    const ch = CHAPTERS[idx];
+    const isLast = idx >= CHAPTERS.length - 1;
+    const nextCh = isLast ? CHAPTERS[0] : CHAPTERS[idx + 1];
+
+    if (scrollHelperCount) scrollHelperCount.textContent = `0${idx + 1}/0${CHAPTERS.length}`;
+    if (scrollHelperName) scrollHelperName.textContent = ch.label;
+    if (scrollHelperFill) scrollHelperFill.style.width = `${(scrollRatio * 100).toFixed(1)}%`;
+    if (scrollPrevBtn) scrollPrevBtn.disabled = idx === 0;
+    if (scrollNextBtn) {
+      scrollNextBtn.setAttribute('aria-label', isLast ? 'Back to top' : `Scroll to ${nextCh.label}`);
+    }
+    if (scrollHelperNext) scrollHelperNext.textContent = isLast ? 'Top' : nextCh.label;
+    if (scrollHelperArrow) scrollHelperArrow.innerHTML = isLast ? '&uarr;' : '&darr;';
+    scrollHelperEl?.classList.toggle('is-at-end', scrollRatio >= 0.945);
+    if (scrollRailEl) scrollRailEl.style.display = isZStage ? '' : 'none';
+    if (scrollHelperEl) scrollHelperEl.style.display = isZStage ? '' : 'none';
+
+    scrollRailDots.forEach((dot, dIdx) => {
+      dot.classList.toggle('is-active', dIdx === idx);
+    });
+  }
+
   function syncScrollState() {
     const vh = Math.max(window.innerHeight, 1);
     const maxScroll = Math.max(1, document.documentElement.scrollHeight - vh);
@@ -1029,11 +1195,14 @@ function bootstrap() {
       navKey = currentId === 'tunnel' ? 'hero' : currentId;
     }
 
+    updateScrollHelperUI(navKey);
     navLinks.forEach((l) => l.classList.toggle('is-active', l.dataset.nav === navKey));
     mobileDrawer?.querySelectorAll('.mobile-nav-link').forEach((l) => {
       const target = (l.getAttribute('href') || '').replace('#', '');
       l.classList.toggle('is-active', target === navKey);
     });
+
+    scheduleMagneticSnap();
   }
 
   const handleViewportSync = () => {
@@ -1092,6 +1261,10 @@ function bootstrap() {
   }
 
   window.addEventListener('pagehide', () => {
+    cancelAutoScroll();
+    window.removeEventListener('wheel', onUserScrollGesture);
+    window.removeEventListener('touchstart', onUserScrollGesture);
+    window.removeEventListener('pointerdown', onUserScrollGesture);
     window.removeEventListener('pointermove', handleDepthPointer);
     window.removeEventListener('scroll', syncScrollState);
     window.removeEventListener('resize', handleViewportSync);

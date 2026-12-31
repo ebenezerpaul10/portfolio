@@ -298,6 +298,9 @@ export function initCyberverseStage({
   let lastEmittedSkillsActive = false;
 
   const pointer = { x: 0, y: 0, ndcX: 0, ndcY: 0, active: false };
+  const pointerSmooth = { x: 0, y: 0 };
+  const dustUniforms = hero.universeDust.material.uniforms;
+  dustUniforms.uHeight.value = initVP.h;
   const projectOrbit = { yaw: 0, pitch: 0, zoom: 0 };
   const targetOrbit = { yaw: 0, pitch: 0, zoom: 0 };
   const lookCurrent = new THREE.Vector3(0, 0, 0);
@@ -343,6 +346,7 @@ export function initCyberverseStage({
 
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, currentDprCap));
     renderer.setSize(vp.w, vp.h, false);
+    dustUniforms.uHeight.value = vp.h;
     scene.fog.density = isCompact ? 0.015 : 0.014;
     applyWorldPlacement();
     if (reducedMotion) stepFrame(performance.now());
@@ -432,13 +436,26 @@ export function initCyberverseStage({
     projectOrbit.zoom = lerp(projectOrbit.zoom, targetOrbit.zoom, smoothFactor);
 
     const pose = getWaypointPose(currentScroll, metrics, worldFocusX, projectOrbit, activeJourneyIdx);
-    const parallaxX = reducedMotion ? 0 : pointer.x * (metrics.isCompact ? 0.16 : 0.68);
-    const parallaxY = reducedMotion ? 0 : -pointer.y * (metrics.isCompact ? 0.12 : 0.42);
+    const pointerSmoothFactor = reducedMotion ? 1 : 1 - Math.exp(-4.2 * dt);
+    pointerSmooth.x = lerp(pointerSmooth.x, pointer.x, pointerSmoothFactor);
+    pointerSmooth.y = lerp(pointerSmooth.y, pointer.y, pointerSmoothFactor);
+    const swayX = reducedMotion ? 0 : Math.sin(elapsed * 0.32) * (metrics.isCompact ? 0.06 : 0.14);
+    const swayY = reducedMotion ? 0 : Math.cos(elapsed * 0.27) * (metrics.isCompact ? 0.05 : 0.11);
+    const parallaxX =
+      (reducedMotion ? 0 : pointerSmooth.x * (metrics.isCompact ? 0.16 : 0.68)) + swayX;
+    const parallaxY =
+      (reducedMotion ? 0 : -pointerSmooth.y * (metrics.isCompact ? 0.12 : 0.42)) + swayY;
 
     camera.position.set(pose.cx + parallaxX, pose.cy + parallaxY, pose.cz);
     lookCurrent.set(pose.lx, pose.ly, pose.lz);
     camera.lookAt(lookCurrent);
     followLight.position.set(camera.position.x, camera.position.y + 1.5, camera.position.z - 8);
+
+    // Subtle atmospheric light breathing (kept static under reduced motion)
+    keyLight.intensity = 1.55 + (reducedMotion ? 0 : Math.sin(elapsed * 0.7) * 0.08);
+    rimLight.intensity = 1.15 + (reducedMotion ? 0 : Math.sin(elapsed * 0.55 + 1.2) * 0.1);
+    ambient.intensity = 1.4 + (reducedMotion ? 0 : Math.sin(elapsed * 0.45) * 0.06);
+    followLight.intensity = 2.4 + (reducedMotion ? 0 : Math.sin(elapsed * 1.4) * 0.22);
 
     // Dynamic zone lighting accent & subtle atmospheric fog tint
     if (currentScroll >= 0.49 && currentScroll <= 0.8) {
@@ -468,6 +485,7 @@ export function initCyberverseStage({
     portal.group.visible = currentScroll > 0.86;
 
     const animTime = reducedMotion ? 0.4 : elapsed;
+    hero.updateDust(animTime);
     if (hero.group.visible) hero.update(animTime);
     if (tunnel.group.visible) tunnel.update(animTime);
     if (identity.group.visible) identity.update(animTime);

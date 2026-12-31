@@ -119,6 +119,8 @@ function makeGlowSprite(glowTex, colorHex, scale, opacity = 0.72) {
 function createStarfield({ count, spreadX, spreadY, minZ, maxZ, size, opacity, starTex }) {
   const positions = new Float32Array(count * 3);
   const colors = new Float32Array(count * 3);
+  const phases = new Float32Array(count);
+  const sizes = new Float32Array(count);
   const palette = [
     new THREE.Color(CYBER_COLORS.cyan),
     new THREE.Color(CYBER_COLORS.blue),
@@ -130,6 +132,8 @@ function createStarfield({ count, spreadX, spreadY, minZ, maxZ, size, opacity, s
     positions[i * 3] = (Math.random() - 0.5) * spreadX;
     positions[i * 3 + 1] = (Math.random() - 0.5) * spreadY;
     positions[i * 3 + 2] = minZ + Math.random() * (maxZ - minZ);
+    phases[i] = Math.random();
+    sizes[i] = 0.65 + Math.random() * 0.7;
     const c = palette[i % palette.length];
     colors[i * 3] = c.r;
     colors[i * 3 + 1] = c.g;
@@ -139,13 +143,51 @@ function createStarfield({ count, spreadX, spreadY, minZ, maxZ, size, opacity, s
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
   geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
-  const mat = new THREE.PointsMaterial({
-    size,
-    map: starTex,
-    alphaTest: 0.01,
+  geo.setAttribute('aPhase', new THREE.BufferAttribute(phases, 1));
+  geo.setAttribute('aSize', new THREE.BufferAttribute(sizes, 1));
+  const mat = new THREE.ShaderMaterial({
+    uniforms: {
+      uTime: { value: 0 },
+      uHeight: { value: typeof window !== 'undefined' ? window.innerHeight : 800 },
+      uSize: { value: size },
+      uOpacity: { value: opacity },
+      uMap: { value: starTex },
+    },
+    vertexShader: `
+      attribute float aPhase;
+      attribute float aSize;
+      uniform float uTime;
+      uniform float uHeight;
+      uniform float uSize;
+      varying vec3 vColor;
+      varying float vTwinkle;
+      void main() {
+        vec3 p = position;
+        float drift = uTime * 0.22 + aPhase * 6.2831;
+        p.x += sin(drift) * 0.55;
+        p.y += cos(drift * 0.78 + aPhase * 5.0) * 0.42;
+        vec4 mv = modelViewMatrix * vec4(p, 1.0);
+        gl_Position = projectionMatrix * mv;
+        vTwinkle = 0.62 + 0.38 * sin(uTime * (0.75 + fract(aPhase * 7.0) * 1.35) + aPhase * 21.0);
+        vColor = color;
+        float pxSize = uSize * aSize * (uHeight * 0.5) / max(-mv.z, 1.0);
+        gl_PointSize = clamp(pxSize, 0.8, 8.0);
+      }
+    `,
+    fragmentShader: `
+      uniform sampler2D uMap;
+      uniform float uOpacity;
+      varying vec3 vColor;
+      varying float vTwinkle;
+      void main() {
+        vec4 tex = texture2D(uMap, gl_PointCoord);
+        float alpha = tex.a * uOpacity * vTwinkle;
+        if (alpha < 0.015) discard;
+        gl_FragColor = vec4(vColor * (0.82 + vTwinkle * 0.38), alpha);
+      }
+    `,
     vertexColors: true,
     transparent: true,
-    opacity,
     blending: THREE.AdditiveBlending,
     depthWrite: false,
   });
@@ -529,17 +571,25 @@ export function buildHeroCitadel({ isMobile, glowTex, starTex }) {
   function update(t) {
     outerCage.rotation.y = t * 0.16;
     outerCage.rotation.x = Math.sin(t * 0.2) * 0.12;
+    outerCage.rotation.z = Math.sin(t * 0.17 + 0.6) * 0.08;
     midPoly.rotation.y = -t * 0.28;
     midPoly.rotation.z = t * 0.14;
+    midPoly.rotation.x = Math.sin(t * 0.31) * 0.1;
     core.rotation.y = t * 0.45;
+    core.rotation.x = Math.sin(t * 0.38) * 0.12;
     coreShell.rotation.y = -t * 0.35;
     coreShell.rotation.x = t * 0.22;
+    coreShell.rotation.z = Math.sin(t * 0.5) * 0.18;
     coreMat.uniforms.uTime.value = t;
     coreMat.uniforms.uPulse.value = 0.5 + 0.5 * Math.sin(t * 2.1);
     ringA.rotation.z = t * 0.24;
+    ringA.rotation.x = Math.PI * 0.38 + Math.sin(t * 0.33) * 0.06;
     ringB.rotation.z = -t * 0.19;
     ringC.rotation.z = t * 0.36;
-    glowMain.scale.setScalar(7.8 + Math.sin(t * 1.9) * 0.4);
+    glowMain.scale.setScalar(7.8 + Math.sin(t * 1.9) * 0.45);
+    glowMain.material.opacity = 0.56 + 0.1 * Math.sin(t * 1.7);
+    glowViolet.scale.setScalar(5.2 + Math.sin(t * 1.3 + 1.4) * 0.35);
+    glowViolet.material.opacity = 0.28 + 0.09 * Math.sin(t * 1.5 + 0.8);
     gridMat.uniforms.uTime.value = t;
     relayNodes.forEach((n, i) => {
       const s = 0.88 + 0.24 * Math.sin(t * 3.0 + i * 1.1);
@@ -551,7 +601,12 @@ export function buildHeroCitadel({ isMobile, glowTex, starTex }) {
     }
   }
 
-  return { group, universeDust, update };
+  function updateDust(t) {
+    universeDust.rotation.z = Math.sin(t * 0.045) * 0.025;
+    universeDust.material.uniforms.uTime.value = t;
+  }
+
+  return { group, universeDust, update, updateDust };
 }
 
 /**
@@ -608,11 +663,15 @@ export function buildDigitalTunnel({ isMobile }) {
     rings.forEach((ring, idx) => {
       const dir = idx % 2 === 0 ? 1 : -1;
       ring.rotation.z = (idx * Math.PI) / 10 + t * dir * 0.18;
-      ring.material.opacity = 0.22 + 0.2 * Math.sin(t * 2.4 + idx * 0.65);
+      ring.rotation.x = Math.sin(t * 0.42 + idx * 0.35) * 0.08;
+      const breath = 1 + Math.sin(t * 1.7 + idx * 0.55) * 0.025;
+      ring.scale.setScalar(breath);
+      ring.material.opacity = 0.24 + 0.19 * Math.sin(t * 2.4 + idx * 0.65);
     });
     for (const s of streaks) {
       const u = (((t * s.speed + s.offset) % 1) + 1) % 1;
       s.mesh.position.z = -12 - u * 34;
+      s.mesh.material.opacity = 0.68 + 0.25 * Math.sin(t * 4.0 + s.offset * 9.0);
     }
   }
 
@@ -646,7 +705,8 @@ export function buildIdentityChamber({ isMobile, glowTex }) {
     new THREE.MeshBasicMaterial({ color: 0xe0fbff, wireframe: true, transparent: true, opacity: 0.72 }),
   );
   group.add(innerCore);
-  group.add(makeGlowSprite(glowTex, CYBER_COLORS.cyan, 6.2, 0.56));
+  const chamberGlow = makeGlowSprite(glowTex, CYBER_COLORS.cyan, 6.2, 0.56);
+  group.add(chamberGlow);
 
   const rings = [0, 1, 2].map((i) => {
     const color = [CYBER_COLORS.cyan, CYBER_COLORS.blue, CYBER_COLORS.violet][i];
@@ -683,15 +743,23 @@ export function buildIdentityChamber({ isMobile, glowTex }) {
   function update(t) {
     shell.rotation.y = t * 0.24;
     shell.rotation.z = Math.sin(t * 0.35) * 0.15;
+    shell.rotation.x = Math.sin(t * 0.27 + 0.5) * 0.1;
     prism.rotation.y = -t * 0.42;
+    prism.rotation.z = Math.sin(t * 0.52) * 0.16;
     prism.position.y = Math.sin(t * 1.4) * 0.08;
     innerCore.rotation.y = t * 0.75;
+    innerCore.rotation.x = -t * 0.32;
     innerCore.position.y = prism.position.y;
     prismMat.uniforms.uTime.value = t;
     prismMat.uniforms.uPulse.value = 0.5 + 0.5 * Math.sin(t * 2.2);
+    chamberGlow.scale.setScalar(6.0 + Math.sin(t * 1.7) * 0.45);
+    chamberGlow.material.opacity = 0.5 + 0.12 * Math.sin(t * 1.9 + 0.4);
     rings[0].rotation.z = t * 0.3;
+    rings[0].rotation.x = Math.sin(t * 0.4) * 0.1;
     rings[1].rotation.x = Math.PI * 0.47 + t * 0.2;
+    rings[1].rotation.y = Math.sin(t * 0.31) * 0.18;
     rings[2].rotation.y = Math.PI * 0.36 - t * 0.16;
+    rings[2].rotation.z = Math.sin(t * 0.44 + 1.0) * 0.14;
     satellites.forEach((s, idx) => {
       const a = s.angle + t * 0.22;
       const nx = Math.cos(a) * 3.65;
@@ -699,6 +767,7 @@ export function buildIdentityChamber({ isMobile, glowTex }) {
       const nz = Math.sin(a) * 3.65;
       s.mesh.position.set(nx, ny, nz);
       s.mesh.rotation.y = t + idx;
+      s.mesh.rotation.x = t * 0.6 + idx * 0.5;
       const attr = s.line.geometry.attributes.position;
       attr.setXYZ(1, nx, ny, nz);
       attr.needsUpdate = true;
@@ -913,11 +982,15 @@ export function buildSkillsOrbital(orbits, { isMobile, glowTex }) {
         Math.sin(angle) * item.radius,
       );
       item.crystal.rotation.y = t * 0.95;
+      item.crystal.rotation.x = Math.sin(t * 0.62 + item.baseAngle) * 0.32;
       item.cage.rotation.y = -t * 0.65;
+      item.cage.rotation.z = t * 0.28;
 
       const isSelected = selectedName === item.skill.name;
       if (isSelected) selectedItem = item;
       const filterMatch = activeFilter === 'all' || item.orbit.id === activeFilter;
+      item.nodeMat.emissiveIntensity =
+        (isSelected ? 1.35 : filterMatch ? 0.95 : 0.5) + 0.18 * Math.sin(t * 2.3 + item.baseAngle * 2.0);
 
       const s = isSelected ? 1.52 : filterMatch ? 1.02 : 0.78;
       targetScaleVec.set(s, s, s);
@@ -925,6 +998,7 @@ export function buildSkillsOrbital(orbits, { isMobile, glowTex }) {
       item.nodeMat.opacity = filterMatch || isSelected ? 1 : 0.28;
       item.cageMat.opacity = isSelected ? 0.85 : filterMatch ? 0.38 : 0.12;
       item.halo.material.opacity = isSelected ? 0.98 : filterMatch ? 0.48 : 0.12;
+      item.halo.scale.setScalar(1.48 + Math.sin(t * 2.1 + item.baseAngle) * 0.1);
       item.node.getWorldPosition(item.worldPos);
     }
 
@@ -1214,7 +1288,8 @@ export function buildProjectsShowcase({ isMobile, glowTex }) {
   );
   scanRingB.rotation.x = Math.PI / 2;
   w1.add(scanRingB);
-  w1.add(makeGlowSprite(glowTex, CYBER_COLORS.blue, 5.4, 0.44));
+  const w1Glow = makeGlowSprite(glowTex, CYBER_COLORS.blue, 5.4, 0.44);
+  w1.add(w1Glow);
   group.add(w1);
 
   // --- WORLD 2: CIPHERLOCK (Vault Rings + Fresnel Encrypted Core + Key Shards) ---
@@ -1223,7 +1298,8 @@ export function buildProjectsShowcase({ isMobile, glowTex }) {
   const vaultCoreMat = createFresnelCoreMaterial(0x1e0e42, CYBER_COLORS.violet, 0.96);
   const vaultCore = new THREE.Mesh(new THREE.OctahedronGeometry(1.12, 1), vaultCoreMat);
   w2.add(vaultCore);
-  w2.add(makeGlowSprite(glowTex, CYBER_COLORS.violet, 5.6, 0.62));
+  const vaultGlow = makeGlowSprite(glowTex, CYBER_COLORS.violet, 5.6, 0.62);
+  w2.add(vaultGlow);
 
   const vaultRings = [0, 1, 2].map((i) => {
     const color = [CYBER_COLORS.violet, CYBER_COLORS.cyan, CYBER_COLORS.blue][i];
@@ -1379,7 +1455,8 @@ export function buildProjectsShowcase({ isMobile, glowTex }) {
     threatPackets.push({ curve: arcCurve, mesh: alertPkt, speed: 0.65 + idx * 0.14, offset: idx * 0.33 });
   });
 
-  w3.add(makeGlowSprite(glowTex, CYBER_COLORS.cyan, 4.4, 0.42));
+  const w3Glow = makeGlowSprite(glowTex, CYBER_COLORS.cyan, 4.4, 0.42);
+  w3.add(w3Glow);
   group.add(w3);
 
   const worlds = [w0, w1, w2, w3];
@@ -1388,10 +1465,15 @@ export function buildProjectsShowcase({ isMobile, glowTex }) {
   function update(t, activeIdx) {
     // 01 PacketPulse
     routerCore.rotation.y = t * 0.72;
+    routerCore.rotation.x = Math.sin(t * 0.58) * 0.24;
     routerCore.position.y = 0.88 + Math.sin(t * 2.1) * 0.08;
     routerCoreMat.uniforms.uTime.value = t;
     routerCoreMat.uniforms.uPulse.value = 0.5 + 0.5 * Math.sin(t * 2.6);
     routerHaloRing.rotation.z = t * 0.9;
+    routerHaloRing.rotation.x = Math.PI / 2 + Math.sin(t * 0.45) * 0.14;
+    routerBase.material.emissiveIntensity = 0.32 + 0.12 * Math.sin(t * 2.2);
+    ppGlow.scale.setScalar(4.0 + Math.sin(t * 1.8) * 0.35);
+    ppGlow.material.opacity = 0.46 + 0.1 * Math.sin(t * 2.0 + 0.5);
     ppSweepDisc.rotation.z = -t * 1.15;
     const pulseU = (t * 0.5) % 1;
     const pulseScale = 0.4 + pulseU * 3.15;
@@ -1408,9 +1490,15 @@ export function buildProjectsShowcase({ isMobile, glowTex }) {
 
     // 02 SysHardener
     shieldArc.rotation.y = Math.PI + Math.sin(t * 0.45) * 0.16;
+    shieldArc.rotation.z = Math.sin(t * 0.3) * 0.05;
+    shieldArc.material.opacity = 0.24 + 0.09 * Math.sin(t * 1.8);
     const scanY = -0.1 + Math.sin(t * 1.35) * 1.05;
     scanRingA.position.y = scanY;
     scanRingB.position.y = -0.1 - Math.sin(t * 1.35) * 0.85;
+    scanRingA.material.opacity = 0.68 + 0.14 * Math.sin(t * 2.4);
+    scanRingB.material.opacity = 0.42 + 0.12 * Math.sin(t * 2.4 + 1.2);
+    w1Glow.scale.setScalar(5.4 + Math.sin(t * 1.5) * 0.4);
+    w1Glow.material.opacity = 0.38 + 0.09 * Math.sin(t * 1.9 + 1.0);
     ledBars.forEach((item) => {
       item.mesh.visible = item.warn ? Math.sin(t * 7.5 + item.idx) > -0.25 : Math.sin(t * 3.2 + item.idx) > -0.78;
     });
@@ -1418,11 +1506,20 @@ export function buildProjectsShowcase({ isMobile, glowTex }) {
     // 03 CipherLock
     vaultCore.rotation.y = t * 0.5;
     vaultCore.rotation.x = Math.sin(t * 0.7) * 0.35;
+    vaultCore.rotation.z = Math.sin(t * 0.45 + 0.8) * 0.18;
     vaultCoreMat.uniforms.uTime.value = t;
     vaultCoreMat.uniforms.uPulse.value = 0.5 + 0.5 * Math.sin(t * 2.0);
+    vaultGlow.scale.setScalar(5.6 + Math.sin(t * 1.6 + 0.4) * 0.45);
+    vaultGlow.material.opacity = 0.54 + 0.12 * Math.sin(t * 1.8);
     vaultRings[0].rotation.x = t * 0.55;
+    vaultRings[0].rotation.z = Math.sin(t * 0.38) * 0.14;
     vaultRings[1].rotation.y = -t * 0.42;
+    vaultRings[1].rotation.x = Math.sin(t * 0.52 + 0.6) * 0.14;
     vaultRings[2].rotation.z = t * 0.32;
+    vaultRings[2].rotation.y = Math.sin(t * 0.44 + 1.1) * 0.16;
+    vaultRings.forEach((vr, idx) => {
+      vr.material.emissiveIntensity = 0.72 + 0.16 * Math.sin(t * 2.0 + idx * 0.9);
+    });
     keyShards.forEach((ks, idx) => {
       const a = ks.angle + t * 0.85;
       const sx = Math.cos(a) * 3.25;
@@ -1437,7 +1534,13 @@ export function buildProjectsShowcase({ isMobile, glowTex }) {
 
     // 04 ThreatHunt
     threatHub.rotation.y = -t * 0.55;
+    threatHub.rotation.x = Math.sin(t * 0.62) * 0.2;
+    threatHub.material.emissiveIntensity = 0.82 + 0.22 * Math.sin(t * 2.7);
     hubReticle.rotation.z = t * 0.85;
+    hubReticle.rotation.x = Math.PI * 0.42 + Math.sin(t * 0.55) * 0.12;
+    w3Glow.scale.setScalar(4.4 + Math.sin(t * 1.7 + 0.9) * 0.35);
+    w3Glow.material.opacity = 0.38 + 0.09 * Math.sin(t * 2.1 + 0.3);
+    consoleRim.material.opacity = 0.46 + 0.12 * Math.sin(t * 2.0 + 0.6);
     socBars.forEach((entry, idx) => {
       const h = 0.16 + Math.abs(Math.sin(t * 2.7 + idx * 0.55)) * 0.44;
       entry.mesh.scale.y = h;
@@ -1571,17 +1674,23 @@ export function buildJourneyPath(milestones, { isMobile, glowTex }) {
     pulseDot.position.copy(curve.getPoint(u));
     echoDot.position.copy(curve.getPoint(uEcho));
 
+    tube.material.opacity = 0.76 + 0.08 * Math.sin(t * 1.7);
+    pulseDot.scale.setScalar(1 + 0.12 * Math.sin(t * 3.2));
     beacons.forEach((b, i) => {
       b.outer.rotation.y = t * 0.58 + i;
+      b.outer.rotation.x = Math.sin(t * 0.47 + i) * 0.22;
       b.inner.rotation.y = -t * 0.85 - i;
+      b.inner.rotation.x = t * 0.34 + i * 0.4;
       b.innerMat.uniforms.uTime.value = t;
-      b.innerMat.uniforms.uPulse.value = i === activeIdx ? 0.75 + 0.25 * Math.sin(t * 4.0) : 0;
+      b.innerMat.uniforms.uPulse.value = i === activeIdx ? 0.75 + 0.25 * Math.sin(t * 4.0) : 0.18 + 0.18 * Math.sin(t * 2.0 + i);
       b.orbitRing.rotation.z = t * 0.65;
+      b.orbitRing.rotation.x = Math.PI * 0.36 + Math.sin(t * 0.5 + i * 0.7) * 0.16;
       b.group.position.y = b.baseY + Math.sin(t * 1.9 + i) * 0.14;
       const isCurrent = i === activeIdx;
       const s = isCurrent ? 1.32 : 0.94;
       beaconScaleTarget.set(s, s, s);
       b.group.scale.lerp(beaconScaleTarget, 0.12);
+      b.halo.scale.setScalar(3.5 + Math.sin(t * 2.0 + i * 1.3) * 0.28);
       b.halo.material.opacity = isCurrent ? 0.96 : 0.44;
     });
   }
@@ -1648,8 +1757,9 @@ export function buildContactPortal({ isMobile, glowTex, starTex }) {
   const horizon = new THREE.Mesh(new THREE.CircleGeometry(5.65, isMobile ? 40 : 64), horizonMat);
   group.add(horizon);
 
-  group.add(makeGlowSprite(glowTex, CYBER_COLORS.cyan, 15.2, 0.44));
-  group.add(makeGlowSprite(glowTex, CYBER_COLORS.violet, 10.6, 0.38));
+  const portalGlowCyan = makeGlowSprite(glowTex, CYBER_COLORS.cyan, 15.2, 0.44);
+  const portalGlowViolet = makeGlowSprite(glowTex, CYBER_COLORS.violet, 10.6, 0.38);
+  group.add(portalGlowCyan, portalGlowViolet);
 
   const vortexCount = isMobile ? 160 : 320;
   const pos = new Float32Array(vortexCount * 3);
@@ -1682,15 +1792,26 @@ export function buildContactPortal({ isMobile, glowTex, starTex }) {
     smoothBoost += (targetBoost - smoothBoost) * 0.08;
     const speedMult = 1 + smoothBoost * 0.7;
     outerRing.rotation.z = t * 0.2 * speedMult;
+    outerRing.rotation.x = Math.sin(t * 0.4) * 0.06;
+    outerRing.material.emissiveIntensity = 0.95 + 0.18 * Math.sin(t * 2.1) + smoothBoost * 0.35;
     chevronGroup.rotation.z = t * 0.12;
+    chevronGroup.rotation.x = Math.sin(t * 0.32 + 0.5) * 0.07;
     chevronMats.forEach((m, i) => {
       const wave = 0.5 + 0.5 * Math.sin(t * 2.8 - (i / 12) * Math.PI * 2);
       m.emissiveIntensity = 0.65 + wave * (1.0 + smoothBoost * 0.8);
     });
     innerRing.rotation.z = -t * 0.36 * speedMult;
     innerRing.rotation.y = Math.sin(t * 0.5) * 0.14;
+    innerRing.material.emissiveIntensity = 0.9 + 0.16 * Math.sin(t * 1.9 + 1.2) + smoothBoost * 0.3;
     dashedArc.rotation.z = -t * 0.5;
+    dashedArc.rotation.x = Math.sin(t * 0.36) * 0.08;
+    dashedArc.material.opacity = 0.56 + 0.12 * Math.sin(t * 2.4 + 0.4);
     vortex.rotation.z = t * 0.48 * speedMult;
+    vortex.rotation.x = Math.sin(t * 0.24) * 0.08;
+    portalGlowCyan.scale.setScalar(15.2 + Math.sin(t * 1.3) * 0.9 + smoothBoost * 1.4);
+    portalGlowCyan.material.opacity = 0.4 + 0.08 * Math.sin(t * 1.7) + smoothBoost * 0.12;
+    portalGlowViolet.scale.setScalar(10.6 + Math.sin(t * 1.1 + 1.0) * 0.6 + smoothBoost * 1.0);
+    portalGlowViolet.material.opacity = 0.34 + 0.07 * Math.sin(t * 1.5 + 0.8) + smoothBoost * 0.1;
     horizonMat.uniforms.uTime.value = t;
     horizonMat.uniforms.uBoost.value = smoothBoost;
   }
